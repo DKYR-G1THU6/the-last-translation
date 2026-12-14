@@ -11,6 +11,7 @@
  *  题目格式（每题都可以加 task: 'Task 1：Identify' 作为小标题，explain: '答对后显示的解释'）：
  *    ① 选择题：{ type: 'choice', question: '题目', options: ['A','B','C','D'], answer: 0 }
  *            answer 填正确选项的序号：0=A, 1=B, 2=C, 3=D（选项可以 2~4 个）
+ *    （按 Xina 的要求，目前全部题目都用选择题。下面 ②③④ 打字题的格式仍然支持，需要时可以用）
  *    ② 填空题（精确答案）：{ type: 'input', question: '题目', answers: ['答案1','答案2'] }
  *            比较时忽略大小写、空格和标点。
  *    ③ 填空题（关键词）：{ type: 'input', question: '题目', keywords: ['词1','词2','词3'], minKeywords: 2 }
@@ -92,7 +93,7 @@ window.GAME_DATA = {
       questions: [
         { task: 'Task 1：Identify', type: 'choice', question: '【占位】以下哪一句翻译存在语境误解？（等真实翻译案例）', options: ['【占位】译文 A', '【占位】译文 B', '【占位】译文 C', '【占位】译文 D'], answer: 0, explain: '【占位】解释问题所在。' },
         { task: 'Task 2：Decode', type: 'choice', question: '【占位】根据上下文，句中的 "it" 指的是什么？', options: ['【占位】选项 A', '【占位】选项 B', '【占位】选项 C', '【占位】选项 D'], answer: 1 },
-        { task: 'Task 3：Restore', type: 'input', question: '【占位】根据上下文，重新翻译这句话：\n"(原文)"', keywords: ['关键词1', '关键词2'], minKeywords: 1, explain: '【占位】参考译文：……' },
+        { task: 'Task 3：Restore', type: 'choice', question: '【占位】根据上下文，哪一个是这句话最恰当的翻译？\n"(原文)"', options: ['【占位】译文 A', '【占位】译文 B', '【占位】译文 C', '【占位】译文 D'], answer: 2, explain: '【占位】为什么原译文不恰当……' },
       ],
     },
     {
@@ -137,7 +138,7 @@ window.GAME_DATA = {
       questions: [
         { task: 'Task 1：Identify', type: 'choice', question: '【占位】这段文本的目标读者是谁？', options: ['游客', '儿童', '专业人士', '普通公众'], answer: 3 },
         { task: 'Task 2：Choose', type: 'choice', question: '【占位】哪一个版本最适合【游客】？', options: ['【占位】版本 A', '【占位】版本 B', '【占位】版本 C'], answer: 0 },
-        { task: 'Task 3：Adapt', type: 'open', question: '【占位】请为【游客】重新翻译这段通知，调整词汇和语气：\n"(原文)"', minLength: 8 },
+        { task: 'Task 3：Adapt', type: 'choice', question: '【占位】哪一个改写最适合【游客】阅读？\n"(原文)"', options: ['【占位】改写 A', '【占位】改写 B', '【占位】改写 C', '【占位】改写 D'], answer: 3 },
       ],
     },
     {
@@ -162,7 +163,7 @@ window.GAME_DATA = {
       questions: [
         { task: 'Task 1：Measure', type: 'choice', question: '【占位】哪一个译文超出了 20 字的版面限制？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 1 },
         { task: 'Task 2：Reduce', type: 'choice', question: '【占位】哪一个压缩版本保留了全部重要信息？', options: ['【占位】A', '【占位】B', '【占位】C'], answer: 2 },
-        { task: 'Task 3：Deliver', type: 'input', question: '【占位】在 15 字以内翻译这句话：\n"(原文)"', keywords: ['关键词1', '关键词2'], minKeywords: 1 },
+        { task: 'Task 3：Deliver', type: 'choice', question: '【占位】哪一个译文在 15 字以内，而且准确自然？\n"(原文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
       ],
     },
     {
@@ -184,8 +185,8 @@ window.GAME_DATA = {
       outro: ['报告的最后一页，夹着第五张纸条。'],
       questions: [
         { task: 'Task 1：Compare', type: 'choice', question: '【占位】三个版本中，哪一个最符合原文？', options: ['【占位】版本 A', '【占位】版本 B', '【占位】版本 C'], answer: 1 },
-        { task: 'Task 2：Correct', type: 'input', question: '【占位】修改有问题的译文，写出正确版本：\n"(问题译文)"', keywords: ['关键词1', '关键词2'], minKeywords: 1 },
-        { task: 'Task 3：Justify', type: 'open', question: '【占位】说明你最终选择的理由（可结合翻译理论或策略）：', minLength: 10 },
+        { task: 'Task 2：Correct', type: 'choice', question: '【占位】哪一个是修改后正确的版本？\n"(问题译文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 1 },
+        { task: 'Task 3：Justify', type: 'choice', question: '【占位】你选择这个版本最主要的理由是？', options: ['【占位】理由 A', '【占位】理由 B', '【占位】理由 C', '【占位】理由 D'], answer: 2 },
       ],
     },
   ],
@@ -200,7 +201,7 @@ window.GAME_DATA = {
       { task: '1. 语境', type: 'choice', question: '【占位】原文的真正含义是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
       { task: '2. 文化', type: 'choice', question: '【占位】其中涉及的文化因素是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
       { task: '3. 受众', type: 'choice', question: '【占位】目标读者和交际目的是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
-      { task: '4–5. 最后的翻译', type: 'open', question: '【占位】在 30 字以内完成最终译文，并简单解释你的翻译决定：\n"(原文)"', minLength: 10 },
+      { task: '4–5. 最后的翻译', type: 'choice', question: '【占位】哪一个是最终正确的译文？\n"(原文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
     ],
   },
 

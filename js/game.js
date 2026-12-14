@@ -80,7 +80,7 @@
         this.eyes.setPosition(W * (0.1 + Math.random() * 0.8), H * (0.15 + Math.random() * 0.7)).setScale(1 + Math.random());
         this.tweens.add({ targets: this.eyes, alpha: { from: 0, to: 0.7 }, yoyo: true, duration: 600, hold: 500 });
       } });
-      this.add.image(0, 0, 'vignette').setOrigin(0);
+      this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(W, H);
     }
   }
 
@@ -204,7 +204,7 @@
       this.physics.add.collider(this.player, this.propBodies);
       ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
-      this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
+      this.sprintMode = false; this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
@@ -238,14 +238,14 @@
       // --- 黑暗与光 ---
       this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setScrollFactor(0).setDepth(100);
       this.lightG = this.make.graphics({ x: 0, y: 0 }, false);
-      this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(150);
-      this.redV = this.add.image(0, 0, 'redvignette').setOrigin(0).setScrollFactor(0).setDepth(151).setAlpha(0);
+      this.vig = this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(150).setDisplaySize(W, H);
+      this.redV = this.add.image(0, 0, 'redvignette').setOrigin(0).setScrollFactor(0).setDepth(151).setAlpha(0).setDisplaySize(W, H);
       this.flash = this.add.rectangle(0, 0, W, H, 0x900000).setOrigin(0).setScrollFactor(0).setDepth(152).setAlpha(0);
       this.guideG = this.add.graphics().setDepth(103);
       this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: (this.sys.game.device.input.touch ? 16 : 12) + 'px', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(104).setVisible(false);
       this.buildGuide();
 
-      this.buildHud();
+      { const before = new Set(this.children.list); this.buildHud(); this.hudObjs = this.children.list.filter(o => !before.has(o)); }
       // 小地图（设置里开关）：只显示走过的地方
       this.seen = new Uint8Array(this.MW * this.MH);
       this.mini = this.add.graphics().setScrollFactor(0).setDepth(205);
@@ -292,6 +292,23 @@
       this.pauseBtn = pb;
     }
 
+    // 屏幕比例改变（旋转手机、Safari 工具栏出现/消失）后重新排版
+    relayout() {
+      const W = this.scale.width, H = this.scale.height;
+      // RenderTexture.resize 在 WebGL 下投影不更新，直接重建
+      this.dark.destroy();
+      this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setScrollFactor(0).setDepth(100);
+      this.vig.setDisplaySize(W, H); this.redV.setDisplaySize(W, H); this.flash.setSize(W, H);
+      (this.hudObjs || []).forEach(o => o.destroy());
+      { const before = new Set(this.children.list); this.buildHud(); this.hudObjs = this.children.list.filter(o => !before.has(o)); }
+      if (this.touch) {
+        [this.joyBase, this.joyKnob, this.aimKnob, this.iconG].forEach(o => o && o.destroy());
+        Object.values(this.btns || {}).forEach(b => { b.c.destroy(); b.t && b.t.destroy(); });
+        this.aim = null; this.resetJoy && (this.joy.id = null);
+        this.buildTouchUI();
+      } else if (this.pcHint) this.pcHint.setPosition(W / 2, H - 6);
+    }
+
     updateHud() {
       this.hearts.forEach((h, i) => h.setFrame(this.hp >= i + 1 ? 'heart' : this.hp > i ? 'heart_half' : 'heart_empty'));
       this.batBar.width = this.barW * Phaser.Math.Clamp(this.battery / 100, 0, 1);
@@ -316,10 +333,15 @@
       this.sprintHeld = null;
       if (!this.touch) {
         this.input.on('pointermove', () => { this.mouseAim = true; });
-        this.add.text(W / 2, H - 6, 'WASD 移动 · 鼠标 控制手电方向 · E/空格 互动 · Shift 冲刺 · F 开关手电 · Esc/P 暂停', { fontFamily: FONT, fontSize: '10px', color: '#6a6058' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(200);
+        this.pcHint = this.add.text(W / 2, H - 6, 'WASD 移动 · 鼠标 控制手电方向 · E/空格 互动 · Shift 冲刺 · F 开关手电 · Esc/P 暂停', { fontFamily: FONT, fontSize: '10px', color: '#6a6058' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(200);
         return;
       }
       this.input.addPointer(3);
+      this.buildTouchUI();
+      this.bindTouch();
+    }
+    buildTouchUI() {
+      const W = this.scale.width, H = this.scale.height;
       const D3 = 300;
       // Soul Knight 式摇杆：固定在左下角，手指按在屏幕左半边任意位置都能控制
       this.joy.x = 80; this.joy.y = H - 80; this.joy.R = 50;
@@ -336,11 +358,14 @@
         act: mk(W - 40, H - 136, 22, '互动', 0xff8080),
         run: mk(W - 36, H - 44, 20, '', 0x80b0ff),
       };
-      const ig = this.add.graphics().setScrollFactor(0).setDepth(D3 + 1);
+      const ig = this.iconG = this.add.graphics().setScrollFactor(0).setDepth(D3 + 1);
       { const b = this.btns.light; ig.fillStyle(0xffe0a0, 0.75); ig.fillRect(b.x - 14, b.y - 4, 12, 8); ig.fillStyle(0xffe0a0, 0.3); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y - 13, b.x + 16, b.y + 13); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y + 13, b.x - 2, b.y + 5); }
       { const b = this.btns.run; ig.fillStyle(0xbcd4ff, 0.85); ig.fillPoints([{ x: b.x + 3, y: b.y - 11 }, { x: b.x - 6, y: b.y + 2 }, { x: b.x, y: b.y + 2 }, { x: b.x - 3, y: b.y + 11 }, { x: b.x + 6, y: b.y - 2 }, { x: b.x, y: b.y - 2 }], true); }
-      this.sprintMode = false;
       this.aimKnob = this.add.circle(this.btns.light.x, this.btns.light.y, 18, 0xffe0a0, 0.4).setScrollFactor(0).setDepth(301).setVisible(false);
+      if (this.sprintMode) this.btns.run.c.setFillStyle(0x3060c0, 0.6);
+    }
+    bindTouch() {
+      const W = () => this.scale.width;
       this.input.on('pointerdown', p => {
         if (this.paused) return;
         for (const k in this.btns) {
@@ -352,7 +377,7 @@
             return;
           }
         }
-        if (p.x < W * 0.5 && this.joy.id === null) {
+        if (p.x < W() * 0.5 && this.joy.id === null) {
           this.joy.id = p.id; this.joyMove(p);
         }
       });
@@ -609,7 +634,7 @@
     }
     drawGuide() {
       const g = this.guideG; g.clear();
-      if (!this.field || this.paused) return;
+      if (!this.field || this.paused || SFX.settings.guide === false) return;
       const bc = this.player.body.center; let x = Math.floor(bc.x / T), y = Math.floor(bc.y / T);
       if (this.field[y * this.MW + x] <= 0) return;
       for (let s = 0; s < 3; s++) {
@@ -909,9 +934,9 @@
   }
 
   // ---------------- 启动 ----------------
-  const vw = Math.max(innerWidth, innerHeight), vh = Math.min(innerWidth, innerHeight);
-  const ar = Phaser.Math.Clamp(vw / vh, 1.34, 2.2);
-  const VIEW_W = Math.round(VIEW_H * ar / 2) * 2;
+  // 画面宽度按手机横屏比例计算（iPhone Safari 有工具栏时比例会很宽）
+  const calcW = () => { const vw = Math.max(innerWidth, innerHeight), vh = Math.min(innerWidth, innerHeight); return Math.round(VIEW_H * Phaser.Math.Clamp(vw / vh, 1.34, 3.0) / 2) * 2; };
+  const VIEW_W = calcW();
   window.GAME = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -925,4 +950,16 @@
     scene: [Boot, Menu, Level],
   });
   window.FLOW = Flow; window.G = G;
+  let rzT = null;
+  const onResize = () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      const g = window.GAME, nw = calcW();
+      if (!g || !g.isBooted || Math.abs(nw - g.scale.width) < 8) return;
+      g.scale.setGameSize(nw, VIEW_H);
+      const lv = g.scene.getScene('Level'); if (lv && g.scene.isActive('Level')) lv.relayout();
+      if (g.scene.isActive('Menu')) g.scene.getScene('Menu').scene.restart();
+    }, 250);
+  };
+  addEventListener('resize', onResize); addEventListener('orientationchange', onResize);
 })();

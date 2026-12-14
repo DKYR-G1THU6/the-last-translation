@@ -37,7 +37,7 @@
               ${opts.canContinue ? `<button class="btn" id="cont">继续 · ${esc(opts.continueLabel)}</button>` : ''}
             </div>
             <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
-            <div class="hint-line">建议戴耳机 · 横屏游玩</div>
+            <div class="hint-line">建议戴耳机 · 横屏游玩${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<br>iPhone 想要全屏：点 Safari 的「分享」→「添加到主屏幕」，再从桌面图标打开' : ''}</div>
           </div>
           <div class="char-box">
             <div class="char-name" id="cname"></div>
@@ -94,15 +94,17 @@
           <div class="toggle"><span>背景音乐</span><button class="btn small" id="bgm"></button></div>
           <div class="toggle"><span>音效</span><button class="btn small" id="sfx"></button></div>
           <div class="toggle"><span>小地图（显示走过的地方）</span><button class="btn small" id="map"></button></div>
+          <div class="toggle"><span>指引箭头</span><button class="btn small" id="guide"></button></div>
           <div class="row">
             <button class="btn primary" id="back">${inGame ? '继续游戏' : '返回'}</button>
             ${inGame ? '<button class="btn" id="quit">返回标题</button>' : ''}
           </div>
         </div>`);
-      const paint = () => { $(el, '#bgm').textContent = s.bgm ? '开' : '关'; $(el, '#sfx').textContent = s.sfx ? '开' : '关'; $(el, '#map').textContent = s.map ? '开' : '关'; };
+      const paint = () => { $(el, '#bgm').textContent = s.bgm ? '开' : '关'; $(el, '#sfx').textContent = s.sfx ? '开' : '关'; $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; };
       paint();
       tap($(el, '#bgm'), () => { s.bgm = !s.bgm; SFX.apply(); paint(); });
       tap($(el, '#sfx'), () => { s.sfx = !s.sfx; SFX.apply(); paint(); SFX.play('click'); });
+      tap($(el, '#guide'), () => { s.guide = s.guide === false; SFX.apply(); paint(); SFX.play('click'); });
       tap($(el, '#map'), () => { s.map = !s.map; SFX.apply(); paint(); SFX.play('click'); });
       tap($(el, '#back'), () => { close(el); res('resume'); });
       if (inGame) tap($(el, '#quit'), () => { close(el); res('quit'); });
