@@ -9,7 +9,6 @@
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
   const STATUE = Object.assign({ detect: 300, lose: 520, speed: 65, speedDark: 75 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
-  const JOY_RUN = 52;   // 摇杆推出多远开始冲刺（摇杆半径 50，所以要推出外圈才冲刺）
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -265,9 +264,10 @@
     // ---------------- HUD ----------------
     buildHud() {
       const W = this.scale.width, D2 = 200;
-      const k = this.sys.game.device.input.touch ? 1.6 : 1;   // 手机上 HUD 放大
+      const k = this.sys.game.device.input.touch ? 1.25 : 1;   // 手机上 HUD 稍大
       this.hudK = k;
       const txt = (x, y, s, size, color) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: Math.round((size || 13) * (size >= 18 ? Math.min(k, 1.3) : k)) + 'px', color: color || '#e0d4c0', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(D2);
+      this.add.rectangle(3, 3, 96 * k, 45 * k, 0x140e0c, 0.72).setOrigin(0).setStrokeStyle(1, 0x6a4a30, 0.8).setScrollFactor(0).setDepth(D2 - 1);
       this.hearts = [];
       for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image((14 + i * 18) * k, 14 * k, 'items', 'heart').setScale(0.6 * k).setScrollFactor(0).setDepth(D2));
       this.add.image(12 * k, 34 * k, 'items', 'battery').setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
@@ -277,7 +277,7 @@
       this.staBar = this.add.rectangle(22 * k + 1, 39 * k, this.barW, 2.5 * k, 0x70a0d0).setOrigin(0).setScrollFactor(0).setDepth(D2);
       this.timerTxt = txt(W / 2, 6, '', 18).setOrigin(0.5, 0);
       txt(W / 2, 28 * Math.min(k, 1.3), this.L.name, 10, '#a08a70').setOrigin(0.5, 0);
-      if (D.settings.devMode) txt(6, 46 * k, '测试模式：任何答案都算对', 8, '#60c080');
+      if (D.settings.devMode) txt(5, 50 * k, '测试模式', 7, '#60c080');
       this.add.image(W - 92 * k, 16 * k, 'items', 'key').setScale(0.75 * k).setScrollFactor(0).setDepth(D2);
       this.keyTxt = txt(W - 78 * k, 7 * k, '0/3', 14);
       const pb = txt(W - 26 * k, 4, '≡', 22).setPadding(6, 0, 6, 4).setInteractive({ useHandCursor: true });
@@ -314,36 +314,38 @@
       }
       this.input.addPointer(3);
       const D3 = 300;
-      // 固定位置摇杆：手指按在屏幕左半边任意位置都算，方向以摇杆中心计算
-      this.joy.x = 96; this.joy.y = H - 92;
-      this.joyBase = this.add.circle(this.joy.x, this.joy.y, 50, 0xffffff, 0.07).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
-      this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 20, 0xffffff, 0.28).setScrollFactor(0).setDepth(D3);
-      // 摇杆推到外圈 = 冲刺
-      this.joyRing = this.add.circle(this.joy.x, this.joy.y, 62, 0xffffff, 0).setStrokeStyle(1, 0x80b0ff, 0.3).setScrollFactor(0).setDepth(D3);
+      // Soul Knight 式摇杆：固定在左下角，手指按在屏幕左半边任意位置都能控制
+      this.joy.x = 70; this.joy.y = H - 70; this.joy.R = 40;
+      this.joyBase = this.add.circle(this.joy.x, this.joy.y, this.joy.R, 0x000000, 0.35).setStrokeStyle(2, 0xffffff, 0.22).setScrollFactor(0).setDepth(D3);
+      this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 16, 0xd8d8d8, 0.55).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
-        const c = this.add.circle(x, y, r, color, 0.16).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
-        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 16 : 14) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.6);
-        return { x, y, r, c, t };
+        const c = this.add.circle(x, y, r, 0x000000, 0.35).setStrokeStyle(2, color, 0.55).setScrollFactor(0).setDepth(D3);
+        const t = label ? this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 30 ? 13 : 11) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.75) : null;
+        return { x, y, r, c, t, color };
       };
-      // 右手：手电按钮 = 第二个摇杆。按住开灯，拖动控制照射方向，松手关灯
+      // 右手：手电（按住开灯 + 拖动瞄准，松手关灯）、互动、冲刺（点一下锁定，再点解除）
       this.btns = {
-        light: mk(W - 92, H - 90, 50, '手电', 0xa08030),
-        act: mk(W - 62, H - 196, 26, '互动', 0xa03030),
+        light: mk(W - 104, H - 62, 36, '', 0xffd070),
+        act: mk(W - 40, H - 128, 22, '互动', 0xff8080),
+        run: mk(W - 36, H - 44, 20, '', 0x80b0ff),
       };
-      this.aimKnob = this.add.circle(W - 82, H - 86, 16, 0xffe0a0, 0.35).setScrollFactor(0).setDepth(301).setVisible(false);
+      const ig = this.add.graphics().setScrollFactor(0).setDepth(D3 + 1);
+      { const b = this.btns.light; ig.fillStyle(0xffe0a0, 0.75); ig.fillRect(b.x - 14, b.y - 4, 12, 8); ig.fillStyle(0xffe0a0, 0.3); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y - 13, b.x + 16, b.y + 13); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y + 13, b.x - 2, b.y + 5); }
+      { const b = this.btns.run; ig.fillStyle(0xbcd4ff, 0.85); ig.fillPoints([{ x: b.x + 3, y: b.y - 11 }, { x: b.x - 6, y: b.y + 2 }, { x: b.x, y: b.y + 2 }, { x: b.x - 3, y: b.y + 11 }, { x: b.x + 6, y: b.y - 2 }, { x: b.x, y: b.y - 2 }], true); }
+      this.sprintMode = false;
+      this.aimKnob = this.add.circle(this.btns.light.x, this.btns.light.y, 14, 0xffe0a0, 0.4).setScrollFactor(0).setDepth(301).setVisible(false);
       this.input.on('pointerdown', p => {
         if (this.paused) return;
         for (const k in this.btns) {
           const b = this.btns[k];
           if (Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y) <= b.r + 10) {
-            b.c.setFillStyle(b.c.fillColor, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(b.c.fillColor, 0.16));
-            if (k === 'act') this.interact();
+            if (k === 'act') { b.c.setFillStyle(0x000000, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(0x000000, 0.35)); this.interact(); }
             if (k === 'light') this.startAim(p);
-            if (k === 'run') this.sprintHeld = p.id;
+            if (k === 'run') this.toggleSprint();
             return;
           }
         }
-        if (p.x < W * 0.55 && this.joy.id === null) {
+        if (p.x < W * 0.5 && this.joy.id === null) {
           this.joy.id = p.id; this.joyMove(p);
         }
       });
@@ -351,18 +353,20 @@
       const up = p => {
         if (this.aim && p.id === this.aim.id) this.endAim();
         if (p.id === this.joy.id) this.resetJoy();
-        if (p.id === this.sprintHeld) this.sprintHeld = null;
       };
       this.input.on('pointerup', up); this.input.on('pointerupoutside', up);
     }
+    toggleSprint() {
+      this.sprintMode = !this.sprintMode; SFX.play('click');
+      const b = this.btns.run; b.c.setFillStyle(this.sprintMode ? 0x3060c0 : 0x000000, this.sprintMode ? 0.6 : 0.35);
+      UI.toast(this.sprintMode ? '冲刺模式：开' : '冲刺模式：关', 900);
+    }
     joyMove(p) {
-      let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 62;
+      let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = this.joy.R;
       if (d > R) { dx *= R / d; dy *= R / d; }
       this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
-      const m = d < 8 ? 0 : Math.min(1, 0.6 + d / 30);   // 推一点点就接近全速
+      const m = d < 6 ? 0 : Math.min(1, 0.6 + d / 25);
       this.joy.vx = d ? dx / Math.hypot(dx, dy) * m : 0; this.joy.vy = d ? dy / Math.hypot(dx, dy) * m : 0;
-      this.joy.run = d >= JOY_RUN;                        // 推到外圈自动冲刺
-      this.joyKnob.setFillStyle(this.joy.run ? 0x80b0ff : 0xffffff, this.joy.run ? 0.5 : 0.28);
     }
     startAim(p) {
       if (this.battery <= 0) { UI.toast('手电没电了…找找电池'); return; }
@@ -380,7 +384,7 @@
       this.aim = null; if (this.lightOn) SFX.play('click'); this.lightOn = false;
       if (this.aimKnob) this.aimKnob.setVisible(false).setPosition(this.btns.light.x, this.btns.light.y);
     }
-    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; this.joy.run = false; if (this.joyKnob) this.joyKnob.setFillStyle(0xffffff, 0.28); if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
+    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
 
     setPaused(p) {
       this.paused = p;
@@ -415,7 +419,7 @@
       let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
       if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; } else { vx = this.joy.vx; vy = this.joy.vy; }
       const moving = Math.hypot(vx, vy) > 0.05;
-      const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null || this.joy.run) && moving;
+      const wantRun = (k.SHIFT.isDown || this.sprintMode) && moving;
       if (this.stamina <= 0) this.exhausted = true;
       if (this.exhausted && this.stamina >= 40) this.exhausted = false;   // 体力耗尽后要回到 40% 才能再冲刺
       this.sprinting = wantRun && !this.exhausted;
@@ -505,13 +509,9 @@
       return d < this.castRay(px, py, ang, this.lightRange(), 0) + 10;
     }
 
-    // 镜头目标：手机上允许镜头超出地图边缘，让主角不会被左右两边的按钮挡住
-    camTarget() {
-      const W = this.scale.width, H = this.scale.height;
-      const touch = this.sys.game.device.input.touch;
-      const PX = touch ? 190 : 0, PY = touch ? 90 : 0;
-      const ax = (lo, hi, v) => hi < lo ? (lo + hi) / 2 : Phaser.Math.Clamp(v, lo, hi);
-      return { x: ax(-PX, this.MW * T - W + PX, this.player.x - W / 2), y: ax(-PY, this.MH * T - H + PY, this.player.y - H / 2) };
+        camTarget() {
+      // 像 Soul Knight 一样：镜头永远以主角为中心（地图外是黑的），角色走到角落也不会被按钮挡住
+      return { x: this.player.x - this.scale.width / 2, y: this.player.y - this.scale.height / 2 };
     }
 
     lateUpdate() {
