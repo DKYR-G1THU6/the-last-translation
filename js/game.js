@@ -9,7 +9,7 @@
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
   const STATUE = Object.assign({ detect: 300, lose: 520, speed: 65, speedDark: 75 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
-  const JOY_RUN = 40;   // 摇杆推出多远（像素，最大 50）开始冲刺
+  const JOY_RUN = 52;   // 摇杆推出多远开始冲刺（摇杆半径 50，所以要推出外圈才冲刺）
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -315,20 +315,20 @@
       this.input.addPointer(3);
       const D3 = 300;
       // 固定位置摇杆：手指按在屏幕左半边任意位置都算，方向以摇杆中心计算
-      this.joy.x = 92; this.joy.y = H - 88;
+      this.joy.x = 96; this.joy.y = H - 92;
       this.joyBase = this.add.circle(this.joy.x, this.joy.y, 50, 0xffffff, 0.07).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
       this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 20, 0xffffff, 0.28).setScrollFactor(0).setDepth(D3);
       // 摇杆推到外圈 = 冲刺
-      this.joyRing = this.add.circle(this.joy.x, this.joy.y, JOY_RUN, 0xffffff, 0).setStrokeStyle(1, 0x80b0ff, 0.35).setScrollFactor(0).setDepth(D3);
+      this.joyRing = this.add.circle(this.joy.x, this.joy.y, 62, 0xffffff, 0).setStrokeStyle(1, 0x80b0ff, 0.3).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
         const c = this.add.circle(x, y, r, color, 0.28).setStrokeStyle(2, 0xffffff, 0.35).setScrollFactor(0).setDepth(D3);
-        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 15 : 12) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
+        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 16 : 14) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
         return { x, y, r, c, t };
       };
       // 右手：手电按钮 = 第二个摇杆。按住开灯，拖动控制照射方向，松手关灯
       this.btns = {
-        light: mk(W - 82, H - 86, 42, '手电', 0xa08030),
-        act: mk(W - 74, H - 212, 36, '互动', 0xa03030),
+        light: mk(W - 92, H - 90, 50, '手电', 0xa08030),
+        act: mk(W - 62, H - 196, 26, '互动', 0xa03030),
       };
       this.aimKnob = this.add.circle(W - 82, H - 86, 16, 0xffe0a0, 0.35).setScrollFactor(0).setDepth(301).setVisible(false);
       this.input.on('pointerdown', p => {
@@ -356,7 +356,7 @@
       this.input.on('pointerup', up); this.input.on('pointerupoutside', up);
     }
     joyMove(p) {
-      let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 50;
+      let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 62;
       if (d > R) { dx *= R / d; dy *= R / d; }
       this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
       const m = d < 8 ? 0 : Math.min(1, 0.6 + d / 30);   // 推一点点就接近全速
