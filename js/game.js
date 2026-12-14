@@ -15,7 +15,7 @@
   const G = { nickname: '', gender: 'm', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
+  function resetG(nick, gender) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -202,7 +202,7 @@
       this.physics.add.collider(this.player, this.propBodies);
       ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
-      this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
+      this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
@@ -315,9 +315,9 @@
       this.input.addPointer(3);
       const D3 = 300;
       // Soul Knight 式摇杆：固定在左下角，手指按在屏幕左半边任意位置都能控制
-      this.joy.x = 70; this.joy.y = H - 70; this.joy.R = 40;
+      this.joy.x = 80; this.joy.y = H - 80; this.joy.R = 50;
       this.joyBase = this.add.circle(this.joy.x, this.joy.y, this.joy.R, 0x000000, 0.35).setStrokeStyle(2, 0xffffff, 0.22).setScrollFactor(0).setDepth(D3);
-      this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 16, 0xd8d8d8, 0.55).setScrollFactor(0).setDepth(D3);
+      this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 20, 0xd8d8d8, 0.55).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
         const c = this.add.circle(x, y, r, 0x000000, 0.35).setStrokeStyle(2, color, 0.55).setScrollFactor(0).setDepth(D3);
         const t = label ? this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 30 ? 13 : 11) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.75) : null;
@@ -325,15 +325,15 @@
       };
       // 右手：手电（按住开灯 + 拖动瞄准，松手关灯）、互动、冲刺（点一下锁定，再点解除）
       this.btns = {
-        light: mk(W - 104, H - 62, 36, '', 0xffd070),
-        act: mk(W - 40, H - 128, 22, '互动', 0xff8080),
+        light: mk(W - 116, H - 74, 46, '', 0xffd070),
+        act: mk(W - 40, H - 136, 22, '互动', 0xff8080),
         run: mk(W - 36, H - 44, 20, '', 0x80b0ff),
       };
       const ig = this.add.graphics().setScrollFactor(0).setDepth(D3 + 1);
       { const b = this.btns.light; ig.fillStyle(0xffe0a0, 0.75); ig.fillRect(b.x - 14, b.y - 4, 12, 8); ig.fillStyle(0xffe0a0, 0.3); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y - 13, b.x + 16, b.y + 13); ig.fillTriangle(b.x - 2, b.y - 5, b.x + 16, b.y + 13, b.x - 2, b.y + 5); }
       { const b = this.btns.run; ig.fillStyle(0xbcd4ff, 0.85); ig.fillPoints([{ x: b.x + 3, y: b.y - 11 }, { x: b.x - 6, y: b.y + 2 }, { x: b.x, y: b.y + 2 }, { x: b.x - 3, y: b.y + 11 }, { x: b.x + 6, y: b.y - 2 }, { x: b.x, y: b.y - 2 }], true); }
       this.sprintMode = false;
-      this.aimKnob = this.add.circle(this.btns.light.x, this.btns.light.y, 14, 0xffe0a0, 0.4).setScrollFactor(0).setDepth(301).setVisible(false);
+      this.aimKnob = this.add.circle(this.btns.light.x, this.btns.light.y, 18, 0xffe0a0, 0.4).setScrollFactor(0).setDepth(301).setVisible(false);
       this.input.on('pointerdown', p => {
         if (this.paused) return;
         for (const k in this.btns) {
@@ -624,6 +624,7 @@
       m.lit = this.isLit(m);
       const e = this.eye(), mc = m.body.center;
       const los = d < 420 && this.hasLOS(mc.x, mc.y, e.x, e.y);
+      if (m.lit || (los && d < 220)) m.met = true;   // 玩家已经见过这只怪
       let sense;
       if (m.type === 'stalker') sense = this.lightOn ? 270 : 150;
       else if (m.type === 'wanderer') sense = this.sprinting ? 260 : 110;
@@ -691,6 +692,25 @@
       if (this.hp <= 0) this.die(reason);
     }
 
+    // 惊吓：怪物突然出现在主角身边（放在手电照不到的一侧）
+    jumpscare(m) {
+      const W = this.scale.width, H = this.scale.height;
+      const back = this.facing + Math.PI;
+      let px = this.player.x, py = this.player.y;
+      for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
+        const a = back + off, d = this.castRay(px, py, a, 40, 0);
+        if (d >= 36) { px += Math.cos(a) * 34; py += Math.sin(a) * 34; break; }
+      }
+      m.body.reset(px, py); m.state = 'chase'; m.met = true; m.stun = 0.9; m.path = []; m.target = { x: this.player.x, y: this.player.y };
+      this.invuln = Math.max(this.invuln, 1.5);
+      SFX.play('sting'); SFX.play('hurt'); SFX.play('growl', 1);
+      this.cameras.main.shake(400, 0.025);
+      const face = this.add.image(W / 2, H / 2 + 20, 'mon_statue', '1').setScrollFactor(0).setDepth(400).setScale(14).setAlpha(0.95);
+      const fl = this.add.rectangle(0, 0, W, H, 0xffffff).setOrigin(0).setScrollFactor(0).setDepth(399).setAlpha(0.8);
+      this.tweens.add({ targets: fl, alpha: 0, duration: 250 });
+      this.tweens.add({ targets: face, scale: 17, duration: 450, ease: 'Quad.out', onComplete: () => this.tweens.add({ targets: face, alpha: 0, duration: 200, onComplete: () => face.destroy() }) });
+    }
+
     // 地上留下血渍
     bleed(big) {
       const x = this.player.x + (Math.random() - 0.5) * 8, y = this.player.y + 10 + (Math.random() - 0.5) * 6;
@@ -731,6 +751,11 @@
         else UI.toast(`获得钥匙碎片 ${this.solved}/3`);
         this.buildGuide();
         this.setPaused(false);
+        const js = this.L.jumpscare;
+        if (js && this.solved === (js.afterQuestion || 1) && this.hp >= (js.minHp || 3)) {
+          const ms = this.monsters.filter(m => m.type === (js.monster || 'statue'));
+          if (ms.length && !ms.some(m => m.met)) this.jumpscare(ms[0]);
+        }
       } else if (r.result === 'wrong') {
         this.wrong[qi]++; G.stats.wrong++;
         this.setPaused(false);
@@ -756,6 +781,7 @@
       this.ending = true; this.setPaused(true);
       SFX.play('unlock');
       this.cameras.main.fadeOut(900, 0, 0, 0);
+      G.hp = Math.min(D.settings.maxHp, this.hp + 1);   // 过关回复 1 格命
       this.cameras.main.once('camerafadeoutcomplete', () => Flow.levelCleared(this.index));
     }
 
@@ -811,7 +837,7 @@
       G.clues[i] = L.clue; G.level = i + 1; persist();
       await UI.dialog(L.outro);
       await UI.clue(L.clue, D.levels.map((_, k) => G.clues[k] || null), i);
-      if (i + 1 < D.levels.length) this.startLevel(i + 1);
+      if (i + 1 < D.levels.length) { this.startLevel(i + 1); UI.toast('过关奖励：生命 +1', 2200); }
       else this.finalMission();
     },
     async finalMission() {

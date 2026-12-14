@@ -146,6 +146,8 @@ window.GAME_DATA = {
       theme: 'lab',
       mazeW: 8, mazeH: 5,
       timeLimit: 180,            // 这一关时间更紧
+      // 惊吓：答对第 afterQuestion 题后，如果血量 ≥ minHp 且还没遇见过该怪物，它会突然出现在主角身边
+      jumpscare: { afterQuestion: 1, monster: 'statue', minHp: 3 },
       guide: false,
       monsters: [{ type: 'statue', count: 1 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 1 },
