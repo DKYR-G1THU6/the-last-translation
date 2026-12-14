@@ -25,23 +25,47 @@
 
   UI.title = function (opts) {
     return new Promise(res => {
+      let gender = opts.gender === 'f' ? 'f' : 'm';
       const el = screen('', `
-        <div class="title-box">
-          <h1>${esc(GAME_DATA.title)}</h1>
-          <div class="sub">${esc(GAME_DATA.subtitle)}</div>
-          <input class="field" id="nick" maxlength="12" placeholder="输入你的昵称" value="${esc(opts.nickname || '')}">
-          <div class="row">
-            <button class="btn primary" id="go">开始游戏</button>
-            ${opts.canContinue ? `<button class="btn" id="cont">继续 · ${esc(opts.continueLabel)}</button>` : ''}
+        <div class="title-wrap">
+          <div class="title-box">
+            <h1>${esc(GAME_DATA.title)}</h1>
+            <div class="sub">${esc(GAME_DATA.subtitle)}</div>
+            <input class="field" id="nick" maxlength="12" placeholder="输入你的昵称" value="${esc(opts.nickname || '')}">
+            <div class="row">
+              <button class="btn primary" id="go">开始游戏</button>
+              ${opts.canContinue ? `<button class="btn" id="cont">继续 · ${esc(opts.continueLabel)}</button>` : ''}
+            </div>
+            <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
+            <div class="hint-line">建议戴耳机 · 横屏游玩</div>
           </div>
-          <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
-          <div class="hint-line">建议戴耳机 · 横屏游玩</div>
+          <div class="char-box">
+            <div class="char-name" id="cname"></div>
+            <canvas id="cprev" width="128" height="128"></canvas>
+            <div class="char-pick">
+              <button class="btn small" id="cprev-l">◀</button>
+              <span id="cgender"></span>
+              <button class="btn small" id="cprev-r">▶</button>
+            </div>
+          </div>
         </div>`);
-      const nick = $(el, '#nick');
+      const nick = $(el, '#nick'), cv = $(el, '#cprev');
+      const frames = ['d0', 'd1', 'd0', 'd1', 's0', 's1', 's0', 's1', 'u0', 'u1', 'u0', 'u1'];
+      let fi = 0;
+      const paint = () => {
+        $(el, '#cgender').textContent = gender === 'f' ? '女' : '男';
+        $(el, '#cname').textContent = (nick.value.trim() || '译者');
+        ART.drawPlayerPreview(cv, gender, frames[fi % frames.length]);
+      };
+      const anim = setInterval(() => { fi++; paint(); }, 260);
+      paint();
+      nick.addEventListener('input', paint);
+      const flip = () => { gender = gender === 'f' ? 'm' : 'f'; SFX.play('click'); fi = 0; paint(); };
+      tap($(el, '#cprev-l'), flip); tap($(el, '#cprev-r'), flip); tap(cv, flip);
       const done = mode => {
         const n = nick.value.trim();
         if (!n) { nick.focus(); UI.toast('先输入一个昵称吧'); nick.classList.add('shake'); setTimeout(() => nick.classList.remove('shake'), 400); return; }
-        nick.blur(); close(el); res({ mode, nickname: n });
+        clearInterval(anim); nick.blur(); close(el); res({ mode, nickname: n, gender });
       };
       tap($(el, '#go'), () => done('new'));
       if (opts.canContinue) tap($(el, '#cont'), () => done('continue'));

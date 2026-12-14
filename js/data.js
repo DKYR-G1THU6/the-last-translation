@@ -170,7 +170,7 @@ window.GAME_DATA = {
       mazeW: 9, mazeH: 5,
       timeLimit: 300,
       guide: false,
-      monsters: [{ type: 'stalker', count: 1 }, { type: 'statue', count: 1 }, { type: 'wanderer', count: 1 }],
+      monsters: [{ type: 'stalker', count: 1 }, { type: 'statue', count: 3 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 2 },
       intro: [
         '你终于找到了失踪翻译员的最后一份审核报告。',

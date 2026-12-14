@@ -29,7 +29,7 @@
     const th = THEMES[themeKey] || THEMES.library;
     const key = 'tiles_' + themeKey;
     if (scene.textures.exists(key)) return key;
-    const tex = canvasTex(scene, key, 16 * S * 5, 16 * S);
+    const tex = canvasTex(scene, key, 16 * S * 8, 16 * S);
     const ctx = tex.context;
     const r = mulberry(themeKey.length * 977);
     for (let v = 0; v < 3; v++) {
@@ -77,6 +77,19 @@
       for (let i = 0; i < 4; i++) { const x = 2 + i * 3; P(ctx, 64, 0, x, 8, th.detail[i % 3], 1, 3); P(ctx, 64, 0, x - 1, 9, th.detail[i % 3], 3, 1); }
     }
     P(ctx, 64, 0, 0, 15, '#000000', 16, 1);
+    // 墙面变体 5,6,7：在普通墙面上叠装饰
+    for (let k = 5; k <= 7; k++) ctx.drawImage(tex.canvas, 64 * S, 0, 16 * S, 16 * S, k * 16 * S, 0, 16 * S, 16 * S);
+    const forest = themeKey === 'forest';
+    // 5：画框 / 树上的抓痕
+    if (forest) { P(ctx, 80, 0, 4, 10, '#0a0604', 1, 4); P(ctx, 80, 0, 6, 9, '#0a0604', 1, 5); P(ctx, 80, 0, 8, 10, '#0a0604', 1, 4); }
+    else { P(ctx, 80, 0, 4, 6, '#1a1008', 8, 7); P(ctx, 80, 0, 5, 7, '#3a3a34', 6, 5); P(ctx, 80, 0, 6, 8, '#d8ccaa', 4, 3); P(ctx, 80, 0, 7, 9, '#000', 1, 1); P(ctx, 80, 0, 9, 9, '#000', 1, 1); P(ctx, 80, 0, 4, 6, '#8a6a30', 8, 1); }
+    // 6：血手印 + 裂缝
+    P(ctx, 96, 0, 5, 8, '#5a0a0a', 3, 3); P(ctx, 96, 0, 5, 7, '#5a0a0a', 1, 1); P(ctx, 96, 0, 7, 7, '#5a0a0a', 1, 1); P(ctx, 96, 0, 8, 9, '#5a0a0a', 1, 1); P(ctx, 96, 0, 6, 11, '#4a0808', 1, 3);
+    P(ctx, 96, 0, 11, 6, '#000', 1, 2); P(ctx, 96, 0, 12, 8, '#000', 1, 2); P(ctx, 96, 0, 11, 10, '#000', 1, 2);
+    // 7：告示纸 / 钟
+    if (forest) { P(ctx, 112, 0, 5, 7, '#c8c0a8', 5, 6); P(ctx, 112, 0, 6, 9, '#000', 1, 1); P(ctx, 112, 0, 8, 9, '#000', 1, 1); }
+    else if (themeKey === 'lab' || themeKey === 'school') { P(ctx, 112, 0, 5, 6, '#0a0a0a', 6, 6); P(ctx, 112, 0, 6, 7, '#d8d4c8', 4, 4); P(ctx, 112, 0, 8, 7, '#000', 1, 2); P(ctx, 112, 0, 8, 9, '#a02020', 1, 1); }
+    else { P(ctx, 112, 0, 4, 7, '#d8ccaa', 7, 6); P(ctx, 112, 0, 5, 8, '#a02020', 5, 1); P(ctx, 112, 0, 5, 10, '#6a5a3a', 4, 1); P(ctx, 112, 0, 5, 11, '#6a5a3a', 3, 1); P(ctx, 112, 0, 7, 6, '#8a8a8a', 1, 1); }
     tex.refresh();
     return key;
   }
@@ -88,31 +101,64 @@
     frames.forEach((name, i) => tex.add(name, 0, i * w * S, 0, w * S, h * S));
   }
 
-  // ---------- 主角 ----------
-  function drawPlayer(ctx, ox, f) {
-    const hair = '#1b1410', skin = '#d9b394', coat = '#3a4a5c', coatD = '#2a3644', pants = '#1f1f26', shoe = '#0f0f12', scarf = '#7a2a2a';
+  // ---------- 主角（g: 'm' 男 / 'f' 女） ----------
+  function drawPlayer(ctx, ox, f, g) {
+    const fem = g === 'f';
+    const O = '#0b0909';
+    const hair = fem ? '#3a1e12' : '#1b1410', hairH = fem ? '#6a3a22' : '#3a2c22';
+    const skin = '#e2bb9a', skinS = '#b88a6a';
+    const coat = fem ? '#6e2a3c' : '#34465a', coatD = fem ? '#4a1826' : '#243242', coatH = fem ? '#8e3e52' : '#4a6480';
+    const pants = fem ? '#1c1418' : '#22222a', shoe = '#0f0f12';
+    const scarf = fem ? '#d8c8a0' : '#8a2a2a', scarfD = fem ? '#a8987a' : '#5a1a1a';
     const dir = f[0], step = f[1] === '1';
     const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
-    // 影子
-    p(4, 15, 'rgba(0,0,0,0.45)', 8, 1);
+    p(3, 15, 'rgba(0,0,0,0.5)', 10, 1);
     // 腿
-    if (dir === 's') {
-      p(6, 12, pants, 2, step ? 2 : 3); p(9, 12, pants, 2, step ? 3 : 2);
-      p(step ? 5 : 6, 14, shoe, 2, 1); p(step ? 10 : 9, 14, shoe, 2, 1);
+    const L1 = step ? 2 : 3, L2 = step ? 3 : 2;
+    p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1);
+    p(5, 12, pants, 2, L1); p(9, 12, pants, 2, L2);
+    p(5, 12 + L1, shoe, 2, 1); p(9, 12 + L2, shoe, 2, 1);
+    // 头（带描边）
+    p(4, 0, O, 8, 7);
+    if (dir === 'd') {
+      p(5, 1, hair, 6, 2); p(6, 1, hairH, 2, 1); p(5, 3, skin, 6, 3); p(5, 5, skinS, 6, 1);
+      p(6, 3, hair, 1, 1); p(6, 4, '#111', 1, 1); p(9, 4, '#111', 1, 1); p(7, 5, '#c07070', 2, 1);
+      if (fem) { p(3, 1, O, 10, 6); p(4, 2, hair, 1, 4); p(11, 2, hair, 1, 4); p(5, 1, hair, 6, 2); p(6, 1, hairH, 2, 1); p(5, 3, skin, 6, 3); p(5, 5, skinS, 6, 1); p(5, 3, hair, 2, 1); p(6, 4, '#111', 1, 1); p(9, 4, '#111', 1, 1); p(7, 5, '#c05060', 2, 1); p(10, 1, '#c03040', 1, 1); }
+      else { p(4, 2, hair, 1, 2); p(11, 2, hair, 1, 2); }
+    } else if (dir === 'u') {
+      p(5, 1, hair, 6, 5); p(6, 1, hairH, 3, 1);
+      if (fem) { p(3, 1, O, 10, 6); p(4, 2, hair, 8, 4); p(5, 2, hairH, 2, 1); p(10, 1, '#c03040', 1, 1); }
+      else { p(4, 2, hair, 1, 3); p(11, 2, hair, 1, 3); }
     } else {
-      p(5, 12, pants, 2, step ? 2 : 3); p(9, 12, pants, 2, step ? 3 : 2);
-      p(5, step ? 14 : 15, shoe, 2, 1); p(9, step ? 15 : 14, shoe, 2, 1);
+      p(5, 1, hair, 6, 2); p(6, 1, hairH, 2, 1); p(5, 3, hair, 2, 3); p(7, 3, skin, 4, 3); p(7, 5, skinS, 4, 1); p(9, 4, '#111', 1, 1); p(4, 2, hair, 1, 3);
+      if (fem) { p(2, 2, O, 4, 5); p(3, 3, hair, 2, 3); p(4, 2, hair, 2, 2); p(6, 1, '#c03040', 1, 1); }
     }
-    // 身体
-    p(4, 7, coat, 8, 5); p(4, 11, coatD, 8, 1); p(5, 7, scarf, 6, 1);
-    if (dir === 'd') { p(7, 8, coatD, 2, 3); }
-    // 手臂
-    if (dir !== 's') { p(3, 8, coatD, 1, 3); p(12, 8, coatD, 1, 3); }
-    else { p(7, 8, coatD, 2, 3); }
-    // 头
-    if (dir === 'd') { p(5, 2, hair, 6, 2); p(5, 4, skin, 6, 3); p(4, 3, hair, 1, 3); p(11, 3, hair, 1, 3); p(6, 5, '#111', 1, 1); p(9, 5, '#111', 1, 1); }
-    else if (dir === 'u') { p(5, 2, hair, 6, 5); p(4, 3, hair, 1, 3); p(11, 3, hair, 1, 3); }
-    else { p(5, 2, hair, 6, 2); p(5, 4, hair, 2, 3); p(7, 4, skin, 4, 3); p(9, 5, '#111', 1, 1); p(4, 3, hair, 1, 3); }
+    // 身体（带描边）
+    p(3, 6, O, 10, 7);
+    p(4, 7, coat, 8, 5); p(4, 11, coatD, 8, 1); p(5, 7, coatH, 1, 4);
+    if (fem) { p(3, 10, O, 10, 3); p(4, 10, coat, 8, 2); p(4, 11, coatD, 8, 1); p(4, 9, '#2a0e16', 8, 1); }
+    p(5, 6, scarf, 6, 2); p(5, 7, scarfD, 6, 1);
+    if (dir === 'd') { p(8, 8, coatD, 1, 3); if (!fem) p(6, 8, scarf, 1, 3); }
+    // 手臂 + 手电
+    if (dir === 'd') { p(2, 7, O, 2, 5); p(12, 7, O, 2, 5); p(3, 8, coatD, 1, 3); p(12, 8, coatD, 1, 3); p(3, 11, skin, 1, 1); p(12, 11, '#8a8a90', 1, 2); p(12, 13, '#ffe080', 1, 1); }
+    else if (dir === 'u') { p(2, 7, O, 2, 5); p(12, 7, O, 2, 5); p(3, 8, coatD, 1, 3); p(12, 8, coatD, 1, 3); }
+    else { p(7, 8, coatD, 2, 3); p(9, 9, skin, 1, 1); p(10, 9, '#8a8a90', 2, 1); p(12, 9, '#ffe080', 1, 1); }
+    // 女生长发垂到肩上（画在身体之后）
+    if (fem) {
+      if (dir === 'd') { p(3, 6, O, 2, 4); p(11, 6, O, 2, 4); p(4, 6, hair, 1, 3); p(11, 6, hair, 1, 3); }
+      else if (dir === 'u') { p(3, 6, O, 10, 5); p(4, 6, hair, 8, 4); p(5, 6, hairH, 1, 3); }
+      else { p(2, 6, O, 4, 4); p(3, 6, hair, 2, 3); }
+    }
+  }
+
+  // 给 HTML 角色预览用：画到任意 canvas 上（放大）
+  function drawPlayerPreview(canvas, g, frame) {
+    const c = canvas.getContext('2d');
+    if (!drawPlayerPreview.buf) { drawPlayerPreview.buf = document.createElement('canvas'); drawPlayerPreview.buf.width = 16 * S; drawPlayerPreview.buf.height = 16 * S; }
+    const b = drawPlayerPreview.buf, bc = b.getContext('2d');
+    bc.clearRect(0, 0, b.width, b.height); drawPlayer(bc, 0, frame, g);
+    c.clearRect(0, 0, canvas.width, canvas.height); c.imageSmoothingEnabled = false;
+    c.drawImage(b, 0, 0, b.width, b.height, 0, 0, canvas.width, canvas.height);
   }
 
   // ---------- 怪物 ----------
@@ -148,7 +194,28 @@
   }
 
   function makeCommon(scene) {
-    sheet(scene, 'player', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f));
+    sheet(scene, 'player_m', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'm'));
+    sheet(scene, 'player_f', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'f'));
+
+    // 地面摆设
+    sheet(scene, 'props', ['desk', 'chair', 'cabinet', 'candle', 'books', 'crate', 'skull', 'pc', 'bed', 'plant', 'chairfall', 'files'], 16, 16, (ctx, ox, f) => {
+      const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
+      const O = '#0a0806';
+      if (f === 'desk' || f === 'pc') { p(1, 5, O, 14, 9); p(2, 6, '#5a3e28', 12, 5); p(2, 6, '#6e4c30', 12, 1); p(2, 11, '#3a2818', 12, 1); p(2, 12, '#2a1c10', 1, 2); p(13, 12, '#2a1c10', 1, 2);
+        if (f === 'desk') { p(4, 7, '#d8ccaa', 4, 3); p(5, 8, '#8a7a5a', 2, 1); p(10, 7, '#2a2a30', 2, 2); }
+        else { p(5, 1, O, 6, 6); p(6, 2, '#1a1e24', 4, 3); p(6, 2, '#3aa080', 4, 1); p(6, 4, '#2a7060', 2, 1); p(7, 5, '#2a2a30', 2, 1); p(5, 8, '#3a3a40', 6, 1); } }
+      if (f === 'chair') { p(4, 3, O, 8, 11); p(5, 4, '#4a3020', 6, 3); p(5, 8, '#5a3a24', 6, 2); p(5, 10, '#3a2414', 1, 3); p(10, 10, '#3a2414', 1, 3); }
+      if (f === 'chairfall') { p(2, 8, O, 12, 6); p(3, 9, '#4a3020', 6, 2); p(9, 9, '#5a3a24', 3, 4); p(3, 11, '#3a2414', 1, 2); }
+      if (f === 'cabinet') { p(3, 0, O, 10, 15); p(4, 1, '#4a4e52', 8, 13); for (let y = 2; y < 13; y += 4) { p(4, y + 3, '#2a2e32', 8, 1); p(7, y + 1, '#8a8e92', 2, 1); } p(11, 6, '#d8ccaa', 2, 2); }
+      if (f === 'candle') { p(6, 7, '#d8d0b8', 2, 6); p(6, 13, '#8a8070', 3, 1); p(8, 10, '#d8d0b8', 1, 3); p(9, 12, '#d8d0b8', 2, 2); p(6, 5, '#ffb040', 2, 2); p(7, 4, '#fff0a0', 1, 1); p(10, 11, '#ffb040', 1, 1); }
+      if (f === 'books') { p(2, 9, O, 12, 6); p(3, 10, '#6a2a22', 5, 2); p(3, 12, '#2a4a3a', 6, 2); p(8, 10, '#3a3a6a', 5, 2); p(9, 12, '#7a6a3a', 4, 2); p(4, 8, '#d8ccaa', 3, 1); }
+      if (f === 'crate') { p(2, 3, O, 12, 12); p(3, 4, '#5a4228', 10, 10); p(3, 4, '#6e5230', 10, 1); p(3, 8, '#3a2a18', 10, 1); p(7, 4, '#3a2a18', 1, 10); }
+      if (f === 'skull') { p(5, 8, O, 6, 6); p(6, 9, '#c8c0a8', 4, 3); p(6, 12, '#a8a088', 4, 1); p(6, 10, '#000', 1, 1); p(9, 10, '#000', 1, 1); p(10, 13, '#c8c0a8', 3, 1); p(3, 12, '#3a0808', 2, 1); }
+      if (f === 'bed') { p(1, 2, O, 14, 13); p(2, 3, '#8a8e92', 12, 11); p(3, 4, '#c8c8c0', 10, 3); p(3, 7, '#8a9aa8', 10, 6); p(6, 9, '#5a1414', 4, 3); p(2, 13, '#4a4e52', 1, 2); p(13, 13, '#4a4e52', 1, 2); }
+      if (f === 'plant') { p(5, 10, O, 6, 5); p(6, 11, '#5a3a2a', 4, 3); p(7, 4, '#3a3020', 1, 7); p(5, 5, '#3a3020', 2, 1); p(9, 6, '#3a3020', 2, 1); p(4, 4, '#4a4020', 1, 1); p(11, 5, '#4a4020', 1, 1); }
+      if (f === 'files') { p(2, 6, '#8a7a50', 7, 5); p(3, 7, '#d8ccaa', 5, 3); p(7, 9, '#a08a60', 7, 5); p(8, 10, '#d8ccaa', 5, 3); p(9, 11, '#c03030', 3, 1); p(4, 8, '#6a5a3a', 3, 1); }
+    });
+
     ['stalker', 'wanderer', 'statue'].forEach(t => sheet(scene, 'mon_' + t, ['0', '1'], 16, 16, (ctx, ox, f, i) => drawMonster(ctx, ox, t, i)));
 
     sheet(scene, 'items', ['page', 'battery', 'medkit', 'note', 'door', 'door_open', 'key', 'heart', 'heart_empty', 'eyes'], 16, 16, (ctx, ox, f) => {
@@ -164,11 +231,15 @@
       if (f === 'eyes') { p(4, 7, '#ff3030', 2, 1); p(10, 7, '#ff3030', 2, 1); }
     });
 
-    sheet(scene, 'decals', ['blood', 'paper', 'crack', 'bones'], 16, 16, (ctx, ox, f) => {
+    sheet(scene, 'decals', ['blood', 'paper', 'crack', 'bones', 'drop', 'steps', 'smear', 'pool'], 16, 16, (ctx, ox, f) => {
       const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
       if (f === 'blood') { p(5, 6, '#3a0808', 5, 4); p(4, 7, '#3a0808', 7, 2); p(10, 4, '#3a0808', 2, 2); p(3, 11, '#3a0808', 1, 1); p(6, 7, '#4a0c0c', 2, 1); }
       if (f === 'paper') { p(4, 5, '#6a6450', 6, 5); p(5, 6, '#3a3628', 4, 1); p(5, 8, '#3a3628', 3, 1); p(9, 9, '#5a5440', 3, 3); }
       if (f === 'crack') { p(3, 4, '#000', 1, 1); p(4, 5, '#000', 2, 1); p(6, 6, '#000', 1, 2); p(7, 8, '#000', 3, 1); p(10, 9, '#000', 1, 2); p(6, 7, '#000', 1, 1); p(3, 10, '#000', 2, 1); }
+      if (f === 'drop') { p(7, 7, '#4a0a0a', 2, 2); p(10, 10, '#3a0808', 1, 1); p(5, 10, '#3a0808', 1, 1); }
+      if (f === 'steps') { p(4, 2, '#1a1008', 2, 3); p(9, 6, '#1a1008', 2, 3); p(4, 10, '#1a1008', 2, 3); p(9, 13, '#1a1008', 2, 2); }
+      if (f === 'smear') { p(2, 7, '#3a0808', 12, 2); p(4, 6, '#3a0808', 6, 1); p(11, 9, '#3a0808', 3, 1); p(1, 8, '#2a0606', 1, 1); }
+      if (f === 'pool') { p(3, 5, '#3a0606', 10, 7); p(2, 6, '#3a0606', 12, 5); p(5, 4, '#3a0606', 5, 1); p(5, 6, '#5a0c0c', 4, 2); p(12, 12, '#3a0606', 2, 2); }
       if (f === 'bones') { p(4, 8, '#8a8270', 8, 1); p(3, 7, '#8a8270', 2, 1); p(3, 9, '#8a8270', 2, 1); p(11, 7, '#8a8270', 2, 1); p(11, 9, '#8a8270', 2, 1); p(6, 4, '#8a8270', 3, 3); p(6, 5, '#000', 1, 1); p(8, 5, '#000', 1, 1); }
     });
 
@@ -191,5 +262,5 @@
     t2.context.fillStyle = g2; t2.context.fillRect(0, 0, w, h); t2.refresh();
   }
 
-  window.ART = { THEMES, makeTileset, makeCommon, makeVignette, mulberry };
+  window.ART = { THEMES, makeTileset, makeCommon, makeVignette, mulberry, drawPlayerPreview };
 })();

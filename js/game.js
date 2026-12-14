@@ -12,10 +12,10 @@
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
-  const G = { nickname: '', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
+  const G = { nickname: '', gender: 'm', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick) { Object.assign(G, { nickname: nick, level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
+  function resetG(nick, gender) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -98,18 +98,18 @@
       const mz = genMaze(L.mazeW, L.mazeH, 0.3);
       this.mz = mz; this.grid = mz.grid; this.MW = mz.W; this.MH = mz.H;
       const data = mz.grid.map((row, y) => row.map((v, x) => {
-        if (v) return (y + 1 < mz.H && !mz.grid[y + 1][x]) ? 4 : 3;
+        if (v) return (y + 1 < mz.H && !mz.grid[y + 1][x]) ? (Math.random() < 0.8 ? 4 : 5 + ((Math.random() * 3) | 0)) : 3;
         const r = Math.random(); return r < 0.72 ? 0 : r < 0.92 ? 1 : 2;
       }));
       const tileKey = ART.makeTileset(this, L.theme);
       const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
       const ts = map.addTilesetImage('t', tileKey, T, T, 0, 0);
       this.layer = map.createLayer(0, ts, 0, 0).setDepth(0);
-      this.layer.setCollision([3, 4]);
+      this.layer.setCollision([3, 4, 5, 6, 7]);
       this.physics.world.setBounds(0, 0, mz.W * T, mz.H * T);
 
       // 地面装饰
-      const decal = ['blood', 'paper', 'crack', 'bones'];
+      const decal = ['paper', 'crack', 'steps', 'blood', 'smear', 'bones', 'pool'];
       for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
         if (!mz.grid[y][x] && Math.random() < 0.07) this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.75).setDepth(1).setFlipX(Math.random() < 0.5);
       }
@@ -169,26 +169,45 @@
       addItem('battery', (L.items && L.items.battery) || 0);
       addItem('medkit', (L.items && L.items.medkit) || 0);
 
+      // 地面摆设（不挡路，只是装饰）
+      const PROPS = { library: ['books', 'desk', 'chair', 'candle', 'cabinet', 'files', 'books'], culture: ['candle', 'crate', 'skull', 'chair', 'desk', 'candle', 'plant'], hospital: ['bed', 'chair', 'cabinet', 'chairfall', 'files', 'bed'], lab: ['pc', 'pc', 'chair', 'cabinet', 'files', 'crate'], school: ['desk', 'chair', 'chairfall', 'books', 'plant'], forest: ['skull', 'crate', 'candle', 'plant'], void: ['candle', 'skull', 'books', 'files', 'candle', 'chairfall'] }[L.theme] || ['crate', 'chair'];
+      this.candles = [];
+      cells.forEach(c => {
+        if (c === 0 || Math.random() > 0.7) return;
+        const n = Math.random() < 0.3 ? 2 : 1;
+        for (let k = 0; k < n; k++) {
+          const cp = cellXY(c), cx = cp.x + (Math.random() < 0.5 ? -1 : 1) * 18, cy = cp.y + (Math.random() < 0.5 ? -1 : 1) * 16;
+          const f = PROPS[(Math.random() * PROPS.length) | 0];
+          this.add.image(cx, cy, 'props', f).setDepth(1.5).setFlipX(Math.random() < 0.5);
+          if (f === 'candle') { const gl = this.add.image(cx, cy - 4, 'glow').setTint(0xffa040).setBlendMode('ADD').setDepth(101).setAlpha(0.2).setScale(0.9); this.candles.push(gl); }
+        }
+      });
+      this.time.addEvent({ delay: 90, loop: true, callback: () => this.candles.forEach(g => g.setAlpha(0.14 + Math.random() * 0.1)) });
+
       // --- 主角 ---
       const st = cellXY(0);
-      this.player = this.physics.add.sprite(st.x, st.y, 'player', 'd0').setDepth(5);
+      this.pkey = 'player_' + (G.gender === 'f' ? 'f' : 'm');
+      this.player = this.physics.add.sprite(st.x, st.y, this.pkey, 'd0').setDepth(5);
       this.player.body.setSize(14, 12).setOffset(9, 19);
       this.player.setCollideWorldBounds(true);
       this.physics.add.collider(this.player, this.layer);
       this.physics.add.collider(this.player, this.door);
-      ['d', 'u', 's'].forEach(d => { if (!this.anims.exists('walk_' + d)) this.anims.create({ key: 'walk_' + d, frames: [{ key: 'player', frame: d + '0' }, { key: 'player', frame: d + '1' }], frameRate: 7, repeat: -1 }); });
+      ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
       this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
       // --- 怪物 ---
-      this.monsters = [];
+      this.monsters = []; this.monsterCells = [];
       const far = cells.filter(c => !used.has(c) && mz.dist[c] >= Math.max(3, Math.floor(mz.dist[exitCell] * 0.45)));
       (L.monsters || []).forEach(spec => {
         for (let i = 0; i < (spec.count || 1); i++) {
           const pool = far.length ? far : cells.filter(c => c !== 0);
-          const c = pool.splice((Math.random() * pool.length) | 0, 1)[0];
+          // 尽量分散：选离其他怪物和起点最远的格子
+          let bi = 0, bs = -1;
+          pool.forEach((cc, i) => { const sc = Math.min(cd(cc, 0) * 0.7, ...this.monsterCells.map(u => cd(cc, u))) + Math.random() * 2; if (sc > bs) { bs = sc; bi = i; } });
+          const c = pool.splice(bi, 1)[0]; this.monsterCells.push(c);
           const p = cellXY(c);
           const def = D.monsters[spec.type] || D.monsters.stalker;
           const type = def.behavior || spec.type;
@@ -400,8 +419,9 @@
         const ax = Math.abs(vx), ay = Math.abs(vy);
         const dir = ay > ax ? (vy > 0 ? 'd' : 'u') : 's';
         if (dir === 's') this.player.setFlipX(vx < 0);
-        this.player.anims.play('walk_' + dir, true);
+        this.player.anims.play(this.pkey + dir, true); this.lastDir = dir;
         this.player.anims.timeScale = this.sprinting ? 1.6 : 1;
+        if (this.hp <= 2) { this.dripT = (this.dripT || 0) - dt; if (this.dripT <= 0) { this.bleed(false); this.dripT = this.hp <= 1 ? 0.5 : 0.9; } }
         this.stepT -= dt;
         if (this.stepT <= 0) { SFX.play('step', this.sprinting ? 1.3 : 0.8); this.stepT = this.sprinting ? 0.24 : 0.36; }
       } else { this.player.anims.stop(); }
@@ -642,11 +662,19 @@
     hurt(n, reason) {
       this.hp -= n;
       this.invuln = INVULN;   // 受伤后 3 秒无敌
+      this.bleed(true);
       SFX.play('hurt');
       this.cameras.main.shake(250, 0.012);
       this.flash.setAlpha(0.45); this.tweens.add({ targets: this.flash, alpha: 0, duration: 450 });
       if (this.blink) this.blink.stop(); this.blink = this.tweens.add({ targets: this.player, alpha: 0.15, yoyo: true, repeat: Math.round(INVULN / 0.24) - 1, duration: 120, onComplete: () => this.player.setAlpha(1) });
       if (this.hp <= 0) this.die(reason);
+    }
+
+    // 地上留下血渍
+    bleed(big) {
+      const x = this.player.x + (Math.random() - 0.5) * 8, y = this.player.y + 10 + (Math.random() - 0.5) * 6;
+      this.add.image(x, y, 'decals', big ? (Math.random() < 0.5 ? 'pool' : 'blood') : 'drop').setDepth(1.2).setAngle(Math.random() * 360).setScale(big ? 1 + Math.random() * 0.4 : 0.8 + Math.random() * 0.4).setAlpha(0.9);
+      if (big) for (let i = 0; i < 3; i++) this.add.image(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 24, 'decals', 'drop').setDepth(1.2).setScale(0.6 + Math.random() * 0.5).setAlpha(0.85);
     }
 
     // ---------------- 互动 ----------------
@@ -741,10 +769,10 @@
       this.stopAll(); this.game.scene.start('Menu');
       const save = loadSave();
       const canContinue = !!(save && save.nickname && save.level > 0 && save.level < D.levels.length);
-      const r = await UI.title({ nickname: save && save.nickname, canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
+      const r = await UI.title({ nickname: save && save.nickname, gender: (save && save.gender) || 'm', canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
       SFX.unlock(); tryFullscreen();
-      if (r.mode === 'continue') { Object.assign(G, save); G.nickname = r.nickname; this.startLevel(save.level); return; }
-      resetG(r.nickname); persist();
+      if (r.mode === 'continue') { Object.assign(G, save); G.nickname = r.nickname; G.gender = r.gender; this.startLevel(save.level); return; }
+      resetG(r.nickname, r.gender); persist();
       SFX.startBgm(41.2);
       SFX.play('sting');
       await UI.email(D.email);
