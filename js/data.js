@@ -39,15 +39,15 @@ window.GAME_DATA = {
     wrongAnswerAlertsMonsters: true, // 答错时怪物会听到声音赶过来
   },
 
-  // 三种怪物行为。名字和介绍可以随便改，behavior 不要改。
+  // 三种怪物行为。名字和介绍可以随便改，behavior 不要改。speed = 追你时的速度（每往后一关 +2）
   monsters: {
-    stalker:  { name: '【占位】失语者', behavior: 'stalker',  desc: '看见你就会追上来。关掉手电、绕开它的视线可以甩掉它。' },
-    wanderer: { name: '【占位】误译体', behavior: 'wanderer', desc: '动作迟缓，在黑暗里游荡。听到奔跑声就会扑过来。' },
+    stalker:  { name: '【占位】失语者', behavior: 'stalker',  speed: 66, desc: '看见你就会追上来。关掉手电、绕开它的视线可以甩掉它。' },
+    wanderer: { name: '【占位】误译体', behavior: 'wanderer', speed: 72, desc: '动作迟缓，在黑暗里游荡。听到奔跑声就会扑过来。' },
     statue:   { name: '【占位】审核员', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近；拉开足够距离才会放弃追你。',
                 detect: 300,     // 距离多近（像素，1格=32）开始追你，不需要看见你
                 lose: 520,       // 拉开多远才甩掉它
-                speed: 65,       // 手电开着但没照到它时的速度（主角走路 108，冲刺 165；追猎者 80，游荡者 92）
-                speedDark: 75 }, // 手电关掉/没电时的速度（稍快一点）
+                speed: 52,       // 手电开着但没照到它时的速度（主角走路 108，冲刺 165；追猎者 66，游荡者 72）
+                speedDark: 60 }, // 手电关掉/没电时的速度（稍快一点）
   },
 
   // 开场：先显示一封邮件，再显示 intro 旁白
@@ -123,7 +123,7 @@ window.GAME_DATA = {
       theme: 'hospital',
       mazeW: 7, mazeH: 5,
       timeLimit: 240,
-      guide: false,
+      guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'wanderer', count: 1 }],
       items: { battery: 2, medkit: 1 },
       intro: [
@@ -148,7 +148,7 @@ window.GAME_DATA = {
       timeLimit: 180,            // 这一关时间更紧
       // 惊吓：答对第 afterQuestion 题后，如果血量 ≥ minHp 且还没遇见过该怪物，它会突然出现在主角身边
       jumpscare: { afterQuestion: 1, monster: 'statue', minHp: 3 },
-      guide: false,
+      guide: true,
       monsters: [{ type: 'statue', count: 1 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 1 },
       intro: [
@@ -171,7 +171,7 @@ window.GAME_DATA = {
       theme: 'void',
       mazeW: 9, mazeH: 5,
       timeLimit: 300,
-      guide: false,
+      guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'statue', count: 3 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 2 },
       intro: [

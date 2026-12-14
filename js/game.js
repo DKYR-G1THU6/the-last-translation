@@ -7,7 +7,7 @@
   const GOD = params.has('god');
   const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
-  const STATUE = Object.assign({ detect: 300, lose: 520, speed: 65, speedDark: 75 }, D.monsters.statue);
+  const STATUE = Object.assign({ detect: 300, lose: 520, speed: 52, speedDark: 60 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
@@ -243,6 +243,10 @@
       this.buildGuide();
 
       this.buildHud();
+      // 小地图（设置里开关）：只显示走过的地方
+      this.seen = new Uint8Array(this.MW * this.MH);
+      this.mini = this.add.graphics().setScrollFactor(0).setDepth(205);
+      this.miniT = 0;
       this.buildControls();
 
       { const c0 = this.camTarget(); this.cameras.main.scrollX = c0.x; this.cameras.main.scrollY = c0.y; }
@@ -561,6 +565,27 @@
 
       this.drawGuide();
       this.updateHud();
+      this.updateMinimap();
+    }
+
+    // ---------------- 小地图 ----------------
+    updateMinimap() {
+      const bc = this.player.body.center, tx = Math.floor(bc.x / T), ty = Math.floor(bc.y / T);
+      for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) if (x >= 0 && y >= 0 && x < this.MW && y < this.MH) this.seen[y * this.MW + x] = 1;
+      const g = this.mini; g.clear();
+      if (!SFX.settings.map || this.paused && this.ending) return;
+      const k = this.hudK || 1, cs = Math.max(2, Math.floor(Math.min(4 * k, 150 * k / this.MW))), ox = 4, oy = Math.round(62 * k) + 6;
+      g.fillStyle(0x000000, 0.55); g.fillRect(ox - 2, oy - 2, this.MW * cs + 4, this.MH * cs + 4);
+      g.lineStyle(1, 0x6a4a30, 0.8); g.strokeRect(ox - 2, oy - 2, this.MW * cs + 4, this.MH * cs + 4);
+      for (let y = 0; y < this.MH; y++) for (let x = 0; x < this.MW; x++) {
+        if (!this.seen[y * this.MW + x]) continue;
+        g.fillStyle(this.grid[y][x] ? 0x4a3a30 : 0x8a8478, this.grid[y][x] ? 0.9 : 0.55);
+        g.fillRect(ox + x * cs, oy + y * cs, cs, cs);
+      }
+      const mark = (wx, wy, col, r) => { const x = Math.floor(wx / T), y = Math.floor(wy / T); if (this.seen[y * this.MW + x]) { g.fillStyle(col, 1); g.fillCircle(ox + (wx / T) * cs, oy + (wy / T) * cs, r); } };
+      this.pages.forEach(p => { if (!p.done) mark(p.x, p.y, 0xffc070, Math.max(1.5, cs * 0.7)); });
+      mark(this.door.x, this.door.y, this.doorOpen ? 0x60ff90 : 0xa06030, Math.max(1.5, cs * 0.8));
+      g.fillStyle(0xff3030, 1); g.fillCircle(ox + (bc.x / T) * cs, oy + (bc.y / T) * cs, Math.max(2, cs * 0.7));
     }
 
     // ---------------- 指引箭头 ----------------
@@ -645,9 +670,9 @@
       if (m.type === 'statue' && m.lit) { m.setVelocity(0, 0); m.anims.pause(); return; }
       m.anims.resume();
 
-      const lv = this.index * 4;
+      const lv = this.index * 2;
       const speed = m.state === 'chase'
-        ? (m.type === 'stalker' ? 80 + lv : m.type === 'wanderer' ? 92 + lv : (this.lightOn ? STATUE.speed : STATUE.speedDark) + lv)
+        ? (m.type === 'stalker' ? (m.def.speed || 66) + lv : m.type === 'wanderer' ? (m.def.speed || 72) + lv : (this.lightOn ? STATUE.speed : STATUE.speedDark) + lv)
         : (m.type === 'statue' ? 0 : m.type === 'wanderer' ? 34 : 45);
       if (speed === 0) { m.setVelocity(0, 0); return; }
 
