@@ -498,7 +498,7 @@
       // 心跳：血量越低越快越响；怪物越近也越快。取两者中更紧张的那个
       const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, Math.ceil(this.hp)))];
       let hbInt = HB[0], hbVol = HB[1];
-      if (nearest < 280) { const f = 1 - nearest / 280; hbInt = Math.min(hbInt, 1.3 - f * 0.85); hbVol = Math.max(hbVol, 0.3 + f * 0.9); }
+      if (nearest < 320) { const f = 1 - nearest / 320; hbInt = Math.min(hbInt, 1.3 - f * 0.9); hbVol = Math.max(hbVol, 0.4 + f * f * 1.8 + f * 0.6); }
       this.heartT -= dt;
       if (this.heartT <= 0) { SFX.play('heart', hbVol); this.heartT = hbInt; }
       // 喘气：4 格血开始
@@ -868,15 +868,16 @@
       this.toTitle();
     },
     stopAll() { ['Level', 'Menu'].forEach(k => { if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k); }); },
-    async toTitle() {
+    async toTitle(prev) {
       UI.clear(); SFX.stopBgm();
       this.stopAll(); this.game.scene.start('Menu');
       const save = loadSave();
       const canContinue = !!(save && save.nickname && save.level > 0 && save.level < D.levels.length);
-      const r = await UI.title({ nickname: save && save.nickname, gender: (save && save.gender) || 'm', canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
+      const r = await UI.title({ nickname: (prev && prev.nickname) || (save && save.nickname), gender: (prev && prev.gender) || (save && save.gender) || 'm', canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
       SFX.unlock(); tryFullscreen();
       if (r.mode === 'continue') { Object.assign(G, save); G.nickname = r.nickname; G.gender = r.gender; this.startLevel(save.level); return; }
       const diff = await UI.difficulty();
+      if (diff === 'back') return this.toTitle(r);
       SFX.settings.map = diff === 'easy'; SFX.apply();   // 简单模式默认开小地图
       resetG(r.nickname, r.gender, diff); persist();
       SFX.startBgm(41.2);

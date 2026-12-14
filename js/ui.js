@@ -76,12 +76,13 @@
 
   UI.difficulty = function () {
     return new Promise(res => {
-      const el = screen('dim', `<div class="panel" style="width:min(620px,100%)"><h2>选择难度</h2>
+      const el = screen('dim', `<button class="backbtn">◀ 返回</button><div class="panel" style="width:min(620px,100%)"><h2>选择难度</h2>
         <div class="diffs">
           <button class="diff" data-d="easy"><b>简单</b><span>手电耗电减半（约 40 秒）<br>小地图默认开启<br>被怪物抓到只掉半格命（凝视者除外）<br>冲刺体力 ×2</span></button>
           <button class="diff hard" data-d="hard"><b>困难</b><span>手电约 20 秒耗尽<br>小地图默认关闭<br>被抓到掉 1 格命<br>标准冲刺体力</span></button>
         </div></div>`);
       el.querySelectorAll('.diff').forEach(b => tap(b, () => { SFX.play('click'); close(el); res(b.dataset.d); }));
+      tap($(el, '.backbtn'), () => { SFX.play('click'); close(el); res('back'); });
     });
   };
 
@@ -241,7 +242,8 @@
 
   UI.note = function (title, text) {
     return new Promise(res => {
-      const el = screen('dim', `<div class="qpanel" style="background:#f6dfe6;max-width:520px"><div class="qhead"><span>💌 ${esc(title)}</span><span></span></div><div class="qtext" style="padding-right:0;font-weight:normal">${esc(text)}</div><div style="text-align:right;font-size:12px;opacity:.6">▼ 点击关闭</div></div>`);
+      const body = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      const el = screen('dim', `<div class="scroll"><div class="roll top"></div><div class="paper"><div class="ptitle">${esc(title)}</div><div class="ptext">${body}</div><div class="pclose">▼ 点击关闭</div></div><div class="roll bottom"></div></div>`);
       tap(el, () => { close(el); res(); });
     });
   };
