@@ -246,7 +246,7 @@
       this.buildHud();
       this.buildControls();
 
-      this.cameras.main.scrollX = Phaser.Math.Clamp(this.player.x - W / 2, 0, Math.max(0, this.MW * T - W)); this.cameras.main.scrollY = Phaser.Math.Clamp(this.player.y - H / 2, 0, Math.max(0, this.MH * T - H));
+      { const c0 = this.camTarget(); this.cameras.main.scrollX = c0.x; this.cameras.main.scrollY = c0.y; }
       this.events.on('postupdate', this.lateUpdate, this);
       this.lateUpdate();
       this.cameras.main.fadeIn(800);
@@ -321,8 +321,8 @@
       // 摇杆推到外圈 = 冲刺
       this.joyRing = this.add.circle(this.joy.x, this.joy.y, 62, 0xffffff, 0).setStrokeStyle(1, 0x80b0ff, 0.3).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
-        const c = this.add.circle(x, y, r, color, 0.28).setStrokeStyle(2, 0xffffff, 0.35).setScrollFactor(0).setDepth(D3);
-        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 16 : 14) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
+        const c = this.add.circle(x, y, r, color, 0.16).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
+        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 16 : 14) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.6);
         return { x, y, r, c, t };
       };
       // 右手：手电按钮 = 第二个摇杆。按住开灯，拖动控制照射方向，松手关灯
@@ -336,7 +336,7 @@
         for (const k in this.btns) {
           const b = this.btns[k];
           if (Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y) <= b.r + 10) {
-            b.c.setFillStyle(b.c.fillColor, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(b.c.fillColor, 0.28));
+            b.c.setFillStyle(b.c.fillColor, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(b.c.fillColor, 0.16));
             if (k === 'act') this.interact();
             if (k === 'light') this.startAim(p);
             if (k === 'run') this.sprintHeld = p.id;
@@ -505,16 +505,22 @@
       return d < this.castRay(px, py, ang, this.lightRange(), 0) + 10;
     }
 
+    // 镜头目标：手机上允许镜头超出地图边缘，让主角不会被左右两边的按钮挡住
+    camTarget() {
+      const W = this.scale.width, H = this.scale.height;
+      const touch = this.sys.game.device.input.touch;
+      const PX = touch ? 190 : 0, PY = touch ? 90 : 0;
+      const ax = (lo, hi, v) => hi < lo ? (lo + hi) / 2 : Phaser.Math.Clamp(v, lo, hi);
+      return { x: ax(-PX, this.MW * T - W + PX, this.player.x - W / 2), y: ax(-PY, this.MH * T - H + PY, this.player.y - H / 2) };
+    }
+
     lateUpdate() {
       if (!this.player || !this.player.active) return;
       const cam = this.cameras.main, W = this.scale.width, H = this.scale.height;
       // 摄像机跟随（手动，保证光照不抖）
-      const tx = Phaser.Math.Clamp(this.player.x - W / 2, 0, Math.max(0, this.MW * T - W));
-      const ty = Phaser.Math.Clamp(this.player.y - H / 2, 0, Math.max(0, this.MH * T - H));
+      const { x: tx, y: ty } = this.camTarget();
       cam.scrollX = Math.round(cam.scrollX + (tx - cam.scrollX) * 0.2);
       cam.scrollY = Math.round(cam.scrollY + (ty - cam.scrollY) * 0.2);
-      if (this.MW * T < W) cam.scrollX = (this.MW * T - W) / 2;
-      if (this.MH * T < H) cam.scrollY = (this.MH * T - H) / 2;
       const sx = cam.scrollX, sy = cam.scrollY;
       const { x: px, y: py } = this.eye();
       const o = { x: px - sx, y: py - sy };
