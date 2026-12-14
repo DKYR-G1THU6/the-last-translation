@@ -9,6 +9,7 @@
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
   const STATUE = Object.assign({ detect: 300, lose: 520, speed: 65, speedDark: 75 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
+  const JOY_RUN = 40;   // 摇杆推出多远（像素，最大 50）开始冲刺
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -239,7 +240,7 @@
       this.redV = this.add.image(0, 0, 'redvignette').setOrigin(0).setScrollFactor(0).setDepth(151).setAlpha(0);
       this.flash = this.add.rectangle(0, 0, W, H, 0x900000).setOrigin(0).setScrollFactor(0).setDepth(152).setAlpha(0);
       this.guideG = this.add.graphics().setDepth(103);
-      this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '12px', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(104).setVisible(false);
+      this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: (this.sys.game.device.input.touch ? 16 : 12) + 'px', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(104).setVisible(false);
       this.buildGuide();
 
       this.buildHud();
@@ -264,28 +265,31 @@
     // ---------------- HUD ----------------
     buildHud() {
       const W = this.scale.width, D2 = 200;
-      const txt = (x, y, s, size, color) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: (size || 13) + 'px', color: color || '#e0d4c0', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(D2);
+      const k = this.sys.game.device.input.touch ? 1.6 : 1;   // 手机上 HUD 放大
+      this.hudK = k;
+      const txt = (x, y, s, size, color) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: Math.round((size || 13) * (size >= 18 ? Math.min(k, 1.3) : k)) + 'px', color: color || '#e0d4c0', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(D2);
       this.hearts = [];
-      for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image(14 + i * 18, 14, 'items', 'heart').setScale(0.6).setScrollFactor(0).setDepth(D2));
-      this.add.image(12, 34, 'items', 'battery').setScale(0.5).setScrollFactor(0).setDepth(D2);
-      this.batBg = this.add.rectangle(22, 31, 64, 6, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D2).setStrokeStyle(1, 0x555555);
-      this.batBar = this.add.rectangle(23, 32, 62, 4, 0xe8d040).setOrigin(0).setScrollFactor(0).setDepth(D2);
-      this.staBar = this.add.rectangle(23, 41, 62, 2, 0x70a0d0).setOrigin(0).setScrollFactor(0).setDepth(D2);
+      for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image((14 + i * 18) * k, 14 * k, 'items', 'heart').setScale(0.6 * k).setScrollFactor(0).setDepth(D2));
+      this.add.image(12 * k, 34 * k, 'items', 'battery').setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
+      this.barW = 62 * k;
+      this.batBg = this.add.rectangle(22 * k, 31 * k, this.barW + 2, 6 * k, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D2).setStrokeStyle(1, 0x555555);
+      this.batBar = this.add.rectangle(22 * k + 1, 31 * k + 1, this.barW, 6 * k - 2, 0xe8d040).setOrigin(0).setScrollFactor(0).setDepth(D2);
+      this.staBar = this.add.rectangle(22 * k + 1, 39 * k, this.barW, 2.5 * k, 0x70a0d0).setOrigin(0).setScrollFactor(0).setDepth(D2);
       this.timerTxt = txt(W / 2, 6, '', 18).setOrigin(0.5, 0);
-      txt(W / 2, 28, this.L.name, 10, '#a08a70').setOrigin(0.5, 0);
-      if (D.settings.devMode) txt(6, 50, '测试模式：任何答案都算对', 9, '#60c080');
-      this.add.image(W - 92, 16, 'items', 'key').setScale(0.75).setScrollFactor(0).setDepth(D2);
-      this.keyTxt = txt(W - 78, 7, '0/3', 14);
-      const pb = txt(W - 26, 5, '≡', 22).setPadding(6, 0, 6, 4).setInteractive({ useHandCursor: true });
+      txt(W / 2, 28 * Math.min(k, 1.3), this.L.name, 10, '#a08a70').setOrigin(0.5, 0);
+      if (D.settings.devMode) txt(6, 46 * k, '测试模式：任何答案都算对', 8, '#60c080');
+      this.add.image(W - 92 * k, 16 * k, 'items', 'key').setScale(0.75 * k).setScrollFactor(0).setDepth(D2);
+      this.keyTxt = txt(W - 78 * k, 7 * k, '0/3', 14);
+      const pb = txt(W - 26 * k, 4, '≡', 22).setPadding(6, 0, 6, 4).setInteractive({ useHandCursor: true });
       pb.on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openPause(); });
       this.pauseBtn = pb;
     }
 
     updateHud() {
       this.hearts.forEach((h, i) => h.setFrame(i < this.hp ? 'heart' : 'heart_empty'));
-      this.batBar.width = 62 * Phaser.Math.Clamp(this.battery / 100, 0, 1);
+      this.batBar.width = this.barW * Phaser.Math.Clamp(this.battery / 100, 0, 1);
       this.batBar.fillColor = this.battery < 25 ? 0xd04030 : 0xe8d040;
-      this.staBar.width = 62 * Phaser.Math.Clamp(this.stamina / 100, 0, 1);
+      this.staBar.width = this.barW * Phaser.Math.Clamp(this.stamina / 100, 0, 1);
       this.timerTxt.setText(fmtTime(this.timeLeft));
       this.timerTxt.setColor(this.timeLeft < 30 && (this.time.now % 1000) < 500 ? '#ff4040' : '#e0d4c0');
       this.keyTxt.setText(this.solved + '/3');
@@ -314,6 +318,8 @@
       this.joy.x = 92; this.joy.y = H - 88;
       this.joyBase = this.add.circle(this.joy.x, this.joy.y, 50, 0xffffff, 0.07).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
       this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 20, 0xffffff, 0.28).setScrollFactor(0).setDepth(D3);
+      // 摇杆推到外圈 = 冲刺
+      this.joyRing = this.add.circle(this.joy.x, this.joy.y, JOY_RUN, 0xffffff, 0).setStrokeStyle(1, 0x80b0ff, 0.35).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
         const c = this.add.circle(x, y, r, color, 0.28).setStrokeStyle(2, 0xffffff, 0.35).setScrollFactor(0).setDepth(D3);
         const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 15 : 12) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
@@ -322,8 +328,7 @@
       // 右手：手电按钮 = 第二个摇杆。按住开灯，拖动控制照射方向，松手关灯
       this.btns = {
         light: mk(W - 82, H - 86, 42, '手电', 0xa08030),
-        act: mk(W - 196, H - 52, 30, '互动', 0xa03030),
-        run: mk(W - 60, H - 196, 26, '冲刺', 0x3050a0),
+        act: mk(W - 74, H - 212, 36, '互动', 0xa03030),
       };
       this.aimKnob = this.add.circle(W - 82, H - 86, 16, 0xffe0a0, 0.35).setScrollFactor(0).setDepth(301).setVisible(false);
       this.input.on('pointerdown', p => {
@@ -356,6 +361,8 @@
       this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
       const m = d < 8 ? 0 : Math.min(1, 0.6 + d / 30);   // 推一点点就接近全速
       this.joy.vx = d ? dx / Math.hypot(dx, dy) * m : 0; this.joy.vy = d ? dy / Math.hypot(dx, dy) * m : 0;
+      this.joy.run = d >= JOY_RUN;                        // 推到外圈自动冲刺
+      this.joyKnob.setFillStyle(this.joy.run ? 0x80b0ff : 0xffffff, this.joy.run ? 0.5 : 0.28);
     }
     startAim(p) {
       if (this.battery <= 0) { UI.toast('手电没电了…找找电池'); return; }
@@ -373,7 +380,7 @@
       this.aim = null; if (this.lightOn) SFX.play('click'); this.lightOn = false;
       if (this.aimKnob) this.aimKnob.setVisible(false).setPosition(this.btns.light.x, this.btns.light.y);
     }
-    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
+    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; this.joy.run = false; if (this.joyKnob) this.joyKnob.setFillStyle(0xffffff, 0.28); if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
 
     setPaused(p) {
       this.paused = p;
@@ -408,7 +415,7 @@
       let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
       if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; } else { vx = this.joy.vx; vy = this.joy.vy; }
       const moving = Math.hypot(vx, vy) > 0.05;
-      const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null) && moving;
+      const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null || this.joy.run) && moving;
       if (this.stamina <= 0) this.exhausted = true;
       if (this.exhausted && this.stamina >= 40) this.exhausted = false;   // 体力耗尽后要回到 40% 才能再冲刺
       this.sprinting = wantRun && !this.exhausted;
