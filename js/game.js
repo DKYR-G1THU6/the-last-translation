@@ -161,7 +161,7 @@
         if (c == null) return; used.add(c);
         const p = cellXY(c); p.x += 12; p.y += 10;
         const img = this.add.image(p.x, p.y, 'items', 'note').setDepth(2);
-        const glow = this.add.image(p.x, p.y, 'glow').setTint(0xff80b0).setBlendMode('ADD').setDepth(101).setAlpha(0.12).setScale(0.8);
+        const glow = this.add.image(p.x, p.y, 'glow').setTint(0xd8a050).setBlendMode('ADD').setDepth(101).setAlpha(0.12).setScale(0.8);
         this.notes.push({ kind: 'note', x: p.x, y: p.y, img, glow, data: e });
       });
 
@@ -592,7 +592,7 @@
       // 互动提示
       const t = this.nearestInteract();
       if (t && !this.paused) {
-        this.prompt.setText(t.kind === 'page' ? '【互动】修复译稿' : t.kind === 'note' ? '【互动】打开信封' : '出口（需要 3 把钥匙碎片）').setPosition(t.x, t.y - 16).setVisible(true);
+        this.prompt.setText(t.kind === 'page' ? '【互动】修复译稿' : t.kind === 'note' ? '【互动】展开旧纸卷' : '出口（需要 3 把钥匙碎片）').setPosition(t.x, t.y - 16).setVisible(true);
       } else this.prompt.setVisible(false);
 
       this.drawGuide();
