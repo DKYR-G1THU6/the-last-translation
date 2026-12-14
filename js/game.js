@@ -1,0 +1,778 @@
+/* THE LAST TRANSLATION —— 游戏主逻辑（Phaser 3） */
+(function () {
+  const D = window.GAME_DATA;
+  const T = 32;                 // 每格 32px
+  const VIEW_H = 360;           // 画面高度（宽度按手机比例自动算）
+  const params = new URLSearchParams(location.search);
+  const GOD = params.has('god');
+  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+  const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
+
+  // ---------------- 存档 ----------------
+  const G = { nickname: '', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
+  function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
+  function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
+  function resetG(nick) { Object.assign(G, { nickname: nick, level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
+  const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+  // ---------------- 迷宫生成 ----------------
+  function genMaze(cw, ch, braid) {
+    const W = cw * 3 + 1, H = ch * 3 + 1;
+    const grid = []; for (let y = 0; y < H; y++) grid.push(new Array(W).fill(1));
+    const adj = []; for (let i = 0; i < cw * ch; i++) adj.push([]);
+    const id = (x, y) => y * cw + x;
+    const carveCell = (cx, cy) => { for (let dy = 1; dy <= 2; dy++) for (let dx = 1; dx <= 2; dx++) grid[cy * 3 + dy][cx * 3 + dx] = 0; };
+    const link = (ax, ay, bx, by) => {
+      adj[id(ax, ay)].push(id(bx, by)); adj[id(bx, by)].push(id(ax, ay));
+      if (bx !== ax) { const wx = Math.max(ax, bx) * 3; for (let dy = 1; dy <= 2; dy++) grid[ay * 3 + dy][wx] = 0; }
+      else { const wy = Math.max(ay, by) * 3; for (let dx = 1; dx <= 2; dx++) grid[wy][ax * 3 + dx] = 0; }
+    };
+    const seen = new Array(cw * ch).fill(false);
+    const stack = [[0, 0]]; seen[0] = true; carveCell(0, 0);
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (stack.length) {
+      const [x, y] = stack[stack.length - 1];
+      const opts = dirs.map(([dx, dy]) => [x + dx, y + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < cw && ny < ch && !seen[id(nx, ny)]);
+      if (!opts.length) { stack.pop(); continue; }
+      const [nx, ny] = opts[(Math.random() * opts.length) | 0];
+      seen[id(nx, ny)] = true; carveCell(nx, ny); link(x, y, nx, ny); stack.push([nx, ny]);
+    }
+    // 打通部分死路，制造环路，方便躲怪
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (adj[id(x, y)].length === 1 && Math.random() < braid) {
+        const opts = dirs.map(([dx, dy]) => [x + dx, y + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < cw && ny < ch && !adj[id(x, y)].includes(id(nx, ny)));
+        if (opts.length) { const [nx, ny] = opts[(Math.random() * opts.length) | 0]; link(x, y, nx, ny); }
+      }
+    }
+    // 格子间 BFS 距离
+    const dist = new Array(cw * ch).fill(-1); dist[0] = 0; const q = [0];
+    while (q.length) { const c = q.shift(); for (const n of adj[c]) if (dist[n] < 0) { dist[n] = dist[c] + 1; q.push(n); } }
+    return { grid, W, H, cw, ch, adj, dist };
+  }
+
+  // ---------------- 场景：启动 ----------------
+  class Boot extends Phaser.Scene {
+    constructor() { super('Boot'); }
+    create() {
+      ART.makeCommon(this);
+      ART.makeVignette(this, this.scale.width, this.scale.height);
+      Flow.boot(this.game);
+    }
+  }
+
+  // ---------------- 场景：标题背景 ----------------
+  class Menu extends Phaser.Scene {
+    constructor() { super('Menu'); }
+    create() {
+      const W = this.scale.width, H = this.scale.height;
+      this.cameras.main.setBackgroundColor('#050304');
+      for (let i = 0; i < 40; i++) {
+        const m = this.add.image(Math.random() * W, Math.random() * H, 'mote').setAlpha(0.1 + Math.random() * 0.3).setScale(0.5 + Math.random()).setTint(0xc08060);
+        this.tweens.add({ targets: m, y: m.y - 40 - Math.random() * 60, x: m.x + (Math.random() - 0.5) * 40, alpha: 0, duration: 4000 + Math.random() * 5000, repeat: -1, delay: Math.random() * 3000 });
+      }
+      this.eyes = this.add.image(W * 0.8, H * 0.7, 'items', 'eyes').setScale(1.5).setAlpha(0);
+      this.time.addEvent({ delay: 3500, loop: true, callback: () => {
+        this.eyes.setPosition(W * (0.1 + Math.random() * 0.8), H * (0.15 + Math.random() * 0.7)).setScale(1 + Math.random());
+        this.tweens.add({ targets: this.eyes, alpha: { from: 0, to: 0.7 }, yoyo: true, duration: 600, hold: 500 });
+      } });
+      this.add.image(0, 0, 'vignette').setOrigin(0);
+    }
+  }
+
+  // ---------------- 场景：关卡 ----------------
+  class Level extends Phaser.Scene {
+    constructor() { super('Level'); }
+    init(data) { this.index = data.index || 0; this.L = D.levels[this.index]; }
+
+    create() {
+      const L = this.L, S = D.settings;
+      const W = this.scale.width, H = this.scale.height;
+      this.paused = true; this.ending = false;
+      this.cameras.main.setBackgroundColor('#000');
+      this.events.once('shutdown', () => this.events.off('postupdate', this.lateUpdate, this));
+
+      // --- 地图 ---
+      const mz = genMaze(L.mazeW, L.mazeH, 0.3);
+      this.mz = mz; this.grid = mz.grid; this.MW = mz.W; this.MH = mz.H;
+      const data = mz.grid.map((row, y) => row.map((v, x) => {
+        if (v) return (y + 1 < mz.H && !mz.grid[y + 1][x]) ? 4 : 3;
+        const r = Math.random(); return r < 0.72 ? 0 : r < 0.92 ? 1 : 2;
+      }));
+      const tileKey = ART.makeTileset(this, L.theme);
+      const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
+      const ts = map.addTilesetImage('t', tileKey, T, T, 0, 0);
+      this.layer = map.createLayer(0, ts, 0, 0).setDepth(0);
+      this.layer.setCollision([3, 4]);
+      this.physics.world.setBounds(0, 0, mz.W * T, mz.H * T);
+
+      // 地面装饰
+      const decal = ['blood', 'paper', 'crack', 'bones'];
+      for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
+        if (!mz.grid[y][x] && Math.random() < 0.07) this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.75).setDepth(1).setFlipX(Math.random() < 0.5);
+      }
+
+      // --- 放置物品 ---
+      const cellXY = c => ({ x: ((c % mz.cw) * 3 + 2) * T, y: (((c / mz.cw) | 0) * 3 + 2) * T });
+      const cells = mz.adj.map((_, i) => i);
+      const exitCell = cells.reduce((a, b) => mz.dist[b] > mz.dist[a] ? b : a, 0);
+      const used = new Set([0, exitCell]);
+      const cd = (a, b) => Math.abs(a % mz.cw - b % mz.cw) + Math.abs(((a / mz.cw) | 0) - ((b / mz.cw) | 0));
+      const pickSpread = (n, pool) => {
+        const out = [];
+        for (let k = 0; k < n; k++) {
+          let best = -1, bestS = -1;
+          for (const c of pool) {
+            if (used.has(c)) continue;
+            const s = Math.min(...[...used, ...out].map(u => cd(c, u))) + (mz.adj[c].length === 1 ? 1.5 : 0) + Math.random();
+            if (s > bestS) { bestS = s; best = c; }
+          }
+          if (best < 0) break; out.push(best); used.add(best);
+        }
+        return out;
+      };
+      const pageCells = pickSpread(3, cells.filter(c => mz.dist[c] >= 2));
+      const randomFree = () => { const free = cells.filter(c => !used.has(c)); const c = free[(Math.random() * free.length) | 0]; if (c != null) used.add(c); return c; };
+
+      this.pages = pageCells.map(c => {
+        const p = cellXY(c);
+        const img = this.add.image(p.x, p.y, 'items', 'page').setDepth(2);
+        this.tweens.add({ targets: img, y: p.y - 3, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
+        const glow = this.add.image(p.x, p.y, 'glow').setTint(0xffc070).setBlendMode('ADD').setDepth(101).setScale(1.2);
+        this.tweens.add({ targets: glow, alpha: { from: 0.12, to: 0.32 }, yoyo: true, repeat: -1, duration: 1100 });
+        return { kind: 'page', x: p.x, y: p.y, img, glow, done: false };
+      });
+
+      const ex = cellXY(exitCell);
+      this.door = this.physics.add.staticImage(ex.x, ex.y, 'items', 'door').setDepth(2);
+      this.door.body.setSize(28, 28);
+      this.doorGlow = this.add.image(ex.x, ex.y, 'glow').setTint(0x60ff90).setBlendMode('ADD').setDepth(101).setAlpha(0).setScale(1.6);
+      this.doorOpen = false;
+
+      // 彩蛋信封
+      this.notes = [];
+      D.easterEggs.filter(e => e.level === this.index + 1).forEach(e => {
+        const dead = cells.filter(c => !used.has(c) && mz.adj[c].length === 1);
+        const c = dead.length ? dead[(Math.random() * dead.length) | 0] : randomFree();
+        if (c == null) return; used.add(c);
+        const p = cellXY(c); p.x += 12; p.y += 10;
+        const img = this.add.image(p.x, p.y, 'items', 'note').setDepth(2);
+        const glow = this.add.image(p.x, p.y, 'glow').setTint(0xff80b0).setBlendMode('ADD').setDepth(101).setAlpha(0.12).setScale(0.8);
+        this.notes.push({ kind: 'note', x: p.x, y: p.y, img, glow, data: e });
+      });
+
+      // 道具
+      this.items = [];
+      const addItem = (frame, n) => { for (let i = 0; i < n; i++) { const c = randomFree(); if (c == null) return; const p = cellXY(c); p.x += (Math.random() - 0.5) * 24; p.y += (Math.random() - 0.5) * 24; this.items.push({ frame, img: this.add.image(p.x, p.y, 'items', frame).setDepth(2), x: p.x, y: p.y }); } };
+      addItem('battery', (L.items && L.items.battery) || 0);
+      addItem('medkit', (L.items && L.items.medkit) || 0);
+
+      // --- 主角 ---
+      const st = cellXY(0);
+      this.player = this.physics.add.sprite(st.x, st.y, 'player', 'd0').setDepth(5);
+      this.player.body.setSize(14, 12).setOffset(9, 19);
+      this.player.setCollideWorldBounds(true);
+      this.physics.add.collider(this.player, this.layer);
+      this.physics.add.collider(this.player, this.door);
+      ['d', 'u', 's'].forEach(d => { if (!this.anims.exists('walk_' + d)) this.anims.create({ key: 'walk_' + d, frames: [{ key: 'player', frame: d + '0' }, { key: 'player', frame: d + '1' }], frameRate: 7, repeat: -1 }); });
+
+      this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.lightOn = true;
+      this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
+      this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
+
+      // --- 怪物 ---
+      this.monsters = [];
+      const far = cells.filter(c => !used.has(c) && mz.dist[c] >= Math.max(3, Math.floor(mz.dist[exitCell] * 0.45)));
+      (L.monsters || []).forEach(spec => {
+        for (let i = 0; i < (spec.count || 1); i++) {
+          const pool = far.length ? far : cells.filter(c => c !== 0);
+          const c = pool.splice((Math.random() * pool.length) | 0, 1)[0];
+          const p = cellXY(c);
+          const def = D.monsters[spec.type] || D.monsters.stalker;
+          const type = def.behavior || spec.type;
+          const key = 'mon_' + type;
+          if (!this.anims.exists('m_' + type)) this.anims.create({ key: 'm_' + type, frames: [{ key, frame: '0' }, { key, frame: '1' }], frameRate: type === 'stalker' ? 6 : 3, repeat: -1 });
+          const m = this.physics.add.sprite(p.x, p.y, key, '0').setDepth(4);
+          m.body.setSize(14, 12).setOffset(9, 18);
+          m.play('m_' + type);
+          this.physics.add.collider(m, this.layer);
+          const eyes = this.add.image(p.x, p.y, 'items', 'eyes').setDepth(102).setAlpha(0).setBlendMode('ADD');
+          Object.assign(m, { type, def, state: 'wander', path: [], repath: 0, stun: 0, lostT: 0, target: null, eyes, lit: false });
+          this.monsters.push(m);
+        }
+      });
+      this.physics.add.overlap(this.player, this.monsters, (pl, m) => this.touchMonster(m));
+
+      // --- 黑暗与光 ---
+      this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setScrollFactor(0).setDepth(100);
+      this.lightG = this.make.graphics({ x: 0, y: 0 }, false);
+      this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(150);
+      this.redV = this.add.image(0, 0, 'redvignette').setOrigin(0).setScrollFactor(0).setDepth(151).setAlpha(0);
+      this.flash = this.add.rectangle(0, 0, W, H, 0x900000).setOrigin(0).setScrollFactor(0).setDepth(152).setAlpha(0);
+      this.guideG = this.add.graphics().setDepth(103);
+      this.prompt = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '12px', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(104).setVisible(false);
+      this.buildGuide();
+
+      this.buildHud();
+      this.buildControls();
+
+      this.cameras.main.scrollX = Phaser.Math.Clamp(this.player.x - W / 2, 0, Math.max(0, this.MW * T - W)); this.cameras.main.scrollY = Phaser.Math.Clamp(this.player.y - H / 2, 0, Math.max(0, this.MH * T - H));
+      this.events.on('postupdate', this.lateUpdate, this);
+      this.lateUpdate();
+      this.cameras.main.fadeIn(800);
+
+      SFX.startBgm(BGM_BASE[this.index % BGM_BASE.length]);
+
+      // 关卡标题 + 开场剧情
+      const card = this.add.text(W / 2, H / 2 - 20, L.name + '\n' + (L.room || ''), { fontFamily: FONT, fontSize: '20px', color: '#e8d8c0', align: 'center', stroke: '#000', strokeThickness: 4, lineSpacing: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(300).setAlpha(0);
+      this.tweens.add({ targets: card, alpha: 1, duration: 700, hold: 1300, yoyo: true, onComplete: async () => {
+        card.destroy();
+        await UI.dialog(L.intro);
+        this.time.delayedCall(50, () => this.setPaused(false));
+      } });
+    }
+
+    // ---------------- HUD ----------------
+    buildHud() {
+      const W = this.scale.width, D2 = 200;
+      const txt = (x, y, s, size, color) => this.add.text(x, y, s, { fontFamily: FONT, fontSize: (size || 13) + 'px', color: color || '#e0d4c0', stroke: '#000', strokeThickness: 3 }).setScrollFactor(0).setDepth(D2);
+      this.hearts = [];
+      for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image(14 + i * 18, 14, 'items', 'heart').setScale(0.6).setScrollFactor(0).setDepth(D2));
+      this.add.image(12, 34, 'items', 'battery').setScale(0.5).setScrollFactor(0).setDepth(D2);
+      this.batBg = this.add.rectangle(22, 31, 64, 6, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D2).setStrokeStyle(1, 0x555555);
+      this.batBar = this.add.rectangle(23, 32, 62, 4, 0xe8d040).setOrigin(0).setScrollFactor(0).setDepth(D2);
+      this.staBar = this.add.rectangle(23, 41, 62, 2, 0x70a0d0).setOrigin(0).setScrollFactor(0).setDepth(D2);
+      this.timerTxt = txt(W / 2, 6, '', 18).setOrigin(0.5, 0);
+      txt(W / 2, 28, this.L.name, 10, '#a08a70').setOrigin(0.5, 0);
+      if (D.settings.devMode) txt(6, 50, '测试模式：任何答案都算对', 9, '#60c080');
+      this.add.image(W - 92, 16, 'items', 'key').setScale(0.75).setScrollFactor(0).setDepth(D2);
+      this.keyTxt = txt(W - 78, 7, '0/3', 14);
+      const pb = txt(W - 26, 5, '≡', 22).setPadding(6, 0, 6, 4).setInteractive({ useHandCursor: true });
+      pb.on('pointerdown', (p, lx, ly, e) => { e && e.stopPropagation && e.stopPropagation(); this.openPause(); });
+      this.pauseBtn = pb;
+    }
+
+    updateHud() {
+      this.hearts.forEach((h, i) => h.setFrame(i < this.hp ? 'heart' : 'heart_empty'));
+      this.batBar.width = 62 * Phaser.Math.Clamp(this.battery / 100, 0, 1);
+      this.batBar.fillColor = this.battery < 25 ? 0xd04030 : 0xe8d040;
+      this.staBar.width = 62 * Phaser.Math.Clamp(this.stamina / 100, 0, 1);
+      this.timerTxt.setText(fmtTime(this.timeLeft));
+      this.timerTxt.setColor(this.timeLeft < 30 && (this.time.now % 1000) < 500 ? '#ff4040' : '#e0d4c0');
+      this.keyTxt.setText(this.solved + '/3');
+    }
+
+    // ---------------- 操控 ----------------
+    buildControls() {
+      const W = this.scale.width, H = this.scale.height;
+      this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,SPACE,SHIFT,F,ESC,P');
+      this.input.keyboard.on('keydown-E', () => this.interact());
+      this.input.keyboard.on('keydown-SPACE', () => this.interact());
+      this.input.keyboard.on('keydown-F', () => this.toggleLight());
+      this.input.keyboard.on('keydown-ESC', () => this.openPause());
+      this.input.keyboard.on('keydown-P', () => this.openPause());
+      this.touch = this.sys.game.device.input.touch;
+      this.joy = { id: null, x: 0, y: 0, vx: 0, vy: 0 };
+      this.sprintHeld = null;
+      if (!this.touch) {
+        this.add.text(W / 2, H - 6, 'WASD/方向键 移动 · E/空格 互动 · Shift 冲刺 · F 手电 · Esc/P 暂停', { fontFamily: FONT, fontSize: '10px', color: '#6a6058' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(200);
+        return;
+      }
+      this.input.addPointer(3);
+      const D3 = 300;
+      this.joyBase = this.add.circle(0, 0, 44, 0xffffff, 0.06).setStrokeStyle(2, 0xffffff, 0.25).setScrollFactor(0).setDepth(D3).setVisible(false);
+      this.joyKnob = this.add.circle(0, 0, 18, 0xffffff, 0.22).setScrollFactor(0).setDepth(D3).setVisible(false);
+      this.joyHint = this.add.circle(90, H - 80, 44, 0xffffff, 0.04).setStrokeStyle(2, 0xffffff, 0.12).setScrollFactor(0).setDepth(D3);
+      const mk = (x, y, r, label, color) => {
+        const c = this.add.circle(x, y, r, color, 0.28).setStrokeStyle(2, 0xffffff, 0.35).setScrollFactor(0).setDepth(D3);
+        const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 15 : 12) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
+        return { x, y, r, c, t };
+      };
+      this.btns = {
+        act: mk(W - 66, H - 70, 32, '互动', 0xa03030),
+        run: mk(W - 146, H - 44, 24, '冲刺', 0x3050a0),
+        light: mk(W - 52, H - 152, 22, '手电', 0xa08030),
+      };
+      this.input.on('pointerdown', p => {
+        if (this.paused) return;
+        for (const k in this.btns) {
+          const b = this.btns[k];
+          if (Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y) <= b.r + 10) {
+            b.c.setFillStyle(b.c.fillColor, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(b.c.fillColor, 0.28));
+            if (k === 'act') this.interact();
+            if (k === 'light') this.toggleLight();
+            if (k === 'run') this.sprintHeld = p.id;
+            return;
+          }
+        }
+        if (p.x < W * 0.55 && this.joy.id === null) {
+          this.joy.id = p.id; this.joy.x = p.x; this.joy.y = p.y; this.joy.vx = this.joy.vy = 0;
+          this.joyBase.setPosition(p.x, p.y).setVisible(true); this.joyKnob.setPosition(p.x, p.y).setVisible(true); this.joyHint.setVisible(false);
+        }
+      });
+      this.input.on('pointermove', p => {
+        if (p.id !== this.joy.id) return;
+        let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 44;
+        if (d > R) { dx *= R / d; dy *= R / d; }
+        this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
+        const m = Math.min(1, d / R);
+        this.joy.vx = d > 6 ? dx / Math.max(d, 1) * Math.max(m, 0.5) : 0; this.joy.vy = d > 6 ? dy / Math.max(d, 1) * Math.max(m, 0.5) : 0;
+      });
+      const up = p => {
+        if (p.id === this.joy.id) this.resetJoy();
+        if (p.id === this.sprintHeld) this.sprintHeld = null;
+      };
+      this.input.on('pointerup', up); this.input.on('pointerupoutside', up);
+    }
+    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyBase) { this.joyBase.setVisible(false); this.joyKnob.setVisible(false); this.joyHint.setVisible(true); } }
+
+    setPaused(p) {
+      this.paused = p;
+      if (p) { this.physics.pause(); this.resetJoy(); this.sprintHeld = null; this.player.anims.stop(); }
+      else this.physics.resume();
+    }
+
+    async openPause() {
+      if (this.paused || this.ending) return;
+      this.setPaused(true);
+      const r = await UI.settings(true);
+      if (r === 'quit') { persist(); Flow.toTitle(); return; }
+      this.setPaused(false);
+    }
+
+    toggleLight() {
+      if (this.paused) return;
+      if (!this.lightOn && this.battery <= 0) { UI.toast('手电没电了…找找电池'); return; }
+      this.lightOn = !this.lightOn; SFX.play('click');
+    }
+
+    // ---------------- 主循环 ----------------
+    update(time, delta) {
+      if (this.paused) { this.player.setVelocity(0, 0); this.monsters.forEach(m => m.setVelocity(0, 0)); return; }
+      const dt = Math.min(delta, 50) / 1000;
+      this.timeLeft -= dt; G.stats.time += dt; this.grace -= dt; this.invuln -= dt; this.alertT -= dt;
+      if (this.timeLeft <= 0) { this.die('系统锁定：时间耗尽'); return; }
+
+      // 输入
+      const k = this.keys;
+      let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
+      let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+      if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; } else { vx = this.joy.vx; vy = this.joy.vy; }
+      const moving = Math.hypot(vx, vy) > 0.05;
+      const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null) && moving;
+      this.sprinting = wantRun && this.stamina > 2;
+      this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? -32 : 18) * dt, 0, 100);
+      const speed = this.sprinting ? 150 : 88;
+      let bx = vx * speed, by = vy * speed;
+      if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
+      this.player.setVelocity(bx, by);
+
+      if (moving) {
+        const target = Math.atan2(vy, vx);
+        this.facing = Phaser.Math.Angle.RotateTo(this.facing, target, 10 * dt);
+        const ax = Math.abs(vx), ay = Math.abs(vy);
+        const dir = ay > ax ? (vy > 0 ? 'd' : 'u') : 's';
+        if (dir === 's') this.player.setFlipX(vx < 0);
+        this.player.anims.play('walk_' + dir, true);
+        this.player.anims.timeScale = this.sprinting ? 1.6 : 1;
+        this.stepT -= dt;
+        if (this.stepT <= 0) { SFX.play('step', this.sprinting ? 1.3 : 0.8); this.stepT = this.sprinting ? 0.24 : 0.36; }
+      } else { this.player.anims.stop(); }
+
+      // 手电
+      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; UI.toast('手电没电了！'); SFX.play('click'); } }
+
+      // 物品拾取
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const it = this.items[i];
+        if (Phaser.Math.Distance.Between(it.x, it.y, this.player.x, this.player.y + 6) < 20) {
+          if (it.frame === 'battery') { this.battery = Math.min(100, this.battery + 45); UI.toast('电池 +45%'); }
+          if (it.frame === 'medkit') { if (this.hp >= D.settings.maxHp) continue; this.hp = Math.min(D.settings.maxHp, this.hp + 1); UI.toast('血量 +1'); }
+          SFX.play('pickup'); it.img.destroy(); this.items.splice(i, 1);
+        }
+      }
+
+      // 怪物
+      let nearest = 9999;
+      this.monsters.forEach(m => { this.updateMonster(m, dt); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
+      this.heartT -= dt;
+      if (nearest < 280 && this.heartT <= 0) { const f = 1 - nearest / 280; SFX.play('heart', 0.3 + f * 0.9); this.heartT = 1.3 - f * 0.85; }
+      this.redV.setAlpha(Math.max(this.hp <= 1 ? 0.35 + Math.sin(time / 200) * 0.15 : 0, nearest < 200 ? (1 - nearest / 200) * 0.45 : 0));
+
+      // 出口
+      if (this.doorOpen && Phaser.Math.Distance.Between(this.door.x, this.door.y, this.player.x, this.player.y) < 30) this.clearLevel();
+    }
+
+    // ---------------- 视线与光照 ----------------
+    solid(tx, ty) { return tx < 0 || ty < 0 || tx >= this.MW || ty >= this.MH || this.grid[ty][tx] === 1; }
+    castRay(ox, oy, ang, maxR, ext) {
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      let mx = Math.floor(ox / T), my = Math.floor(oy / T);
+      const px = ox / T, py = oy / T;
+      const ddx = dx === 0 ? 1e9 : Math.abs(1 / dx), ddy = dy === 0 ? 1e9 : Math.abs(1 / dy);
+      const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+      let sdx = dx < 0 ? (px - mx) * ddx : (mx + 1 - px) * ddx;
+      let sdy = dy < 0 ? (py - my) * ddy : (my + 1 - py) * ddy;
+      const maxT = maxR / T;
+      for (let i = 0; i < 64; i++) {
+        let d;
+        if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; } else { d = sdy; sdy += ddy; my += sy; }
+        if (d > maxT) return maxR;
+        if (this.solid(mx, my)) return Math.min(maxR, d * T + (ext || 0));
+      }
+      return maxR;
+    }
+    hasLOS(ax, ay, bx, by) { const d = Phaser.Math.Distance.Between(ax, ay, bx, by); return this.castRay(ax, ay, Math.atan2(by - ay, bx - ax), d, 0) >= d - 1; }
+    lightRange() { return 215 * (0.55 + 0.45 * Math.min(1, this.battery / 60)); }
+    isLit(m) {
+      if (!this.lightOn) return false;
+      const px = this.player.x, py = this.player.y - 4;
+      const ang = Math.atan2(m.y - py, m.x - px);
+      if (Math.abs(Phaser.Math.Angle.Wrap(ang - this.facing)) > 0.55) return false;
+      const d = Phaser.Math.Distance.Between(px, py, m.x, m.y);
+      return d < this.castRay(px, py, ang, this.lightRange(), 0) + 10;
+    }
+
+    lateUpdate() {
+      if (!this.player || !this.player.active) return;
+      const cam = this.cameras.main, W = this.scale.width, H = this.scale.height;
+      // 摄像机跟随（手动，保证光照不抖）
+      const tx = Phaser.Math.Clamp(this.player.x - W / 2, 0, Math.max(0, this.MW * T - W));
+      const ty = Phaser.Math.Clamp(this.player.y - H / 2, 0, Math.max(0, this.MH * T - H));
+      cam.scrollX = Math.round(cam.scrollX + (tx - cam.scrollX) * 0.2);
+      cam.scrollY = Math.round(cam.scrollY + (ty - cam.scrollY) * 0.2);
+      if (this.MW * T < W) cam.scrollX = (this.MW * T - W) / 2;
+      if (this.MH * T < H) cam.scrollY = (this.MH * T - H) / 2;
+      const sx = cam.scrollX, sy = cam.scrollY;
+      const px = this.player.x, py = this.player.y - 4;
+      const o = { x: px - sx, y: py - sy };
+
+      const g = this.lightG; g.clear();
+      const fan = (a0, a1, n, R, layers, ext) => {
+        const ds = [], as = [];
+        for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; as.push(a); ds.push(this.castRay(px, py, a, R, ext)); }
+        layers.forEach(([f, alpha]) => {
+          const pts = [o];
+          for (let i = 0; i <= n; i++) { const d = Math.min(ds[i], R * f); pts.push({ x: o.x + Math.cos(as[i]) * d, y: o.y + Math.sin(as[i]) * d }); }
+          g.fillStyle(0xffffff, alpha); g.fillPoints(pts, true);
+        });
+      };
+      // 身边一小圈微光
+      fan(0, Math.PI * 2, 32, 60, [[1, 0.35], [0.6, 0.4]], 6);
+      if (this.lightOn) {
+        let R = this.lightRange();
+        if (this.battery < 20 && Math.random() < 0.08) R *= 0.3;   // 低电量闪烁
+        const half = 0.52;
+        fan(this.facing - half, this.facing + half, 44, R, [[0.3, 0.55], [0.55, 0.45], [0.8, 0.38], [1, 0.3]], 12);
+      }
+      this.dark.clear();
+      this.dark.fill(0x000000, 0.985);
+      this.dark.erase(g);
+
+      // 怪物眼睛
+      this.monsters.forEach(m => {
+        const d = Phaser.Math.Distance.Between(m.x, m.y, px, py);
+        m.eyes.setPosition(m.x + (m.flipX ? 0 : 0), m.y - 9).setAlpha(m.type === 'statue' ? 0 : Phaser.Math.Clamp((240 - d) / 240, 0, 0.8) * (0.7 + Math.random() * 0.3));
+      });
+
+      // 互动提示
+      const t = this.nearestInteract();
+      if (t && !this.paused) {
+        this.prompt.setText(t.kind === 'page' ? '【互动】修复译稿' : t.kind === 'note' ? '【互动】打开信封' : '出口（需要 3 把钥匙碎片）').setPosition(t.x, t.y - 16).setVisible(true);
+      } else this.prompt.setVisible(false);
+
+      this.drawGuide();
+      this.updateHud();
+    }
+
+    // ---------------- 指引箭头 ----------------
+    buildGuide() {
+      if (!this.L.guide) { this.field = null; return; }
+      const targets = this.doorOpen ? [this.door] : this.pages.filter(p => !p.done);
+      const f = new Int32Array(this.MW * this.MH).fill(-1); const q = [];
+      targets.forEach(t => { const i = Math.floor(t.y / T) * this.MW + Math.floor(t.x / T); f[i] = 0; q.push(i); });
+      while (q.length) {
+        const c = q.shift(), x = c % this.MW, y = (c / this.MW) | 0;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (this.solid(nx, ny)) return; const n = ny * this.MW + nx; if (f[n] < 0) { f[n] = f[c] + 1; q.push(n); } });
+      }
+      this.field = f;
+    }
+    drawGuide() {
+      const g = this.guideG; g.clear();
+      if (!this.field || this.paused) return;
+      let x = Math.floor(this.player.x / T), y = Math.floor((this.player.y + 4) / T);
+      if (this.field[y * this.MW + x] <= 1) return;
+      for (let s = 0; s < 3; s++) {
+        let best = null, bv = this.field[y * this.MW + x];
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (this.solid(nx, ny)) return; const v = this.field[ny * this.MW + nx]; if (v >= 0 && v < bv) { bv = v; best = [nx, ny]; } });
+        if (!best) break; [x, y] = best;
+      }
+      const a = Math.atan2(y * T + 16 - this.player.y, x * T + 16 - this.player.x);
+      const cx = this.player.x + Math.cos(a) * 26, cy = this.player.y + 2 + Math.sin(a) * 26;
+      const pt = (r, da) => ({ x: cx + Math.cos(a + da) * r, y: cy + Math.sin(a + da) * r });
+      g.fillStyle(this.doorOpen ? 0x80ffa0 : 0xffd080, 0.45 + Math.sin(this.time.now / 250) * 0.15);
+      g.fillPoints([pt(7, 0), pt(6, 2.4), pt(2, Math.PI), pt(6, -2.4)], true);
+    }
+
+    // ---------------- 怪物 AI ----------------
+    tileOf(x, y) { return [Math.floor(x / T), Math.floor(y / T)]; }
+    findPath(ax, ay, bx, by) {
+      const W = this.MW, start = ay * W + ax, goal = by * W + bx;
+      if (start === goal || this.solid(bx, by)) return [];
+      const prev = new Int32Array(W * this.MH).fill(-1); prev[start] = start; const q = [start];
+      while (q.length) {
+        const c = q.shift(); if (c === goal) break;
+        const x = c % W, y = (c / W) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (this.solid(nx, ny)) continue; const n = ny * W + nx; if (prev[n] < 0) { prev[n] = c; q.push(n); } }
+      }
+      if (prev[goal] < 0) return [];
+      const path = []; let c = goal; while (c !== start) { path.push({ x: (c % W) * T + 16, y: ((c / W) | 0) * T + 16 }); c = prev[c]; }
+      return path.reverse();
+    }
+    randomFloorNear(m, r) {
+      for (let i = 0; i < 30; i++) {
+        const x = Math.floor(m.x / T) + Phaser.Math.Between(-r, r), y = Math.floor(m.y / T) + Phaser.Math.Between(-r, r);
+        if (!this.solid(x, y)) return { x: x * T + 16, y: y * T + 16 };
+      }
+      return { x: m.x, y: m.y };
+    }
+
+    updateMonster(m, dt) {
+      const pl = this.player;
+      m.eyes.visible = true;
+      if (m.stun > 0) { m.stun -= dt; m.setVelocity(0, 0); m.setAlpha(0.6); return; }
+      m.setAlpha(1);
+      const d = Phaser.Math.Distance.Between(m.x, m.y, pl.x, pl.y);
+      m.lit = this.isLit(m);
+      const los = d < 420 && this.hasLOS(m.x, m.y - 4, pl.x, pl.y - 4);
+      let sense;
+      if (m.type === 'stalker') sense = this.lightOn ? 270 : 150;
+      else if (m.type === 'wanderer') sense = this.sprinting ? 260 : 110;
+      else sense = 340;
+      const canChase = this.grace <= 0;
+      const spotted = canChase && ((los && d < sense) || d < 46 || (m.type === 'wanderer' && this.sprinting && d < 220));
+      if (spotted) {
+        if (m.state !== 'chase') { SFX.play('growl', Phaser.Math.Clamp(1.2 - d / 400, 0.3, 1)); }
+        m.state = 'chase'; m.target = { x: pl.x, y: pl.y }; m.lostT = 0;
+      } else if (m.state === 'chase') {
+        m.lostT += dt;
+        if (this.alertT > 0) m.target = { x: pl.x, y: pl.y };
+        if (m.lostT > 3.5 && this.alertT <= 0) { m.state = 'wander'; m.target = null; m.path = []; }
+      }
+
+      // 凝视者：被照到就不动
+      if (m.type === 'statue' && m.lit) { m.setVelocity(0, 0); m.anims.pause(); return; }
+      m.anims.resume();
+
+      const lv = this.index * 4;
+      const speed = m.state === 'chase'
+        ? (m.type === 'stalker' ? 80 + lv : m.type === 'wanderer' ? 92 + lv : 120 + lv)
+        : (m.type === 'statue' ? 0 : m.type === 'wanderer' ? 34 : 45);
+      if (speed === 0) { m.setVelocity(0, 0); return; }
+
+      let goal;
+      if (m.state === 'chase' && los && d < 160) {
+        goal = { x: pl.x, y: pl.y }; m.path = [];
+      } else {
+        m.repath -= dt;
+        if (m.repath <= 0 || !m.path.length) {
+          m.repath = m.state === 'chase' ? 0.4 : 3;
+          if (m.state !== 'chase' && (!m.target || !m.path.length)) m.target = this.randomFloorNear(m, 7);
+          const [ax, ay] = this.tileOf(m.x, m.y), [bx, by] = this.tileOf(m.target.x, m.target.y);
+          m.path = this.findPath(ax, ay, bx, by);
+          if (!m.path.length && m.state !== 'chase') m.target = null;
+        }
+        goal = m.path[0];
+        if (goal && Phaser.Math.Distance.Between(m.x, m.y, goal.x, goal.y) < 6) { m.path.shift(); goal = m.path[0]; }
+      }
+      if (!goal) { m.setVelocity(0, 0); return; }
+      const a = Math.atan2(goal.y - m.y, goal.x - m.x);
+      m.setVelocity(Math.cos(a) * speed, Math.sin(a) * speed);
+      m.setFlipX(Math.cos(a) < 0);
+    }
+
+    touchMonster(m) {
+      if (this.paused || this.invuln > 0 || m.stun > 0 || GOD) return;
+      if (m.type === 'statue' && m.lit) return;
+      this.invuln = 1.6; m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
+      const a = Math.atan2(this.player.y - m.y, this.player.x - m.x);
+      this.knock = { x: Math.cos(a) * 260, y: Math.sin(a) * 260 };
+      this.hurt(D.settings.monsterDamage, '你被' + (m.def.name || '怪物') + '抓住了');
+    }
+
+    hurt(n, reason) {
+      this.hp -= n;
+      SFX.play('hurt');
+      this.cameras.main.shake(250, 0.012);
+      this.flash.setAlpha(0.45); this.tweens.add({ targets: this.flash, alpha: 0, duration: 450 });
+      this.tweens.add({ targets: this.player, alpha: 0.3, yoyo: true, repeat: 5, duration: 120, onComplete: () => this.player.setAlpha(1) });
+      if (this.hp <= 0) this.die(reason);
+    }
+
+    // ---------------- 互动 ----------------
+    nearestInteract() {
+      const p = this.player; let best = null, bd = 46;
+      const cand = [...this.pages.filter(x => !x.done), ...this.notes];
+      if (!this.doorOpen) cand.push({ kind: 'door', x: this.door.x, y: this.door.y });
+      cand.forEach(c => { const d = Phaser.Math.Distance.Between(c.x, c.y, p.x, p.y); if (d < bd) { bd = d; best = c; } });
+      return best;
+    }
+
+    async interact() {
+      if (this.paused || this.ending) return;
+      const t = this.nearestInteract();
+      if (!t) return;
+      if (t.kind === 'door') { UI.toast(`门锁着。还需要 ${3 - this.solved} 把钥匙碎片`); SFX.play('click'); return; }
+      if (t.kind === 'note') {
+        this.setPaused(true); SFX.play('page');
+        if (!G.notesFound[t.data.title]) { G.notesFound[t.data.title] = 1; G.stats.notes++; }
+        await UI.note(t.data.title, t.data.text);
+        t.glow.setAlpha(0);
+        this.setPaused(false); return;
+      }
+      // 译稿
+      this.setPaused(true); SFX.play('page');
+      const qi = this.solved, q = this.L.questions[qi];
+      const r = await UI.question(q, { header: `${this.L.name} · 文件 ${qi + 1}/3`, hints: this.L.hints, wrongCount: this.wrong[qi] });
+      if (r.result === 'correct') {
+        this.solved++; t.done = true;
+        this.tweens.add({ targets: [t.img, t.glow], alpha: 0, scale: 2, duration: 500, onComplete: () => { t.img.destroy(); t.glow.destroy(); } });
+        if (q.type !== 'choice') G.answers.push({ q: `${this.L.name} ${q.task || ''}`, a: r.answer });
+        if (this.solved >= 3) this.unlockDoor();
+        else UI.toast(`获得钥匙碎片 ${this.solved}/3`);
+        this.buildGuide();
+        this.setPaused(false);
+      } else if (r.result === 'wrong') {
+        this.wrong[qi]++; G.stats.wrong++;
+        this.setPaused(false);
+        if (D.settings.wrongAnswerAlertsMonsters) { this.alertT = 6; this.monsters.forEach(m => { if (m.stun <= 0) { m.state = 'chase'; m.target = { x: this.player.x, y: this.player.y }; m.path = []; m.repath = 0; m.lostT = 0; } }); SFX.play('growl', 0.8); }
+        if (!GOD) this.hurt(D.settings.wrongAnswerDamage, '错误的翻译吞噬了你');
+      } else {
+        this.setPaused(false);
+      }
+      persist();
+    }
+
+    unlockDoor() {
+      this.doorOpen = true;
+      this.door.setFrame('door_open');
+      this.door.body.enable = false;
+      this.tweens.add({ targets: this.doorGlow, alpha: { from: 0.2, to: 0.5 }, yoyo: true, repeat: -1, duration: 700 });
+      SFX.play('door');
+      UI.toast('钥匙拼好了！\n出口的门打开了', 2600);
+    }
+
+    clearLevel() {
+      if (this.ending) return;
+      this.ending = true; this.setPaused(true);
+      SFX.play('unlock');
+      this.cameras.main.fadeOut(900, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => Flow.levelCleared(this.index));
+    }
+
+    die(reason) {
+      if (this.ending) return;
+      this.ending = true; this.hp = Math.max(0, this.hp); this.setPaused(true); this.updateHud();
+      G.stats.deaths++; persist();
+      SFX.play('sting');
+      this.cameras.main.shake(500, 0.02);
+      this.flash.setAlpha(0.7);
+      this.cameras.main.fadeOut(1200, 60, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', async () => {
+        const r = await UI.gameOver(reason);
+        if (r === 'retry') Flow.startLevel(this.index); else Flow.toTitle();
+      });
+    }
+  }
+
+  // ---------------- 流程控制 ----------------
+  const Flow = {
+    game: null,
+    boot(game) {
+      this.game = game;
+      const lv = parseInt(params.get('level'), 10);
+      if (lv >= 1 && lv <= D.levels.length) { resetG('测试'); this.startLevel(lv - 1); return; }
+      if (params.has('final')) { resetG('测试'); this.finalMission(); return; }
+      this.toTitle();
+    },
+    stopAll() { ['Level', 'Menu'].forEach(k => { if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k); }); },
+    async toTitle() {
+      UI.clear(); SFX.stopBgm();
+      this.stopAll(); this.game.scene.start('Menu');
+      const save = loadSave();
+      const canContinue = !!(save && save.nickname && save.level > 0 && save.level < D.levels.length);
+      const r = await UI.title({ nickname: save && save.nickname, canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
+      SFX.unlock(); tryFullscreen();
+      if (r.mode === 'continue') { Object.assign(G, save); G.nickname = r.nickname; this.startLevel(save.level); return; }
+      resetG(r.nickname); persist();
+      SFX.startBgm(41.2);
+      SFX.play('sting');
+      await UI.email(D.email);
+      await UI.dialog(D.intro);
+      this.startLevel(0);
+    },
+    startLevel(i) {
+      UI.clear();
+      G.level = i; persist();
+      this.stopAll();
+      this.game.scene.start('Level', { index: i });
+    },
+    async levelCleared(i) {
+      const L = D.levels[i];
+      G.clues[i] = L.clue; G.level = i + 1; persist();
+      await UI.dialog(L.outro);
+      await UI.clue(L.clue, D.levels.map((_, k) => G.clues[k] || null), i);
+      if (i + 1 < D.levels.length) this.startLevel(i + 1);
+      else this.finalMission();
+    },
+    async finalMission() {
+      const F = D.finalMission;
+      this.stopAll(); this.game.scene.start('Menu');
+      SFX.startBgm(27.5);
+      await UI.dialog(F.intro);
+      const hints = F.hints || D.levels[D.levels.length - 1].hints || [];
+      for (let i = 0; i < F.questions.length; i++) {
+        const q = F.questions[i]; let wrong = 0;
+        for (;;) {
+          const r = await UI.question(q, { header: `FINAL MISSION · ${i + 1}/${F.questions.length}`, hints, wrongCount: wrong, noLeave: true });
+          if (r.result === 'correct') { if (q.type !== 'choice') G.answers.push({ q: 'Final Mission ' + (q.task || ''), a: r.answer }); break; }
+          if (r.result === 'wrong') { wrong++; G.stats.wrong++; }
+        }
+      }
+      persist();
+      SFX.stopBgm(); SFX.play('sting');
+      await UI.dialog(D.ending);
+      SFX.play('glitch');
+      await UI.finalScreen(D.finalScreen, { nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: G.clues.filter(Boolean), answers: G.answers });
+      try { localStorage.removeItem('tlt_save'); } catch (e) { }
+      this.toTitle();
+    },
+  };
+
+  function tryFullscreen() {
+    try {
+      const touch = 'ontouchstart' in window;
+      if (!touch || document.fullscreenElement) return;
+      const el = document.documentElement;
+      const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null;
+      if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { });
+    } catch (e) { }
+  }
+
+  // ---------------- 启动 ----------------
+  const vw = Math.max(innerWidth, innerHeight), vh = Math.min(innerWidth, innerHeight);
+  const ar = Phaser.Math.Clamp(vw / vh, 1.34, 2.2);
+  const VIEW_W = Math.round(VIEW_H * ar / 2) * 2;
+  window.GAME = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: VIEW_W, height: VIEW_H,
+    backgroundColor: '#000000',
+    pixelArt: true,
+    roundPixels: true,
+    physics: { default: 'arcade', arcade: { debug: params.has('debug') } },
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    input: { activePointers: 4 },
+    scene: [Boot, Menu, Level],
+  });
+  window.FLOW = Flow; window.G = G;
+})();

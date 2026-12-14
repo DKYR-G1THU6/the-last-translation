@@ -1,0 +1,195 @@
+/* 程序生成的像素美术（16x16 像素画，放大 2 倍 = 32px）。
+ * 以后如果要换成真正的素材图，只需要用同样的 key 加载图片即可。 */
+(function () {
+  const S = 2; // 每个像素画成 2x2
+
+  const THEMES = {
+    library:  { floor: ['#2a1d14', '#2f2117', '#25190f'], floorLine: '#1c130d', wallTop: '#140e0b', wallFace: '#3a2a20', detail: ['#5b2e2a', '#2e4a3a', '#4a3e22', '#2c3552', '#5a4a3a'], fog: 0x1a0f08 },
+    hospital: { floor: ['#2a3032', '#262c2e', '#2d3436'], floorLine: '#1d2224', wallTop: '#121617', wallFace: '#4a5254', detail: ['#5a2222', '#3d4547', '#606a6c'], fog: 0x0c1414 },
+    school:   { floor: ['#2c2a26', '#24221f', '#302d29'], floorLine: '#1a1917', wallTop: '#111214', wallFace: '#363c4a', detail: ['#4f5b48', '#2a3a2a', '#5a5f70'], fog: 0x0e0e14 },
+    forest:   { floor: ['#17220f', '#1a2611', '#141d0d'], floorLine: '#0f170a', wallTop: '#08100a', wallFace: '#1d2a17', detail: ['#2e3d20', '#3a2a1a', '#263820'], fog: 0x081008 },
+    culture:  { floor: ['#2a1414', '#241010', '#301818'], floorLine: '#180a0a', wallTop: '#120808', wallFace: '#4a1e1a', detail: ['#8a7a5a', '#6a5a4a', '#a08a60'], fog: 0x140606 },
+    lab:      { floor: ['#1c2228', '#182026', '#20262e'], floorLine: '#10161a', wallTop: '#0a0e12', wallFace: '#2a3440', detail: ['#2a8a6a', '#3a6aa0', '#a03a3a'], fog: 0x061014 },
+    void:     { floor: ['#1a1020', '#160d1c', '#1e1326'], floorLine: '#110a16', wallTop: '#0b060e', wallFace: '#2a1834', detail: ['#6a2a6a', '#3a2a6a', '#8a3a4a'], fog: 0x10061a },
+  };
+
+  // 简单可复现随机数
+  function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  function P(ctx, ox, oy, x, y, c, w = 1, h = 1) { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, (oy + y) * S, w * S, h * S); }
+
+  function canvasTex(scene, key, w, h) {
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    const t = scene.textures.createCanvas(key, w, h);
+    return t;
+  }
+
+  // ---------- 地图图块：0,1,2 地板；3 墙顶；4 墙面（下面是地板） ----------
+  function makeTileset(scene, themeKey) {
+    const th = THEMES[themeKey] || THEMES.library;
+    const key = 'tiles_' + themeKey;
+    if (scene.textures.exists(key)) return key;
+    const tex = canvasTex(scene, key, 16 * S * 5, 16 * S);
+    const ctx = tex.context;
+    const r = mulberry(themeKey.length * 977);
+    for (let v = 0; v < 3; v++) {
+      const ox = v * 16;
+      P(ctx, ox, 0, 0, 0, th.floor[v], 16, 16);
+      for (let i = 0; i < 26; i++) P(ctx, ox, 0, (r() * 16) | 0, (r() * 16) | 0, r() < 0.5 ? th.floorLine : th.floor[(v + 1) % 3]);
+      if (themeKey === 'library') { for (let y = 3; y < 16; y += 4) P(ctx, ox, 0, 0, y, th.floorLine, 16, 1); P(ctx, ox, 0, (5 + v * 4) % 16, 0, th.floorLine, 1, 3); P(ctx, ox, 0, (11 + v * 3) % 16, 4, th.floorLine, 1, 3); }
+      if (themeKey === 'hospital') { P(ctx, ox, 0, 0, 0, th.floorLine, 16, 1); P(ctx, ox, 0, 0, 8, th.floorLine, 16, 1); P(ctx, ox, 0, 0, 0, th.floorLine, 1, 16); P(ctx, ox, 0, 8, 0, th.floorLine, 1, 16); if (v === 2) { P(ctx, ox, 0, 3, 10, '#3a1616', 3, 2); P(ctx, ox, 0, 5, 11, '#3a1616', 2, 2); } }
+      if (themeKey === 'school') { const c2 = '#1f1d1a'; for (let y = 0; y < 16; y += 8) for (let x = 0; x < 16; x += 8) if (((x + y) / 8) % 2 === 0) P(ctx, ox, 0, x, y, c2, 8, 8); }
+      if (themeKey === 'forest') { for (let i = 0; i < 6; i++) { const x = (r() * 15) | 0, y = (r() * 14) | 0; P(ctx, ox, 0, x, y, '#24361a'); P(ctx, ox, 0, x + 1, y + 1, '#24361a'); } if (v === 1) { P(ctx, ox, 0, 6, 6, '#2a2018', 3, 2); } }
+      if (themeKey === 'culture') { if (v === 0) { P(ctx, ox, 0, 4, 4, '#3a2a1a', 4, 3); P(ctx, ox, 0, 5, 5, '#5a4a3a', 2, 1); } }
+      if (themeKey === 'lab') { P(ctx, ox, 0, 0, 0, th.floorLine, 16, 1); P(ctx, ox, 0, 0, 0, th.floorLine, 1, 16); if (v === 2) P(ctx, ox, 0, 2, 9, '#0e3a30', 9, 1); }
+      if (themeKey === 'void') { if (v === 1) { P(ctx, ox, 0, 6, 5, '#3a1a4a', 4, 1); P(ctx, ox, 0, 7, 5, '#3a1a4a', 1, 5); P(ctx, ox, 0, 5, 9, '#3a1a4a', 5, 1); } }
+    }
+    // 墙顶
+    P(ctx, 48, 0, 0, 0, th.wallTop, 16, 16);
+    for (let i = 0; i < 14; i++) P(ctx, 48, 0, (r() * 16) | 0, (r() * 16) | 0, '#000000');
+    if (themeKey === 'forest') for (let i = 0; i < 10; i++) P(ctx, 48, 0, (r() * 14) | 0, (r() * 14) | 0, '#0f1c0d', 2, 2);
+    // 墙面
+    P(ctx, 64, 0, 0, 0, th.wallTop, 16, 5);
+    P(ctx, 64, 0, 0, 5, th.wallFace, 16, 11);
+    P(ctx, 64, 0, 0, 5, '#000000', 16, 1);
+    if (themeKey === 'library') {
+      for (let shelf = 0; shelf < 2; shelf++) {
+        const y0 = 6 + shelf * 5; let x = 1;
+        while (x < 15) { const w = 1 + ((r() * 2) | 0); const h = 3 + ((r() * 2) | 0); P(ctx, 64, 0, x, y0 + (4 - h), th.detail[(r() * th.detail.length) | 0], w, h); x += w; if (r() < 0.2) x++; }
+        P(ctx, 64, 0, 0, y0 + 4, '#1e140e', 16, 1);
+      }
+    } else if (themeKey === 'hospital') {
+      for (let y = 7; y < 15; y += 4) P(ctx, 64, 0, 0, y, '#3d4547', 16, 1);
+      P(ctx, 64, 0, 4, 6, '#5a2222', 2, 5); P(ctx, 64, 0, 3, 9, '#5a2222', 1, 3); P(ctx, 64, 0, 11, 8, '#606a6c', 3, 3);
+    } else if (themeKey === 'school') {
+      for (let x = 0; x < 16; x += 4) { P(ctx, 64, 0, x, 6, '#2a2f3a', 1, 9); P(ctx, 64, 0, x + 2, 9, '#7a7f8a'); }
+    } else if (themeKey === 'forest') {
+      P(ctx, 64, 0, 0, 0, '#0c160a', 16, 9); for (let i = 0; i < 12; i++) P(ctx, 64, 0, (r() * 15) | 0, (r() * 8) | 0, '#1a2a14', 2, 2);
+      P(ctx, 64, 0, 3, 9, '#2a1d12', 3, 7); P(ctx, 64, 0, 10, 9, '#2a1d12', 2, 7);
+    } else if (themeKey === 'culture') {
+      P(ctx, 64, 0, 2, 7, '#2a1a10', 5, 5); P(ctx, 64, 0, 3, 8, th.detail[0], 3, 3); P(ctx, 64, 0, 4, 9, '#3a2a1a', 1, 1);
+      P(ctx, 64, 0, 9, 8, '#2a1a10', 5, 4); P(ctx, 64, 0, 10, 9, th.detail[2], 3, 2);
+      P(ctx, 64, 0, 0, 13, '#2a0e0c', 16, 1);
+    } else if (themeKey === 'lab') {
+      P(ctx, 64, 0, 2, 7, '#0a0e12', 6, 5); P(ctx, 64, 0, 3, 8, '#1a5a4a', 4, 3); P(ctx, 64, 0, 3, 8, '#2a8a6a', 3, 1); P(ctx, 64, 0, 3, 10, '#2a8a6a', 2, 1);
+      P(ctx, 64, 0, 10, 7, '#0a0e12', 4, 7); P(ctx, 64, 0, 11, 8, '#a03a3a', 1, 1); P(ctx, 64, 0, 11, 10, '#3a6aa0', 2, 1); P(ctx, 64, 0, 11, 12, '#3a6aa0', 2, 1);
+    } else if (themeKey === 'void') {
+      for (let i = 0; i < 4; i++) { const x = 2 + i * 3; P(ctx, 64, 0, x, 8, th.detail[i % 3], 1, 3); P(ctx, 64, 0, x - 1, 9, th.detail[i % 3], 3, 1); }
+    }
+    P(ctx, 64, 0, 0, 15, '#000000', 16, 1);
+    tex.refresh();
+    return key;
+  }
+
+  function sheet(scene, key, frames, w, h, drawFn) {
+    const tex = canvasTex(scene, key, w * S * frames.length, h * S);
+    frames.forEach((name, i) => { drawFn(tex.context, i * w, name, i); });
+    tex.refresh();
+    frames.forEach((name, i) => tex.add(name, 0, i * w * S, 0, w * S, h * S));
+  }
+
+  // ---------- 主角 ----------
+  function drawPlayer(ctx, ox, f) {
+    const hair = '#1b1410', skin = '#d9b394', coat = '#3a4a5c', coatD = '#2a3644', pants = '#1f1f26', shoe = '#0f0f12', scarf = '#7a2a2a';
+    const dir = f[0], step = f[1] === '1';
+    const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
+    // 影子
+    p(4, 15, 'rgba(0,0,0,0.45)', 8, 1);
+    // 腿
+    if (dir === 's') {
+      p(6, 12, pants, 2, step ? 2 : 3); p(9, 12, pants, 2, step ? 3 : 2);
+      p(step ? 5 : 6, 14, shoe, 2, 1); p(step ? 10 : 9, 14, shoe, 2, 1);
+    } else {
+      p(5, 12, pants, 2, step ? 2 : 3); p(9, 12, pants, 2, step ? 3 : 2);
+      p(5, step ? 14 : 15, shoe, 2, 1); p(9, step ? 15 : 14, shoe, 2, 1);
+    }
+    // 身体
+    p(4, 7, coat, 8, 5); p(4, 11, coatD, 8, 1); p(5, 7, scarf, 6, 1);
+    if (dir === 'd') { p(7, 8, coatD, 2, 3); }
+    // 手臂
+    if (dir !== 's') { p(3, 8, coatD, 1, 3); p(12, 8, coatD, 1, 3); }
+    else { p(7, 8, coatD, 2, 3); }
+    // 头
+    if (dir === 'd') { p(5, 2, hair, 6, 2); p(5, 4, skin, 6, 3); p(4, 3, hair, 1, 3); p(11, 3, hair, 1, 3); p(6, 5, '#111', 1, 1); p(9, 5, '#111', 1, 1); }
+    else if (dir === 'u') { p(5, 2, hair, 6, 5); p(4, 3, hair, 1, 3); p(11, 3, hair, 1, 3); }
+    else { p(5, 2, hair, 6, 2); p(5, 4, hair, 2, 3); p(7, 4, skin, 4, 3); p(9, 5, '#111', 1, 1); p(4, 3, hair, 1, 3); }
+  }
+
+  // ---------- 怪物 ----------
+  function drawMonster(ctx, ox, type, fr) {
+    const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
+    p(3, 15, 'rgba(0,0,0,0.55)', 10, 1);
+    if (type === 'stalker') {
+      const b = '#050507', e = '#ff2020';
+      p(6, 1, b, 4, 4); p(5, 5, b, 6, 6); p(4, 6, b, 1, 7 + fr); p(11, 6, b, 1, 7 + (1 - fr)); p(3, 12 + fr, b, 1, 2); p(12, 13 - fr, b, 1, 2);
+      p(6, 11, b, 1, 4); p(9, 11, b, 1, 4); p(5, 14, b, 1 + fr, 1); p(9, 14, b, 2 - fr, 1);
+      p(7, 2, e, 1, 1); p(9, 2, e, 1, 1);
+      if (fr) { p(5, 0, b, 1, 2); p(10, 0, b, 1, 1); }
+    } else if (type === 'wanderer') {
+      const b = '#232a1e', d = '#141a10', e = '#e0c040';
+      p(3, 6 + fr, b, 10, 8 - fr); p(4, 5 + fr, b, 8, 1); p(5, 4 + fr, d, 6, 1);
+      p(2, 9, d, 1, 5); p(13, 9, d, 1, 5); p(4, 14, d, 2, 1); p(10, 14, d, 2, 1);
+      p(5, 8 + fr, e, 1, 1); p(8, 7 + fr, e, 1, 1); p(10, 9 + fr, e, 1, 1); p(6, 11, '#3a1010', 4, 1);
+    } else {
+      const w = '#c8c4b8', d = '#8a867a', e = '#000000';
+      p(5, 1, w, 6, 6); p(5, 6, d, 6, 1); p(6, 3, e, 1, 2); p(9, 3, e, 1, 2); p(7, 5, e, 2, 1);
+      p(4, 7, '#2a2626', 8, 7); p(3, 8, '#2a2626', 1, 5); p(12, 8, '#2a2626', 1, 5);
+      p(5, 14, '#1a1616', 2, 1); p(9, 14, '#1a1616', 2, 1);
+      if (fr) { p(6, 4, '#600', 1, 1); p(9, 4, '#600', 1, 1); }
+    }
+  }
+
+  function radial(scene, key, size, stops) {
+    if (scene.textures.exists(key)) return;
+    const t = scene.textures.createCanvas(key, size, size);
+    const g = t.context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    stops.forEach(([o, c]) => g.addColorStop(o, c));
+    t.context.fillStyle = g; t.context.fillRect(0, 0, size, size); t.refresh();
+  }
+
+  function makeCommon(scene) {
+    sheet(scene, 'player', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f));
+    ['stalker', 'wanderer', 'statue'].forEach(t => sheet(scene, 'mon_' + t, ['0', '1'], 16, 16, (ctx, ox, f, i) => drawMonster(ctx, ox, t, i)));
+
+    sheet(scene, 'items', ['page', 'battery', 'medkit', 'note', 'door', 'door_open', 'key', 'heart', 'heart_empty', 'eyes'], 16, 16, (ctx, ox, f) => {
+      const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
+      if (f === 'page') { p(3, 2, '#c9b98a', 10, 12); p(3, 2, '#e8dcb0', 10, 1); for (let y = 5; y < 13; y += 2) p(5, y, '#6a5a3a', 6 - (y % 4 ? 2 : 0), 1); p(12, 12, '#8a3a2a', 1, 2); p(3, 13, '#9a8a5a', 10, 1); }
+      if (f === 'battery') { p(6, 3, '#bbb', 4, 1); p(5, 4, '#2a6a3a', 6, 9); p(5, 4, '#3a9a4a', 2, 9); p(6, 7, '#e8d040', 4, 2); p(5, 13, '#111', 6, 1); }
+      if (f === 'medkit') { p(3, 5, '#ddd', 10, 8); p(3, 12, '#999', 10, 1); p(7, 6, '#c02020', 2, 6); p(5, 8, '#c02020', 6, 2); p(6, 4, '#777', 4, 1); }
+      if (f === 'note') { p(3, 5, '#f2c6d4', 10, 7); p(3, 5, '#d898ac', 10, 1); p(4, 6, '#d898ac', 2, 1); p(10, 6, '#d898ac', 2, 1); p(6, 7, '#d898ac', 4, 1); p(7, 8, '#c0405a', 2, 2); p(6, 8, '#c0405a', 1, 1); p(9, 8, '#c0405a', 1, 1); }
+      if (f === 'door') { p(1, 0, '#1a1410', 14, 16); p(2, 1, '#4a3020', 12, 15); p(2, 1, '#5a3a26', 12, 1); for (let x = 4; x < 14; x += 3) p(x, 2, '#3a2418', 1, 14); p(7, 8, '#c0a040', 2, 3); p(7, 8, '#806010', 2, 1); }
+      if (f === 'door_open') { p(1, 0, '#1a1410', 14, 16); p(2, 1, '#000', 12, 15); p(2, 1, '#2a3a2a', 12, 15); p(4, 3, '#4a8a5a', 8, 13); p(5, 4, '#8ad0a0', 6, 12); }
+      if (f === 'key') { p(2, 6, '#e0c050', 5, 5); p(3, 7, '#000', 3, 3); p(7, 8, '#e0c050', 7, 1); p(11, 9, '#e0c050', 1, 2); p(13, 9, '#e0c050', 1, 2); }
+      if (f === 'heart' || f === 'heart_empty') { const c = f === 'heart' ? '#d02030' : '#3a2a2a'; p(3, 4, c, 4, 3); p(9, 4, c, 4, 3); p(2, 5, c, 12, 3); p(3, 8, c, 10, 2); p(5, 10, c, 6, 2); p(7, 12, c, 2, 1); if (f === 'heart') p(4, 5, '#ff8090', 2, 1); }
+      if (f === 'eyes') { p(4, 7, '#ff3030', 2, 1); p(10, 7, '#ff3030', 2, 1); }
+    });
+
+    sheet(scene, 'decals', ['blood', 'paper', 'crack', 'bones'], 16, 16, (ctx, ox, f) => {
+      const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
+      if (f === 'blood') { p(5, 6, '#3a0808', 5, 4); p(4, 7, '#3a0808', 7, 2); p(10, 4, '#3a0808', 2, 2); p(3, 11, '#3a0808', 1, 1); p(6, 7, '#4a0c0c', 2, 1); }
+      if (f === 'paper') { p(4, 5, '#6a6450', 6, 5); p(5, 6, '#3a3628', 4, 1); p(5, 8, '#3a3628', 3, 1); p(9, 9, '#5a5440', 3, 3); }
+      if (f === 'crack') { p(3, 4, '#000', 1, 1); p(4, 5, '#000', 2, 1); p(6, 6, '#000', 1, 2); p(7, 8, '#000', 3, 1); p(10, 9, '#000', 1, 2); p(6, 7, '#000', 1, 1); p(3, 10, '#000', 2, 1); }
+      if (f === 'bones') { p(4, 8, '#8a8270', 8, 1); p(3, 7, '#8a8270', 2, 1); p(3, 9, '#8a8270', 2, 1); p(11, 7, '#8a8270', 2, 1); p(11, 9, '#8a8270', 2, 1); p(6, 4, '#8a8270', 3, 3); p(6, 5, '#000', 1, 1); p(8, 5, '#000', 1, 1); }
+    });
+
+    radial(scene, 'glow', 64, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]);
+    radial(scene, 'mote', 8, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,255,255,0)']]);
+  }
+
+  function makeVignette(scene, w, h) {
+    const key = 'vignette';
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    const t = scene.textures.createCanvas(key, w, h);
+    const g = t.context.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.85)');
+    t.context.fillStyle = g; t.context.fillRect(0, 0, w, h); t.refresh();
+    const k2 = 'redvignette';
+    if (scene.textures.exists(k2)) scene.textures.remove(k2);
+    const t2 = scene.textures.createCanvas(k2, w, h);
+    const g2 = t2.context.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.6);
+    g2.addColorStop(0, 'rgba(120,0,0,0)'); g2.addColorStop(1, 'rgba(150,0,0,0.9)');
+    t2.context.fillStyle = g2; t2.context.fillRect(0, 0, w, h); t2.refresh();
+  }
+
+  window.ART = { THEMES, makeTileset, makeCommon, makeVignette, mulberry };
+})();

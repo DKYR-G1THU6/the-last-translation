@@ -1,0 +1,109 @@
+/* 全部声音都用 WebAudio 实时合成，不需要音频文件。 */
+(function () {
+  const A = {
+    ctx: null, master: null, sfx: null, bgm: null, bgmNodes: [], bgmTimer: null,
+    settings: { bgm: true, sfx: true },
+  };
+  try { Object.assign(A.settings, JSON.parse(localStorage.getItem('tlt_audio') || '{}')); } catch (e) { }
+  const saveSettings = () => { try { localStorage.setItem('tlt_audio', JSON.stringify(A.settings)); } catch (e) { } };
+
+  A.unlock = function () {
+    if (!A.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      A.ctx = new AC();
+      A.master = A.ctx.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ctx.destination);
+      A.sfx = A.ctx.createGain(); A.sfx.connect(A.master);
+      A.bgm = A.ctx.createGain(); A.bgm.connect(A.master);
+      A.noiseBuf = A.ctx.createBuffer(1, A.ctx.sampleRate * 2, A.ctx.sampleRate);
+      const d = A.noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      A.apply();
+    }
+    if (A.ctx.state === 'suspended') A.ctx.resume();
+  };
+  A.apply = function () {
+    saveSettings();
+    if (!A.ctx) return;
+    A.sfx.gain.value = A.settings.sfx ? 1 : 0;
+    A.bgm.gain.value = A.settings.bgm ? 0.55 : 0;
+  };
+  document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend(); else A.ctx.resume(); });
+
+  function now() { return A.ctx.currentTime; }
+  function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function tone(type, f, t, a, d, peak, out, f2) {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d);
+    env(g, t, a, peak, d); o.connect(g); g.connect(out || A.sfx); o.start(t); o.stop(t + a + d + 0.05);
+  }
+  function noise(t, d, peak, filterType, freq, q, out) {
+    const s = A.ctx.createBufferSource(); s.buffer = A.noiseBuf; s.loop = true;
+    const f = A.ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q || 1;
+    const g = A.ctx.createGain(); env(g, t, 0.005, peak, d);
+    s.connect(f); f.connect(g); g.connect(out || A.sfx); s.start(t, Math.random()); s.stop(t + d + 0.05);
+  }
+
+  A.play = function (name, opt) {
+    if (!A.ctx || !A.settings.sfx) return;
+    const t = now();
+    switch (name) {
+      case 'step': noise(t, 0.06, 0.12 * (opt || 1), 'bandpass', 380 + Math.random() * 120, 2); break;
+      case 'heart': tone('sine', 62, t, 0.01, 0.16, 0.5 * opt, null, 40); tone('sine', 55, t + 0.2, 0.01, 0.2, 0.38 * opt, null, 36); break;
+      case 'pickup': [660, 880, 1320].forEach((f, i) => tone('triangle', f, t + i * 0.06, 0.005, 0.18, 0.12)); break;
+      case 'page': tone('sine', 440, t, 0.02, 0.5, 0.12); tone('sine', 660, t + 0.05, 0.02, 0.6, 0.08); noise(t, 0.25, 0.05, 'highpass', 3000); break;
+      case 'correct': [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, t + i * 0.08, 0.005, 0.35, 0.13)); break;
+      case 'wrong': tone('square', 160, t, 0.01, 0.45, 0.12, null, 70); tone('sawtooth', 110, t, 0.01, 0.5, 0.08, null, 50); break;
+      case 'hurt': noise(t, 0.35, 0.5, 'lowpass', 900); tone('sawtooth', 90, t, 0.01, 0.4, 0.25, null, 40); tone('sine', 1800, t, 0.005, 0.5, 0.04, null, 1200); break;
+      case 'door': tone('sawtooth', 70, t, 0.1, 1.2, 0.15, null, 45); noise(t, 1.0, 0.12, 'lowpass', 400); tone('triangle', 880, t + 0.3, 0.01, 0.8, 0.08); break;
+      case 'unlock': [392, 523, 784].forEach((f, i) => tone('sine', f, t + i * 0.12, 0.01, 0.6, 0.12)); break;
+      case 'click': noise(t, 0.03, 0.25, 'highpass', 2000); break;
+      case 'growl': {
+        const o = A.ctx.createOscillator(), g = A.ctx.createGain(), lfo = A.ctx.createOscillator(), lg = A.ctx.createGain(), f = A.ctx.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(75, t); o.frequency.linearRampToValueAtTime(55, t + 1.2);
+        lfo.frequency.value = 14; lg.gain.value = 18; lfo.connect(lg); lg.connect(o.frequency);
+        f.type = 'lowpass'; f.frequency.value = 500; env(g, t, 0.15, 0.25 * (opt || 1), 1.1);
+        o.connect(f); f.connect(g); g.connect(A.sfx); o.start(t); lfo.start(t); o.stop(t + 1.4); lfo.stop(t + 1.4);
+        noise(t, 0.9, 0.08 * (opt || 1), 'bandpass', 300, 3); break;
+      }
+      case 'sting': tone('sawtooth', 220, t, 0.01, 1.4, 0.1, null, 233); tone('sawtooth', 311, t, 0.01, 1.4, 0.08, null, 330); noise(t, 0.6, 0.15, 'highpass', 4000); break;
+      case 'type': noise(t, 0.02, 0.06, 'highpass', 3000); break;
+      case 'glitch': for (let i = 0; i < 6; i++) tone('square', 100 + Math.random() * 1500, t + i * 0.05, 0.002, 0.05, 0.06); break;
+    }
+  };
+
+  // 背景音乐：低频嗡鸣 + 风声 + 偶尔的诡异音
+  A.startBgm = function (base) {
+    if (!A.ctx) return;
+    A.stopBgm();
+    const t = now(), out = A.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(1, t + 3); out.connect(A.bgm);
+    const nodes = [out];
+    const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 4; lp.connect(out);
+    const lfo = A.ctx.createOscillator(), lg = A.ctx.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(); nodes.push(lfo);
+    [base, base * 1.007, base * 1.5 * 0.998, base / 2].forEach((f, i) => {
+      const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = i === 3 ? 'sine' : 'sawtooth'; o.frequency.value = f; g.gain.value = i === 3 ? 0.25 : 0.09; o.connect(g); g.connect(lp); o.start(); nodes.push(o);
+    });
+    const ns = A.ctx.createBufferSource(); ns.buffer = A.noiseBuf; ns.loop = true;
+    const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.7;
+    const ng = A.ctx.createGain(); ng.gain.value = 0.035;
+    const lfo2 = A.ctx.createOscillator(), lg2 = A.ctx.createGain(); lfo2.frequency.value = 0.11; lg2.gain.value = 350; lfo2.connect(lg2); lg2.connect(bp.frequency); lfo2.start(); nodes.push(lfo2);
+    ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(); nodes.push(ns);
+    A.bgmNodes = nodes; A.bgmOut = out;
+    const eerie = () => {
+      if (!A.ctx || A.bgmOut !== out) return;
+      const tt = now(), f = base * [4, 4.76, 5.33, 6, 7.13][(Math.random() * 5) | 0];
+      tone('sine', f, tt, 1.5, 3, 0.05, out, f * (Math.random() < 0.5 ? 0.97 : 1.02));
+      A.bgmTimer = setTimeout(eerie, 5000 + Math.random() * 7000);
+    };
+    A.bgmTimer = setTimeout(eerie, 3000);
+  };
+  A.stopBgm = function () {
+    clearTimeout(A.bgmTimer);
+    if (!A.ctx || !A.bgmOut) return;
+    const out = A.bgmOut, nodes = A.bgmNodes, t = now();
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value || 0.0001, t); out.gain.exponentialRampToValueAtTime(0.0001, t + 1);
+    setTimeout(() => { nodes.forEach(n => { try { n.stop && n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } }); }, 1200);
+    A.bgmOut = null; A.bgmNodes = [];
+  };
+
+  window.SFX = A;
+})();

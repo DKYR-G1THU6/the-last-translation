@@ -1,0 +1,251 @@
+/* HTML 界面：标题、对话、邮件、题目、设置、失败、结局。 */
+(function () {
+  const root = document.getElementById('ui');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function screen(cls, html) {
+    const el = document.createElement('div');
+    el.className = 'screen ' + (cls || '');
+    el.innerHTML = html;
+    root.appendChild(el);
+    return el;
+  }
+  function close(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+  const $ = (el, sel) => el.querySelector(sel);
+  const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation(); SFX.unlock(); fn(e); });
+
+  const UI = {};
+
+  UI.toast = function (text, ms) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 1800);
+  };
+
+  UI.title = function (opts) {
+    return new Promise(res => {
+      const el = screen('', `
+        <div class="title-box">
+          <h1>${esc(GAME_DATA.title)}</h1>
+          <div class="sub">${esc(GAME_DATA.subtitle)}</div>
+          <input class="field" id="nick" maxlength="12" placeholder="输入你的昵称" value="${esc(opts.nickname || '')}">
+          <div class="row">
+            <button class="btn primary" id="go">开始游戏</button>
+            ${opts.canContinue ? `<button class="btn" id="cont">继续 · ${esc(opts.continueLabel)}</button>` : ''}
+          </div>
+          <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
+          <div class="hint-line">建议戴耳机 · 横屏游玩</div>
+        </div>`);
+      const nick = $(el, '#nick');
+      const done = mode => {
+        const n = nick.value.trim();
+        if (!n) { nick.focus(); UI.toast('先输入一个昵称吧'); nick.classList.add('shake'); setTimeout(() => nick.classList.remove('shake'), 400); return; }
+        nick.blur(); close(el); res({ mode, nickname: n });
+      };
+      tap($(el, '#go'), () => done('new'));
+      if (opts.canContinue) tap($(el, '#cont'), () => done('continue'));
+      tap($(el, '#set'), () => UI.settings(false));
+      nick.addEventListener('keydown', e => { if (e.key === 'Enter') done(opts.canContinue ? 'continue' : 'new'); });
+    });
+  };
+
+  UI.settings = function (inGame) {
+    return new Promise(res => {
+      const s = SFX.settings;
+      const el = screen('dim', `
+        <div class="panel">
+          <h2>设置</h2>
+          <div class="toggle"><span>背景音乐</span><button class="btn small" id="bgm"></button></div>
+          <div class="toggle"><span>音效</span><button class="btn small" id="sfx"></button></div>
+          <div class="row">
+            <button class="btn primary" id="back">${inGame ? '继续游戏' : '返回'}</button>
+            ${inGame ? '<button class="btn" id="quit">返回标题</button>' : ''}
+          </div>
+        </div>`);
+      const paint = () => { $(el, '#bgm').textContent = s.bgm ? '开' : '关'; $(el, '#sfx').textContent = s.sfx ? '开' : '关'; };
+      paint();
+      tap($(el, '#bgm'), () => { s.bgm = !s.bgm; SFX.apply(); paint(); });
+      tap($(el, '#sfx'), () => { s.sfx = !s.sfx; SFX.apply(); paint(); SFX.play('click'); });
+      tap($(el, '#back'), () => { close(el); res('resume'); });
+      if (inGame) tap($(el, '#quit'), () => { close(el); res('quit'); });
+    });
+  };
+
+  // 打字机对话。lines: 字符串 或 {speaker, text}
+  UI.dialog = function (lines, opts) {
+    lines = (lines || []).filter(Boolean);
+    if (!lines.length) return Promise.resolve();
+    return new Promise(res => {
+      const el = screen(opts && opts.dim === false ? '' : 'dim', `<div class="dialog"><div class="speaker"></div><div class="text"></div><div class="more">▼ 点击继续</div><button class="btn small skip">跳过 ››</button></div>`);
+      let i = -1, timer = null, full = '', shown = 0;
+      const sp = $(el, '.speaker'), tx = $(el, '.text');
+      const next = () => {
+        if (timer) { clearInterval(timer); timer = null; tx.textContent = full; return; }
+        i++;
+        if (i >= lines.length) { close(el); res(); return; }
+        const L = lines[i];
+        const speaker = typeof L === 'string' ? '' : (L.speaker || '');
+        full = typeof L === 'string' ? L : L.text;
+        sp.textContent = speaker; sp.style.display = speaker ? '' : 'none';
+        shown = 0; tx.textContent = '';
+        timer = setInterval(() => {
+          shown += 1; tx.textContent = full.slice(0, shown);
+          if (shown % 3 === 0) SFX.play('type');
+          if (shown >= full.length) { clearInterval(timer); timer = null; }
+        }, 28);
+      };
+      tap(el, next);
+      tap($(el, '.skip'), () => { clearInterval(timer); close(el); res(); });
+      next();
+    });
+  };
+
+  UI.email = function (mail) {
+    return new Promise(res => {
+      const el = screen('dim', `<div class="mail"><div class="head">FROM: ${esc(mail.from)}<br>SUBJECT: ${esc(mail.subject)}</div><div class="body"></div><div class="more" style="text-align:right;font-size:12px;margin-top:6px;opacity:.6">▼ 点击继续</div></div>`);
+      const body = $(el, '.body');
+      let li = 0, ci = 0, timer, p = null, done = false;
+      const cursor = document.createElement('span'); cursor.className = 'cursor'; cursor.innerHTML = '&nbsp;';
+      const finish = () => { clearInterval(timer); body.innerHTML = mail.body.map(l => `<p>${esc(l)}</p>`).join(''); body.appendChild(cursor); done = true; };
+      timer = setInterval(() => {
+        if (li >= mail.body.length) { clearInterval(timer); done = true; return; }
+        if (!p) { p = document.createElement('p'); body.appendChild(p); }
+        ci++; p.textContent = mail.body[li].slice(0, ci); p.appendChild(cursor);
+        if (ci % 2 === 0) SFX.play('type');
+        if (ci >= mail.body[li].length) { li++; ci = 0; p = null; }
+      }, 32);
+      tap(el, () => { if (!done) finish(); else { close(el); res(); } });
+    });
+  };
+
+  const norm = s => String(s).toLowerCase().replace(/[\s　.,!?;:'"`~()\[\]{}<>，。！？；：、“”‘’（）【】《》…\-—_]/g, '');
+
+  function check(q, value) {
+    if (q.type === 'open') return norm(value).length >= (q.minLength || 1);
+    const v = norm(value);
+    if (!v) return false;
+    if (q.answers && q.answers.some(a => norm(a) === v)) return true;
+    if (q.keywords) {
+      const hit = q.keywords.filter(k => v.includes(norm(k))).length;
+      return hit >= (q.minKeywords || 1);
+    }
+    return false;
+  }
+
+  /* 题目弹窗。返回 Promise<{result: 'correct'|'wrong'|'leave', answer}> */
+  UI.question = function (q, meta) {
+    return new Promise(res => {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const isChoice = q.type === 'choice';
+      const hintsShown = (meta.hints || []).slice(0, meta.wrongCount || 0);
+      const el = screen('dim', `
+        <div class="qpanel">
+          <div class="qhead"><span>${esc(meta.header)}</span><span>${esc(q.task || '')}</span></div>
+          ${meta.wrongCount ? '<div class="stamp">ERROR</div>' : ''}
+          <div class="qtext">${esc(q.question)}</div>
+          ${isChoice
+            ? `<div class="qopts">${q.options.map((o, i) => `<button class="qopt" data-i="${i}"><b>${letters[i]}</b>${esc(o)}</button>`).join('')}</div>`
+            : `<div class="qinput"><textarea placeholder="${q.type === 'open' ? '写下你的答案…' : '输入你的翻译 / 答案…'}"></textarea></div>`}
+          <div class="qfeedback">${hintsShown.map(h => `<span class="hint">Hint：${esc(h)}</span>`).join('')}</div>
+          <div class="qfoot">
+            ${meta.noLeave ? '<span></span>' : '<button class="btn small" id="leave">← 暂时离开</button>'}
+            ${isChoice ? '' : '<button class="btn small primary" id="submit">提交</button>'}
+          </div>
+        </div>`);
+      const panel = $(el, '.qpanel'), fb = $(el, '.qfeedback');
+      let locked = false;
+      const finish = (result, answer) => {
+        locked = true;
+        if (result === 'correct') {
+          SFX.play('correct');
+          const st = document.createElement('div'); st.className = 'stamp ok'; st.textContent = 'APPROVED';
+          const old = $(panel, '.stamp'); if (old) old.remove(); panel.appendChild(st);
+          fb.className = 'qfeedback good';
+          fb.innerHTML = '✔ 翻译修复成功' + (q.explain ? '\n' + esc(q.explain) : '');
+          const lv = $(el, '#leave'); if (lv) lv.style.visibility = 'hidden';
+          setTimeout(() => { el.addEventListener('click', e => { e.stopPropagation(); close(el); res({ result, answer }); }, true); const m = document.createElement('div'); m.style.cssText = 'text-align:right;font-size:12px;opacity:.6'; m.textContent = '▼ 点击继续'; panel.appendChild(m); }, 350);
+        } else {
+          SFX.play('wrong');
+          panel.classList.add('shake');
+          const opts = meta.hints || [];
+          const h = opts[Math.min(meta.wrongCount || 0, opts.length - 1)];
+          fb.className = 'qfeedback bad';
+          fb.innerHTML = '✘ 翻译错误！你听到黑暗里有什么东西在靠近……' + (q.hint ? `<span class="hint">Hint：${esc(q.hint)}</span>` : '') + (h ? `<span class="hint">Hint：${esc(h)}</span>` : '');
+          setTimeout(() => { close(el); res({ result, answer }); }, 1600);
+        }
+      };
+      if (isChoice) {
+        el.querySelectorAll('.qopt').forEach(b => tap(b, () => {
+          if (locked) return;
+          const i = +b.dataset.i;
+          if (i === q.answer || GAME_DATA.settings.devMode) { b.classList.add('good'); finish('correct', q.options[i]); }
+          else { b.classList.add('bad'); finish('wrong', q.options[i]); }
+        }));
+      } else {
+        const ta = $(el, 'textarea');
+        const submit = () => {
+          if (locked) return;
+          const v = ta.value;
+          if (!norm(v)) { UI.toast('先写下答案'); return; }
+          ta.blur();
+          if (GAME_DATA.settings.devMode) { finish('correct', v.trim()); return; }
+          if (q.type === 'open' && !check(q, v)) { UI.toast(`再多写一点（至少 ${q.minLength} 个字）`); return; }
+          finish(check(q, v) ? 'correct' : 'wrong', v.trim());
+        };
+        tap($(el, '#submit'), submit);
+        ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+      }
+      if ($(el, '#leave')) tap($(el, '#leave'), () => { if (locked) return; close(el); res({ result: 'leave' }); });
+    });
+  };
+
+  UI.note = function (title, text) {
+    return new Promise(res => {
+      const el = screen('dim', `<div class="qpanel" style="background:#f6dfe6;max-width:520px"><div class="qhead"><span>💌 ${esc(title)}</span><span></span></div><div class="qtext" style="padding-right:0;font-weight:normal">${esc(text)}</div><div style="text-align:right;font-size:12px;opacity:.6">▼ 点击关闭</div></div>`);
+      tap(el, () => { close(el); res(); });
+    });
+  };
+
+  UI.clue = function (word, all, index) {
+    return new Promise(res => {
+      const el = screen('dim clue', `<div class="panel" style="width:min(640px,100%)"><h2>获得线索纸条</h2>
+        <div class="slips">${all.map((w, i) => `<div class="slip ${w ? '' : 'empty'} ${i === index ? 'new' : ''}">${esc(w || '？？？')}</div>`).join('')}</div>
+        <div style="font-size:13px;color:#a09080">${index + 1} / ${all.length} 张纸条</div>
+        <div class="row"><button class="btn primary">继续</button></div></div>`);
+      SFX.play('unlock');
+      tap($(el, '.btn'), () => { close(el); res(); });
+    });
+  };
+
+  UI.gameOver = function (reason) {
+    return new Promise(res => {
+      const el = screen('dim over', `<div style="text-align:center"><h1>SYSTEM LOCKED</h1><div style="margin-bottom:16px;color:#c0a0a0">${esc(reason)}</div>
+        <button class="btn primary" id="retry">重试本关</button><button class="btn" id="title">返回标题</button></div>`);
+      tap($(el, '#retry'), () => { close(el); res('retry'); });
+      tap($(el, '#title'), () => { close(el); res('title'); });
+    });
+  };
+
+  UI.finalScreen = function (text, info) {
+    return new Promise(res => {
+      const el = screen('final', `<div class="scroll"><div class="big"></div>
+        <div class="stats">
+          译者：<b>${esc(info.nickname)}</b><br>
+          总用时：${esc(info.time)} ｜ 答错次数：${info.wrong} ｜ 倒下次数：${info.deaths} ｜ 找到彩蛋：${info.notes}
+        </div>
+        <div class="slips">${info.clues.map(w => `<div class="slip">${esc(w)}</div>`).join('')}</div>
+        ${info.answers.length ? `<div class="answers"><div style="color:#c04040">你的翻译记录</div>${info.answers.map(a => `<div><i>${esc(a.q)}</i><br>${esc(a.a)}</div>`).join('')}</div>` : ''}
+        <div class="row"><button class="btn" id="again">重新开始</button></div>
+        <div class="hint-line">可以截图留念</div></div>`);
+      const big = $(el, '.big'); let i = 0;
+      const t = setInterval(() => { i++; big.textContent = text.slice(0, i); if (i % 2) SFX.play('glitch'); if (i >= text.length) clearInterval(t); }, 70);
+      tap($(el, '#again'), () => { clearInterval(t); close(el); res(); });
+    });
+  };
+
+  UI.clear = function () { root.innerHTML = ''; };
+
+  UI.check = check;
+  window.UI = UI;
+})();
