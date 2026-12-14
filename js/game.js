@@ -9,6 +9,7 @@
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
   const STATUE = Object.assign({ detect: 300, lose: 520, speed: 52, speedDark: 60 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
+  const m0Tint = t => t === 'wanderer' ? 0xffd040 : 0xff2020;
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -73,7 +74,7 @@
         const m = this.add.image(Math.random() * W, Math.random() * H, 'mote').setAlpha(0.1 + Math.random() * 0.3).setScale(0.5 + Math.random()).setTint(0xc08060);
         this.tweens.add({ targets: m, y: m.y - 40 - Math.random() * 60, x: m.x + (Math.random() - 0.5) * 40, alpha: 0, duration: 4000 + Math.random() * 5000, repeat: -1, delay: Math.random() * 3000 });
       }
-      this.eyes = this.add.image(W * 0.8, H * 0.7, 'items', 'eyes').setScale(1.5).setAlpha(0);
+      this.eyes = this.add.image(W * 0.8, H * 0.7, 'items', 'eyes').setScale(1.5).setAlpha(0).setTint(0xff2020);
       this.time.addEvent({ delay: 3500, loop: true, callback: () => {
         this.eyes.setPosition(W * (0.1 + Math.random() * 0.8), H * (0.15 + Math.random() * 0.7)).setScale(1 + Math.random());
         this.tweens.add({ targets: this.eyes, alpha: { from: 0, to: 0.7 }, yoyo: true, duration: 600, hold: 500 });
@@ -225,8 +226,9 @@
           m.body.setSize(14, 12).setOffset(9, 18);
           m.play('m_' + type);
           this.physics.add.collider(m, this.layer);
-          const eyes = this.add.image(p.x, p.y, 'items', 'eyes').setDepth(102).setAlpha(0).setBlendMode('ADD');
-          Object.assign(m, { type, def, state: 'wander', path: [], repath: 0, stun: 0, lostT: 0, target: null, eyes, lit: false });
+          const eyeGlow = this.add.image(p.x, p.y, 'glow').setTint(m0Tint(type)).setBlendMode('ADD').setDepth(101.5).setAlpha(0).setScale(0.55, 0.3);
+          const eyes = this.add.image(p.x, p.y, 'items', 'eyes').setDepth(102).setAlpha(0).setBlendMode('ADD').setTint(m0Tint(type)).setScale(1, 0.75);
+          Object.assign(m, { eyeGlow, type, def, state: 'wander', path: [], repath: 0, stun: 0, lostT: 0, target: null, eyes, lit: false });
           this.monsters.push(m);
         }
       });
@@ -392,6 +394,8 @@
 
     setPaused(p) {
       this.paused = p;
+      // 暂停（答题/对话）时让键盘可以正常打字，不被游戏的 WASD/空格 拦截
+      if (this.input.keyboard) { if (p) this.input.keyboard.disableGlobalCapture(); else this.input.keyboard.enableGlobalCapture(); }
       if (p) { this.physics.pause(); this.resetJoy(); if (this.aimKnob) this.endAim(); this.sprintHeld = null; this.player.anims.stop(); }
       else this.physics.resume();
     }
@@ -554,7 +558,9 @@
       // 怪物眼睛
       this.monsters.forEach(m => {
         const d = Phaser.Math.Distance.Between(m.x, m.y, px, py);
-        m.eyes.setPosition(m.x + (m.flipX ? 0 : 0), m.y - 9).setAlpha(m.type === 'statue' ? 0 : Phaser.Math.Clamp((240 - d) / 240, 0, 0.8) * (0.7 + Math.random() * 0.3));
+        const ea = m.type === 'statue' ? 0 : Phaser.Math.Clamp((340 - d) / 200, 0, 1) * (0.8 + Math.random() * 0.2);
+        m.eyes.setPosition(m.x, m.y - 9).setAlpha(ea);
+        m.eyeGlow.setPosition(m.x, m.y - 9).setAlpha(ea * 0.55);
       });
 
       // 互动提示

@@ -35,7 +35,7 @@ window.GAME_DATA = {
     wrongAnswerDamage: 1,   // 答错扣几滴血
     monsterDamage: 1,       // 被怪物碰到扣几滴血
     invulnSeconds: 3,       // 受伤后几秒内无敌（角色闪烁）
-    batteryDrainPerSec: 2.5,// 手电每秒耗电（满电 100 → 一直开着大约 40 秒用完）
+    batteryDrainPerSec: 5,  // 手电每秒耗电（满电 100 → 一直开着大约 20 秒用完）
     wrongAnswerAlertsMonsters: true, // 答错时怪物会听到声音赶过来
   },
 
