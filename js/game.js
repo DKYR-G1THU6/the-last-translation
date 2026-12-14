@@ -111,7 +111,7 @@
       // 地面装饰
       const decal = ['paper', 'crack', 'steps', 'blood', 'smear', 'bones', 'pool'];
       for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
-        if (!mz.grid[y][x] && Math.random() < 0.07) this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.75).setDepth(1).setFlipX(Math.random() < 0.5);
+        if (!mz.grid[y][x] && Math.random() < 0.07) this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.55).setTint(0x9a9090).setDepth(1).setFlipX(Math.random() < 0.5);
       }
 
       // --- 放置物品 ---
@@ -172,13 +172,20 @@
       // 地面摆设（不挡路，只是装饰）
       const PROPS = { library: ['books', 'desk', 'chair', 'candle', 'cabinet', 'files', 'books'], culture: ['candle', 'crate', 'skull', 'chair', 'desk', 'candle', 'plant'], hospital: ['bed', 'chair', 'cabinet', 'chairfall', 'files', 'bed'], lab: ['pc', 'pc', 'chair', 'cabinet', 'files', 'crate'], school: ['desk', 'chair', 'chairfall', 'books', 'plant'], forest: ['skull', 'crate', 'candle', 'plant'], void: ['candle', 'skull', 'books', 'files', 'candle', 'chairfall'] }[L.theme] || ['crate', 'chair'];
       this.candles = [];
+      this.propBodies = this.physics.add.staticGroup();
+      const SOLID = { desk: [26, 10, 3], pc: [26, 10, 3], cabinet: [18, 10, 8], bed: [24, 14, 4], crate: [20, 12, 6], books: [18, 6, 10] };
       cells.forEach(c => {
         if (c === 0 || Math.random() > 0.7) return;
         const n = Math.random() < 0.3 ? 2 : 1;
+        let cellSolid = false;
         for (let k = 0; k < n; k++) {
           const cp = cellXY(c), cx = cp.x + (Math.random() < 0.5 ? -1 : 1) * 18, cy = cp.y + (Math.random() < 0.5 ? -1 : 1) * 16;
           const f = PROPS[(Math.random() * PROPS.length) | 0];
-          this.add.image(cx, cy, 'props', f).setDepth(1.5).setFlipX(Math.random() < 0.5);
+          const solid = SOLID[f] && !used.has(c) && !cellSolid;
+          if (SOLID[f] && !solid) continue;
+          if (solid) cellSolid = true;   // 每格最多一件挡路家具，保证一定走得过去   // 有题目/道具的格子不放会挡路的大家具
+          this.add.image(cx, cy, 'props', f).setDepth(1.5).setFlipX(Math.random() < 0.5).setTint(f === 'candle' ? 0xffffff : 0x8a8480);
+          if (solid) { const [bw, bh, oy] = SOLID[f]; const z = this.add.zone(cx, cy + oy, bw, bh); this.propBodies.add(z); }
           if (f === 'candle') { const gl = this.add.image(cx, cy - 4, 'glow').setTint(0xffa040).setBlendMode('ADD').setDepth(101).setAlpha(0.2).setScale(0.9); this.candles.push(gl); }
         }
       });
@@ -192,6 +199,7 @@
       this.player.setCollideWorldBounds(true);
       this.physics.add.collider(this.player, this.layer);
       this.physics.add.collider(this.player, this.door);
+      this.physics.add.collider(this.player, this.propBodies);
       ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
       this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
@@ -557,14 +565,14 @@
     drawGuide() {
       const g = this.guideG; g.clear();
       if (!this.field || this.paused) return;
-      let x = Math.floor(this.player.x / T), y = Math.floor((this.player.y + 4) / T);
-      if (this.field[y * this.MW + x] <= 1) return;
+      const bc = this.player.body.center; let x = Math.floor(bc.x / T), y = Math.floor(bc.y / T);
+      if (this.field[y * this.MW + x] <= 0) return;
       for (let s = 0; s < 3; s++) {
         let best = null, bv = this.field[y * this.MW + x];
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (this.solid(nx, ny)) return; const v = this.field[ny * this.MW + nx]; if (v >= 0 && v < bv) { bv = v; best = [nx, ny]; } });
         if (!best) break; [x, y] = best;
       }
-      const a = Math.atan2(y * T + 16 - this.player.y, x * T + 16 - this.player.x);
+      const a = Math.atan2(y * T + 16 - bc.y, x * T + 16 - bc.x);
       const cx = this.player.x + Math.cos(a) * 26, cy = this.player.y + 2 + Math.sin(a) * 26;
       const pt = (r, da) => ({ x: cx + Math.cos(a + da) * r, y: cy + Math.sin(a + da) * r });
       g.fillStyle(this.doorOpen ? 0x80ffa0 : 0xffd080, 0.45 + Math.sin(this.time.now / 250) * 0.15);

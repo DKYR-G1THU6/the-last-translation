@@ -41,7 +41,7 @@
           </div>
           <div class="char-box">
             <div class="char-name" id="cname"></div>
-            <canvas id="cprev" width="128" height="128"></canvas>
+            <canvas id="cprev" width="256" height="256"></canvas>
             <div class="char-pick">
               <button class="btn small" id="cprev-l">◀</button>
               <span id="cgender"></span>
@@ -50,14 +50,14 @@
           </div>
         </div>`);
       const nick = $(el, '#nick'), cv = $(el, '#cprev');
-      const frames = ['d0', 'd1', 'd0', 'd1', 's0', 's1', 's0', 's1', 'u0', 'u1', 'u0', 'u1'];
+      const frames = ['idle0', 'idle0', 'idle1', 'idle1', 'idle0', 'idle0', 'idle1', 'idle1', 'blink', 'idle0', 'idle1', 'idle1'];
       let fi = 0;
       const paint = () => {
         $(el, '#cgender').textContent = gender === 'f' ? '女' : '男';
         $(el, '#cname').textContent = (nick.value.trim() || '译者');
         ART.drawPlayerPreview(cv, gender, frames[fi % frames.length]);
       };
-      const anim = setInterval(() => { fi++; paint(); }, 260);
+      const anim = setInterval(() => { fi++; paint(); }, 380);
       paint();
       nick.addEventListener('input', paint);
       const flip = () => { gender = gender === 'f' ? 'm' : 'f'; SFX.play('click'); fi = 0; paint(); };

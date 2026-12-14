@@ -151,14 +151,74 @@
     }
   }
 
+  // ---------- 标题画面用的大图（32x32，更多细节） ----------
+  function drawHero(c, g, fr) {
+    const fem = g === 'f';
+    const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    const O = '#0b0909';
+    const hair = fem ? '#3a1e12' : '#1e1612', hairM = fem ? '#55301c' : '#2e2420', hairH = fem ? '#7a4a2a' : '#4a3a30';
+    const skin = '#e8c2a0', skinS = '#c4947a', skinD = '#a07060';
+    const coat = fem ? '#6e2a3c' : '#34465a', coatD = fem ? '#4a1826' : '#22303e', coatH = fem ? '#9a4a5e' : '#52708e';
+    const scarf = fem ? '#e0d0a8' : '#8e2a2a', scarfD = fem ? '#b0a080' : '#5e1a1a';
+    const pants = fem ? '#241a20' : '#262630', boot = '#141012', bootH = '#3a3034';
+    const b = fr === 'idle1' ? 1 : 0;   // 呼吸起伏
+    // 影子
+    px(7, 30, 'rgba(0,0,0,0.45)', 18, 2);
+    // 腿和靴子
+    px(11, 23, O, 4, 7); px(17, 23, O, 4, 7);
+    px(12, 23, fem ? '#2a1e24' : pants, 2, 4); px(18, 23, fem ? '#2a1e24' : pants, 2, 4);
+    px(11, 26, O, 5, 4); px(16, 26, O, 5, 4); px(12, 27, boot, 3, 2); px(17, 27, boot, 3, 2); px(12, 27, bootH, 1, 1); px(17, 27, bootH, 1, 1);
+    // 外套
+    px(8, 12 + b, O, 16, 13 - b);
+    px(9, 13 + b, coat, 14, 11 - b);
+    px(9, 13 + b, coatH, 2, 9 - b); px(21, 13 + b, coatD, 2, 11 - b);
+    px(15, 15 + b, coatD, 1, 9 - b);                     // 中缝
+    px(13, 17, '#c8b080'); px(13, 20, '#c8b080');         // 扣子
+    px(10, 19, coatD, 3, 1); px(19, 19, coatD, 3, 1);     // 口袋
+    px(9, 23, coatD, 14, 1);
+    if (fem) { px(7, 20, O, 18, 6); px(8, 20, coat, 16, 5); px(8, 24, coatD, 16, 1); px(8, 20, coatH, 2, 4); for (let x = 10; x < 23; x += 3) px(x, 21, coatD, 1, 3); px(9, 19, '#2a0e16', 14, 1); }
+    // 围巾
+    px(10, 11 + b, O, 12, 4); px(11, 12 + b, scarf, 10, 2); px(11, 13 + b, scarfD, 10, 1);
+    px(17, 14 + b, O, 4, 6); px(18, 14 + b, scarf, 2, 4); px(18, 17 + b, scarfD, 2, 1);
+    // 手臂
+    px(5, 13 + b, O, 4, 10); px(6, 14 + b, coat, 2, 7); px(6, 14 + b, coatH, 1, 6); px(6, 21, skin, 2, 2); px(6, 22, skinS, 2, 1);
+    px(23, 13 + b, O, 4, 10); px(24, 14 + b, coat, 2, 7); px(25, 14 + b, coatD, 1, 7); px(24, 21, skin, 2, 2);
+    // 手电筒 + 光
+    px(24, 22, O, 4, 6); px(25, 23, '#8a8a92', 2, 4); px(25, 23, '#b0b0b8', 1, 3); px(24, 27, '#ffe080', 4, 1);
+    c.fillStyle = 'rgba(255,230,150,0.10)'; c.beginPath(); c.moveTo(24, 28); c.lineTo(31, 32); c.lineTo(19, 32); c.closePath(); c.fill();
+    // 头
+    px(10, 1, O, 12, 12);
+    px(11, 4, skin, 10, 7); px(11, 10, skinS, 10, 1); px(12, 11, skinD, 8, 1);
+    px(10, 6, skin, 1, 3); px(21, 6, skin, 1, 3); px(10, 8, skinS, 1, 1); px(21, 8, skinS, 1, 1);  // 耳朵
+    // 眼睛
+    if (fr === 'blink') { px(13, 7, '#3a2420', 3, 1); px(17, 7, '#3a2420', 3, 1); }
+    else { px(13, 6, '#f4ece0', 3, 2); px(17, 6, '#f4ece0', 3, 2); px(14, 6, '#1a1210', 2, 2); px(17, 6, '#1a1210', 2, 2); px(14, 6, '#ffffff'); px(17, 6, '#ffffff'); }
+    px(13, 5, hair, 3, 1); px(17, 5, hair, 3, 1);       // 眉毛
+    px(16, 8, skinS, 1, 1);                              // 鼻子
+    px(15, 10, '#a05050', 3, 1);                         // 嘴
+    if (fem) { px(12, 8, '#e89090', 2, 1); px(19, 8, '#e89090', 2, 1); }
+    // 头发
+    px(11, 1, hair, 10, 3); px(12, 1, hairH, 4, 1); px(17, 2, hairM, 3, 1);
+    if (fem) {
+      px(8, 2, O, 4, 16); px(20, 2, O, 4, 16); px(9, 3, hair, 2, 14); px(21, 3, hair, 2, 14); px(9, 4, hairM, 1, 10); px(22, 5, hairM, 1, 9);
+      px(11, 3, hair, 7, 2); px(11, 4, hair, 2, 2); px(16, 4, hair, 1, 1);  // 刘海
+      px(19, 2, '#c03040', 2, 2); px(19, 2, '#ff6070');                     // 发夹
+    } else {
+      px(11, 3, hair, 10, 2); px(11, 4, hair, 2, 2); px(14, 4, hair, 1, 1); px(18, 4, hair, 3, 1); px(20, 5, hair, 1, 1);
+      px(10, 2, hair, 1, 4); px(21, 2, hair, 1, 4); px(13, 0, O, 3, 1); px(14, 0, hair, 1, 1);  // 一撮翘起
+    }
+  }
+
   // 给 HTML 角色预览用：画到任意 canvas 上（放大）
   function drawPlayerPreview(canvas, g, frame) {
     const c = canvas.getContext('2d');
-    if (!drawPlayerPreview.buf) { drawPlayerPreview.buf = document.createElement('canvas'); drawPlayerPreview.buf.width = 16 * S; drawPlayerPreview.buf.height = 16 * S; }
+    if (!drawPlayerPreview.buf) { drawPlayerPreview.buf = document.createElement('canvas'); drawPlayerPreview.buf.width = 32; drawPlayerPreview.buf.height = 32; }
     const b = drawPlayerPreview.buf, bc = b.getContext('2d');
-    bc.clearRect(0, 0, b.width, b.height); drawPlayer(bc, 0, frame, g);
+    bc.clearRect(0, 0, 32, 32);
+    if (frame.startsWith('idle') || frame === 'blink') drawHero(bc, g, frame);
+    else { const t = document.createElement('canvas'); t.width = 16 * S; t.height = 16 * S; drawPlayer(t.getContext('2d'), 0, frame, g); bc.imageSmoothingEnabled = false; bc.drawImage(t, 0, 0, 32, 32); }
     c.clearRect(0, 0, canvas.width, canvas.height); c.imageSmoothingEnabled = false;
-    c.drawImage(b, 0, 0, b.width, b.height, 0, 0, canvas.width, canvas.height);
+    c.drawImage(b, 0, 0, 32, 32, 0, 0, canvas.width, canvas.height);
   }
 
   // ---------- 怪物 ----------
