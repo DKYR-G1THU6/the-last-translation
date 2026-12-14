@@ -6,6 +6,8 @@
   const params = new URLSearchParams(location.search);
   const GOD = params.has('god');
   const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+  // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
+  const STATUE = Object.assign({ detect: 300, lose: 520, speed: 105, speedDark: 135 }, D.monsters.statue);
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -279,9 +281,10 @@
       }
       this.input.addPointer(3);
       const D3 = 300;
-      this.joyBase = this.add.circle(0, 0, 44, 0xffffff, 0.06).setStrokeStyle(2, 0xffffff, 0.25).setScrollFactor(0).setDepth(D3).setVisible(false);
-      this.joyKnob = this.add.circle(0, 0, 18, 0xffffff, 0.22).setScrollFactor(0).setDepth(D3).setVisible(false);
-      this.joyHint = this.add.circle(90, H - 80, 44, 0xffffff, 0.04).setStrokeStyle(2, 0xffffff, 0.12).setScrollFactor(0).setDepth(D3);
+      // 固定位置摇杆：手指按在屏幕左半边任意位置都算，方向以摇杆中心计算
+      this.joy.x = 92; this.joy.y = H - 88;
+      this.joyBase = this.add.circle(this.joy.x, this.joy.y, 50, 0xffffff, 0.07).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(D3);
+      this.joyKnob = this.add.circle(this.joy.x, this.joy.y, 20, 0xffffff, 0.28).setScrollFactor(0).setDepth(D3);
       const mk = (x, y, r, label, color) => {
         const c = this.add.circle(x, y, r, color, 0.28).setStrokeStyle(2, 0xffffff, 0.35).setScrollFactor(0).setDepth(D3);
         const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 15 : 12) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
@@ -305,25 +308,24 @@
           }
         }
         if (p.x < W * 0.55 && this.joy.id === null) {
-          this.joy.id = p.id; this.joy.x = p.x; this.joy.y = p.y; this.joy.vx = this.joy.vy = 0;
-          this.joyBase.setPosition(p.x, p.y).setVisible(true); this.joyKnob.setPosition(p.x, p.y).setVisible(true); this.joyHint.setVisible(false);
+          this.joy.id = p.id; this.joyMove(p);
         }
       });
-      this.input.on('pointermove', p => {
-        if (p.id !== this.joy.id) return;
-        let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 44;
-        if (d > R) { dx *= R / d; dy *= R / d; }
-        this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
-        const m = Math.min(1, d / R);
-        this.joy.vx = d > 6 ? dx / Math.max(d, 1) * Math.max(m, 0.5) : 0; this.joy.vy = d > 6 ? dy / Math.max(d, 1) * Math.max(m, 0.5) : 0;
-      });
+      this.input.on('pointermove', p => { if (p.id === this.joy.id) this.joyMove(p); });
       const up = p => {
         if (p.id === this.joy.id) this.resetJoy();
         if (p.id === this.sprintHeld) this.sprintHeld = null;
       };
       this.input.on('pointerup', up); this.input.on('pointerupoutside', up);
     }
-    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyBase) { this.joyBase.setVisible(false); this.joyKnob.setVisible(false); this.joyHint.setVisible(true); } }
+    joyMove(p) {
+      let dx = p.x - this.joy.x, dy = p.y - this.joy.y; const d = Math.hypot(dx, dy), R = 50;
+      if (d > R) { dx *= R / d; dy *= R / d; }
+      this.joyKnob.setPosition(this.joy.x + dx, this.joy.y + dy);
+      const m = d < 8 ? 0 : Math.min(1, 0.6 + d / 30);   // 推一点点就接近全速
+      this.joy.vx = d ? dx / Math.hypot(dx, dy) * m : 0; this.joy.vy = d ? dy / Math.hypot(dx, dy) * m : 0;
+    }
+    resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
 
     setPaused(p) {
       this.paused = p;
@@ -361,7 +363,7 @@
       const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null) && moving;
       this.sprinting = wantRun && this.stamina > 2;
       this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? -32 : 18) * dt, 0, 100);
-      const speed = this.sprinting ? 150 : 88;
+      const speed = this.sprinting ? 165 : 108;
       let bx = vx * speed, by = vy * speed;
       if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
       this.player.setVelocity(bx, by);
@@ -423,12 +425,13 @@
     }
     hasLOS(ax, ay, bx, by) { const d = Phaser.Math.Distance.Between(ax, ay, bx, by); return this.castRay(ax, ay, Math.atan2(by - ay, bx - ax), d, 0) >= d - 1; }
     lightRange() { return 215 * (0.55 + 0.45 * Math.min(1, this.battery / 60)); }
+    eye() { const c = this.player.body.center; return { x: c.x, y: c.y - 4 }; }
     isLit(m) {
       if (!this.lightOn) return false;
-      const px = this.player.x, py = this.player.y - 4;
-      const ang = Math.atan2(m.y - py, m.x - px);
+      const { x: px, y: py } = this.eye();
+      const mc = m.body.center; const ang = Math.atan2(mc.y - py, mc.x - px);
       if (Math.abs(Phaser.Math.Angle.Wrap(ang - this.facing)) > 0.55) return false;
-      const d = Phaser.Math.Distance.Between(px, py, m.x, m.y);
+      const d = Phaser.Math.Distance.Between(px, py, mc.x, mc.y);
       return d < this.castRay(px, py, ang, this.lightRange(), 0) + 10;
     }
 
@@ -443,7 +446,7 @@
       if (this.MW * T < W) cam.scrollX = (this.MW * T - W) / 2;
       if (this.MH * T < H) cam.scrollY = (this.MH * T - H) / 2;
       const sx = cam.scrollX, sy = cam.scrollY;
-      const px = this.player.x, py = this.player.y - 4;
+      const { x: px, y: py } = this.eye();
       const o = { x: px - sx, y: py - sy };
 
       const g = this.lightG; g.clear();
@@ -457,12 +460,12 @@
         });
       };
       // 身边一小圈微光
-      fan(0, Math.PI * 2, 32, 60, [[1, 0.35], [0.6, 0.4]], 6);
+      fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 4);
       if (this.lightOn) {
         let R = this.lightRange();
         if (this.battery < 20 && Math.random() < 0.08) R *= 0.3;   // 低电量闪烁
         const half = 0.52;
-        fan(this.facing - half, this.facing + half, 44, R, [[0.3, 0.55], [0.55, 0.45], [0.8, 0.38], [1, 0.3]], 12);
+        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8);
       }
       this.dark.clear();
       this.dark.fill(0x000000, 0.985);
@@ -543,20 +546,22 @@
       m.setAlpha(1);
       const d = Phaser.Math.Distance.Between(m.x, m.y, pl.x, pl.y);
       m.lit = this.isLit(m);
-      const los = d < 420 && this.hasLOS(m.x, m.y - 4, pl.x, pl.y - 4);
+      const e = this.eye(), mc = m.body.center;
+      const los = d < 420 && this.hasLOS(mc.x, mc.y, e.x, e.y);
       let sense;
       if (m.type === 'stalker') sense = this.lightOn ? 270 : 150;
       else if (m.type === 'wanderer') sense = this.sprinting ? 260 : 110;
       else sense = 340;
       const canChase = this.grace <= 0;
-      const spotted = canChase && ((los && d < sense) || d < 46 || (m.type === 'wanderer' && this.sprinting && d < 220));
+      let spotted = canChase && ((los && d < sense) || d < 46 || (m.type === 'wanderer' && this.sprinting && d < 220));
+      if (m.type === 'statue') spotted = canChase && (d < STATUE.detect || (m.state === 'chase' && d < STATUE.lose));
       if (spotted) {
         if (m.state !== 'chase') { SFX.play('growl', Phaser.Math.Clamp(1.2 - d / 400, 0.3, 1)); }
         m.state = 'chase'; m.target = { x: pl.x, y: pl.y }; m.lostT = 0;
       } else if (m.state === 'chase') {
         m.lostT += dt;
         if (this.alertT > 0) m.target = { x: pl.x, y: pl.y };
-        if (m.lostT > 3.5 && this.alertT <= 0) { m.state = 'wander'; m.target = null; m.path = []; }
+        if ((m.lostT > 3.5 || m.type === 'statue') && this.alertT <= 0) { m.state = 'wander'; m.target = null; m.path = []; }
       }
 
       // 凝视者：被照到就不动
@@ -565,7 +570,7 @@
 
       const lv = this.index * 4;
       const speed = m.state === 'chase'
-        ? (m.type === 'stalker' ? 80 + lv : m.type === 'wanderer' ? 92 + lv : 120 + lv)
+        ? (m.type === 'stalker' ? 80 + lv : m.type === 'wanderer' ? 92 + lv : (this.lightOn ? STATUE.speed : STATUE.speedDark) + lv)
         : (m.type === 'statue' ? 0 : m.type === 'wanderer' ? 34 : 45);
       if (speed === 0) { m.setVelocity(0, 0); return; }
 

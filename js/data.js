@@ -42,7 +42,11 @@ window.GAME_DATA = {
   monsters: {
     stalker:  { name: '【占位】失语者', behavior: 'stalker',  desc: '看见你就会追上来。关掉手电、绕开它的视线可以甩掉它。' },
     wanderer: { name: '【占位】误译体', behavior: 'wanderer', desc: '动作迟缓，在黑暗里游荡。听到奔跑声就会扑过来。' },
-    statue:   { name: '【占位】审核员', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近。' },
+    statue:   { name: '【占位】审核员', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近；拉开足够距离才会放弃追你。',
+                detect: 300,     // 距离多近（像素，1格=32）开始追你，不需要看见你
+                lose: 520,       // 拉开多远才甩掉它
+                speed: 105,      // 手电开着但没照到它时的速度（主角走路 108，冲刺 165）
+                speedDark: 135 },// 手电关掉/没电时的速度 —— 所以电池很重要
   },
 
   // 开场：先显示一封邮件，再显示 intro 旁白
