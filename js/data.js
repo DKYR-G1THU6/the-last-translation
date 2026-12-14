@@ -34,7 +34,7 @@ window.GAME_DATA = {
     maxHp: 5,               // 最大血量
     wrongAnswerDamage: 1,   // 答错扣几滴血
     monsterDamage: 1,       // 被怪物碰到扣几滴血
-    batteryDrainPerSec: 1.2,// 手电每秒耗电（满电 100）
+    batteryDrainPerSec: 2.5,// 手电每秒耗电（满电 100 → 一直开着大约 40 秒用完）
     wrongAnswerAlertsMonsters: true, // 答错时怪物会听到声音赶过来
   },
 

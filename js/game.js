@@ -91,7 +91,7 @@
       const W = this.scale.width, H = this.scale.height;
       this.paused = true; this.ending = false;
       this.cameras.main.setBackgroundColor('#000');
-      this.events.once('shutdown', () => this.events.off('postupdate', this.lateUpdate, this));
+      this.events.once('shutdown', () => { this.events.off('postupdate', this.lateUpdate, this); SFX.stopDread(); });
 
       // --- 地图 ---
       const mz = genMaze(L.mazeW, L.mazeH, 0.3);
@@ -177,7 +177,7 @@
       this.physics.add.collider(this.player, this.door);
       ['d', 'u', 's'].forEach(d => { if (!this.anims.exists('walk_' + d)) this.anims.create({ key: 'walk_' + d, frames: [{ key: 'player', frame: d + '0' }, { key: 'player', frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
-      this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.lightOn = true;
+      this.hp = S.maxHp; this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
@@ -276,7 +276,8 @@
       this.joy = { id: null, x: 0, y: 0, vx: 0, vy: 0 };
       this.sprintHeld = null;
       if (!this.touch) {
-        this.add.text(W / 2, H - 6, 'WASD/方向键 移动 · E/空格 互动 · Shift 冲刺 · F 手电 · Esc/P 暂停', { fontFamily: FONT, fontSize: '10px', color: '#6a6058' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(200);
+        this.input.on('pointermove', () => { this.mouseAim = true; });
+        this.add.text(W / 2, H - 6, 'WASD 移动 · 鼠标 控制手电方向 · E/空格 互动 · Shift 冲刺 · F 开关手电 · Esc/P 暂停', { fontFamily: FONT, fontSize: '10px', color: '#6a6058' }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(200);
         return;
       }
       this.input.addPointer(3);
@@ -290,11 +291,13 @@
         const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: (r > 28 ? 15 : 12) + 'px', color: '#fff' }).setOrigin(0.5).setScrollFactor(0).setDepth(D3).setAlpha(0.85);
         return { x, y, r, c, t };
       };
+      // 右手：手电按钮 = 第二个摇杆。按住开灯，拖动控制照射方向，松手关灯
       this.btns = {
-        act: mk(W - 66, H - 70, 32, '互动', 0xa03030),
-        run: mk(W - 146, H - 44, 24, '冲刺', 0x3050a0),
-        light: mk(W - 52, H - 152, 22, '手电', 0xa08030),
+        light: mk(W - 82, H - 86, 42, '手电', 0xa08030),
+        act: mk(W - 196, H - 52, 30, '互动', 0xa03030),
+        run: mk(W - 60, H - 196, 26, '冲刺', 0x3050a0),
       };
+      this.aimKnob = this.add.circle(W - 82, H - 86, 16, 0xffe0a0, 0.35).setScrollFactor(0).setDepth(301).setVisible(false);
       this.input.on('pointerdown', p => {
         if (this.paused) return;
         for (const k in this.btns) {
@@ -302,7 +305,7 @@
           if (Phaser.Math.Distance.Between(p.x, p.y, b.x, b.y) <= b.r + 10) {
             b.c.setFillStyle(b.c.fillColor, 0.6); this.time.delayedCall(120, () => b.c.setFillStyle(b.c.fillColor, 0.28));
             if (k === 'act') this.interact();
-            if (k === 'light') this.toggleLight();
+            if (k === 'light') this.startAim(p);
             if (k === 'run') this.sprintHeld = p.id;
             return;
           }
@@ -311,8 +314,9 @@
           this.joy.id = p.id; this.joyMove(p);
         }
       });
-      this.input.on('pointermove', p => { if (p.id === this.joy.id) this.joyMove(p); });
+      this.input.on('pointermove', p => { if (p.id === this.joy.id) this.joyMove(p); if (this.aim && p.id === this.aim.id) this.moveAim(p); });
       const up = p => {
+        if (this.aim && p.id === this.aim.id) this.endAim();
         if (p.id === this.joy.id) this.resetJoy();
         if (p.id === this.sprintHeld) this.sprintHeld = null;
       };
@@ -325,11 +329,27 @@
       const m = d < 8 ? 0 : Math.min(1, 0.6 + d / 30);   // 推一点点就接近全速
       this.joy.vx = d ? dx / Math.hypot(dx, dy) * m : 0; this.joy.vy = d ? dy / Math.hypot(dx, dy) * m : 0;
     }
+    startAim(p) {
+      if (this.battery <= 0) { UI.toast('手电没电了…找找电池'); return; }
+      this.aim = { id: p.id, angle: null }; this.lightOn = true; SFX.play('click');
+      this.aimKnob.setVisible(true); this.moveAim(p);
+    }
+    moveAim(p) {
+      const b = this.btns.light; let dx = p.x - b.x, dy = p.y - b.y; const d = Math.hypot(dx, dy), R = 46;
+      if (d > R) { dx *= R / d; dy *= R / d; }
+      this.aimKnob.setPosition(b.x + dx, b.y + dy);
+      this.aim.angle = d > 10 ? Math.atan2(dy, dx) : null;
+    }
+    endAim() {
+      if (!this.aim) return;
+      this.aim = null; if (this.lightOn) SFX.play('click'); this.lightOn = false;
+      if (this.aimKnob) this.aimKnob.setVisible(false).setPosition(this.btns.light.x, this.btns.light.y);
+    }
     resetJoy() { this.joy.id = null; this.joy.vx = this.joy.vy = 0; if (this.joyKnob) this.joyKnob.setPosition(this.joy.x, this.joy.y); }
 
     setPaused(p) {
       this.paused = p;
-      if (p) { this.physics.pause(); this.resetJoy(); this.sprintHeld = null; this.player.anims.stop(); }
+      if (p) { this.physics.pause(); this.resetJoy(); if (this.aimKnob) this.endAim(); this.sprintHeld = null; this.player.anims.stop(); }
       else this.physics.resume();
     }
 
@@ -361,16 +381,21 @@
       if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; } else { vx = this.joy.vx; vy = this.joy.vy; }
       const moving = Math.hypot(vx, vy) > 0.05;
       const wantRun = (k.SHIFT.isDown || this.sprintHeld !== null) && moving;
-      this.sprinting = wantRun && this.stamina > 2;
-      this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? -32 : 18) * dt, 0, 100);
+      if (this.stamina <= 0) this.exhausted = true;
+      if (this.exhausted && this.stamina >= 40) this.exhausted = false;   // 体力耗尽后要回到 40% 才能再冲刺
+      this.sprinting = wantRun && !this.exhausted;
+      this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? -32 : 16) * dt, 0, 100);
       const speed = this.sprinting ? 165 : 108;
       let bx = vx * speed, by = vy * speed;
       if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
       this.player.setVelocity(bx, by);
 
+      let aimAngle = null;
+      if (this.aim && this.aim.angle !== null) aimAngle = this.aim.angle;
+      else if (!this.touch && this.mouseAim) { const mp = this.input.activePointer, e = this.eye(); aimAngle = Math.atan2(mp.worldY - e.y, mp.worldX - e.x); }
+      if (aimAngle !== null) this.facing = Phaser.Math.Angle.RotateTo(this.facing, aimAngle, 18 * dt);
+      else if (moving) this.facing = Phaser.Math.Angle.RotateTo(this.facing, Math.atan2(vy, vx), 10 * dt);
       if (moving) {
-        const target = Math.atan2(vy, vx);
-        this.facing = Phaser.Math.Angle.RotateTo(this.facing, target, 10 * dt);
         const ax = Math.abs(vx), ay = Math.abs(vy);
         const dir = ay > ax ? (vy > 0 ? 'd' : 'u') : 's';
         if (dir === 's') this.player.setFlipX(vx < 0);
@@ -381,7 +406,7 @@
       } else { this.player.anims.stop(); }
 
       // 手电
-      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; UI.toast('手电没电了！'); SFX.play('click'); } }
+      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
 
       // 物品拾取
       for (let i = this.items.length - 1; i >= 0; i--) {
@@ -396,8 +421,17 @@
       // 怪物
       let nearest = 9999;
       this.monsters.forEach(m => { this.updateMonster(m, dt); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
+      // 心跳：血量越低越快越响；怪物越近也越快。取两者中更紧张的那个
+      const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, this.hp))];
+      let hbInt = HB[0], hbVol = HB[1];
+      if (nearest < 280) { const f = 1 - nearest / 280; hbInt = Math.min(hbInt, 1.3 - f * 0.85); hbVol = Math.max(hbVol, 0.3 + f * 0.9); }
       this.heartT -= dt;
-      if (nearest < 280 && this.heartT <= 0) { const f = 1 - nearest / 280; SFX.play('heart', 0.3 + f * 0.9); this.heartT = 1.3 - f * 0.85; }
+      if (this.heartT <= 0) { SFX.play('heart', hbVol); this.heartT = hbInt; }
+      // 喘气：4 格血开始
+      this.breathT -= dt;
+      if (this.hp <= 4 && this.breathT <= 0) { const lv = 5 - Math.max(1, this.hp); SFX.play('breath', 0.4 + lv * 0.18); this.breathT = [0, 3.2, 2.4, 1.7, 1.15][lv] * (this.sprinting ? 0.7 : 1); }
+      // 1 格血：恐怖音效
+      if (this.hp === 1) SFX.startDread(); else SFX.stopDread();
       this.redV.setAlpha(Math.max(this.hp <= 1 ? 0.35 + Math.sin(time / 200) * 0.15 : 0, nearest < 200 ? (1 - nearest / 200) * 0.45 : 0));
 
       // 出口
@@ -677,7 +711,7 @@
     die(reason) {
       if (this.ending) return;
       this.ending = true; this.hp = Math.max(0, this.hp); this.setPaused(true); this.updateHud();
-      G.stats.deaths++; persist();
+      G.stats.deaths++; persist(); SFX.stopDread();
       SFX.play('sting');
       this.cameras.main.shake(500, 0.02);
       this.flash.setAlpha(0.7);

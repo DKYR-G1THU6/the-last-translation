@@ -66,9 +66,50 @@
         noise(t, 0.9, 0.08 * (opt || 1), 'bandpass', 300, 3); break;
       }
       case 'sting': tone('sawtooth', 220, t, 0.01, 1.4, 0.1, null, 233); tone('sawtooth', 311, t, 0.01, 1.4, 0.08, null, 330); noise(t, 0.6, 0.15, 'highpass', 4000); break;
+      case 'breath': {
+        // 吸气（高一点）+ 呼气（低一点）
+        const v = opt || 0.5;
+        const mk = (t0, dur, f0, f1, peak) => {
+          const src = A.ctx.createBufferSource(); src.buffer = A.noiseBuf; src.loop = true;
+          const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(f0, t0); bp.frequency.linearRampToValueAtTime(f1, t0 + dur);
+          const g = A.ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+          src.connect(bp); bp.connect(g); g.connect(A.sfx); src.start(t0, Math.random()); src.stop(t0 + dur + 0.05);
+        };
+        const sp = 1.25 - v * 0.5;
+        mk(t, 0.45 * sp, 900, 1500, 0.10 * v);
+        mk(t + 0.5 * sp, 0.6 * sp, 1100, 600, 0.12 * v);
+        break;
+      }
       case 'type': noise(t, 0.02, 0.06, 'highpass', 3000); break;
       case 'glitch': for (let i = 0; i < 6; i++) tone('square', 100 + Math.random() * 1500, t + i * 0.05, 0.002, 0.05, 0.06); break;
     }
+  };
+
+  // 1 格血时的持续恐怖音：不和谐的高音 + 颤音 + 低语般的噪声
+  A.startDread = function () {
+    if (!A.ctx || A.dread) return;
+    const t = now(), out = A.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.9, t + 1.5); out.connect(A.sfx);
+    const nodes = [];
+    [[1244, 'sine', 0.025], [1318, 'sine', 0.022], [92, 'sawtooth', 0.05]].forEach(([f, type, gv]) => {
+      const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = gv;
+      const l = A.ctx.createOscillator(), lg = A.ctx.createGain(); l.frequency.value = 5 + Math.random() * 3; lg.gain.value = gv * 0.8; l.connect(lg); lg.connect(g.gain);
+      o.connect(g); g.connect(out); o.start(); l.start(); nodes.push(o, l);
+    });
+    const ns = A.ctx.createBufferSource(); ns.buffer = A.noiseBuf; ns.loop = true;
+    const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 6;
+    const ng = A.ctx.createGain(); ng.gain.value = 0;
+    const l2 = A.ctx.createOscillator(), lg2 = A.ctx.createGain(); l2.frequency.value = 0.6; lg2.gain.value = 0.05; l2.connect(lg2); lg2.connect(ng.gain);
+    ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(); l2.start(); nodes.push(ns, l2);
+    A.dread = { out, nodes };
+    const scare = () => { if (!A.dread) return; A.play('sting'); A.dreadTimer = setTimeout(scare, 7000 + Math.random() * 6000); };
+    A.dreadTimer = setTimeout(scare, 1500);
+  };
+  A.stopDread = function () {
+    if (!A.dread) return;
+    clearTimeout(A.dreadTimer);
+    const { out, nodes } = A.dread, t = now(); A.dread = null;
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value || 0.0001, t); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    setTimeout(() => nodes.forEach(n => { try { n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } }), 900);
   };
 
   // 背景音乐：低频嗡鸣 + 风声 + 偶尔的诡异音
