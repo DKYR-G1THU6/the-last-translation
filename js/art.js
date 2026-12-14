@@ -278,7 +278,7 @@
 
     ['stalker', 'wanderer', 'statue'].forEach(t => sheet(scene, 'mon_' + t, ['0', '1'], 16, 16, (ctx, ox, f, i) => drawMonster(ctx, ox, t, i)));
 
-    sheet(scene, 'items', ['page', 'battery', 'medkit', 'note', 'door', 'door_open', 'key', 'heart', 'heart_empty', 'eyes'], 16, 16, (ctx, ox, f) => {
+    sheet(scene, 'items', ['page', 'battery', 'medkit', 'note', 'door', 'door_open', 'key', 'heart', 'heart_empty', 'eyes', 'heart_half'], 16, 16, (ctx, ox, f) => {
       const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
       if (f === 'page') { p(3, 2, '#c9b98a', 10, 12); p(3, 2, '#e8dcb0', 10, 1); for (let y = 5; y < 13; y += 2) p(5, y, '#6a5a3a', 6 - (y % 4 ? 2 : 0), 1); p(12, 12, '#8a3a2a', 1, 2); p(3, 13, '#9a8a5a', 10, 1); }
       if (f === 'battery') { p(6, 3, '#bbb', 4, 1); p(5, 4, '#2a6a3a', 6, 9); p(5, 4, '#3a9a4a', 2, 9); p(6, 7, '#e8d040', 4, 2); p(5, 13, '#111', 6, 1); }
@@ -288,6 +288,7 @@
       if (f === 'door_open') { p(1, 0, '#1a1410', 14, 16); p(2, 1, '#000', 12, 15); p(2, 1, '#2a3a2a', 12, 15); p(4, 3, '#4a8a5a', 8, 13); p(5, 4, '#8ad0a0', 6, 12); }
       if (f === 'key') { p(2, 6, '#e0c050', 5, 5); p(3, 7, '#000', 3, 3); p(7, 8, '#e0c050', 7, 1); p(11, 9, '#e0c050', 1, 2); p(13, 9, '#e0c050', 1, 2); }
       if (f === 'heart' || f === 'heart_empty') { const c = f === 'heart' ? '#d02030' : '#3a2a2a'; p(3, 4, c, 4, 3); p(9, 4, c, 4, 3); p(2, 5, c, 12, 3); p(3, 8, c, 10, 2); p(5, 10, c, 6, 2); p(7, 12, c, 2, 1); if (f === 'heart') p(4, 5, '#ff8090', 2, 1); }
+      if (f === 'heart_half') { const c = '#3a2a2a', r = '#d02030'; p(3, 4, c, 4, 3); p(9, 4, c, 4, 3); p(2, 5, c, 12, 3); p(3, 8, c, 10, 2); p(5, 10, c, 6, 2); p(7, 12, c, 2, 1); p(3, 4, r, 4, 3); p(2, 5, r, 6, 3); p(3, 8, r, 5, 2); p(5, 10, r, 3, 2); p(7, 12, r, 1, 1); p(4, 5, '#ff8090', 2, 1); }
       if (f === 'eyes') { p(4, 7, '#ffffff', 2, 2); p(10, 7, '#ffffff', 2, 2); }
     });
 

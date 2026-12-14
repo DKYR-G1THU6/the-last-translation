@@ -10,13 +10,14 @@
   const STATUE = Object.assign({ detect: 300, lose: 520, speed: 52, speedDark: 60 }, D.monsters.statue);
   const INVULN = D.settings.invulnSeconds || 3;
   const m0Tint = t => t === 'wanderer' ? 0xffd040 : 0xff2020;
+  const EASY = () => G.difficulty === 'easy';
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
-  const G = { nickname: '', gender: 'm', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
+  const G = { nickname: '', gender: 'm', difficulty: 'hard', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
+  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -283,7 +284,7 @@
       this.staBar = this.add.rectangle(22 * k + 1, 39 * k, this.barW, 2.5 * k, 0x70a0d0).setOrigin(0).setScrollFactor(0).setDepth(D2);
       this.timerTxt = txt(W / 2, 6, '', 18).setOrigin(0.5, 0);
       txt(W / 2, 28 * Math.min(k, 1.3), this.L.name, 10, '#a08a70').setOrigin(0.5, 0);
-      if (D.settings.devMode) txt(5, 50 * k, '测试模式', 7, '#60c080');
+      txt(5, 50 * k, (EASY() ? '简单模式' : '困难模式') + (D.settings.devMode ? ' · 测试模式' : ''), 7, EASY() ? '#80c0ff' : '#ff8080');
       this.add.image(W - 92 * k, 16 * k, 'items', 'key').setScale(0.75 * k).setScrollFactor(0).setDepth(D2);
       this.keyTxt = txt(W - 78 * k, 7 * k, '0/3', 14);
       const pb = txt(W - 26 * k, 4, '≡', 22).setPadding(6, 0, 6, 4).setInteractive({ useHandCursor: true });
@@ -292,7 +293,7 @@
     }
 
     updateHud() {
-      this.hearts.forEach((h, i) => h.setFrame(i < this.hp ? 'heart' : 'heart_empty'));
+      this.hearts.forEach((h, i) => h.setFrame(this.hp >= i + 1 ? 'heart' : this.hp > i ? 'heart_half' : 'heart_empty'));
       this.batBar.width = this.barW * Phaser.Math.Clamp(this.battery / 100, 0, 1);
       this.batBar.fillColor = this.battery < 25 ? 0xd04030 : 0xe8d040;
       this.staBar.width = this.barW * Phaser.Math.Clamp(this.stamina / 100, 0, 1);
@@ -431,7 +432,7 @@
       if (this.stamina <= 0) this.exhausted = true;
       if (this.exhausted && this.stamina >= 40) this.exhausted = false;   // 体力耗尽后要回到 40% 才能再冲刺
       this.sprinting = wantRun && !this.exhausted;
-      this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? -32 : 16) * dt, 0, 100);
+      this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? (EASY() ? -16 : -32) : 16) * dt, 0, 100);
       const speed = this.sprinting ? 165 : 108;
       let bx = vx * speed, by = vy * speed;
       if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
@@ -454,7 +455,7 @@
       } else { this.player.anims.stop(); }
 
       // 手电
-      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
+      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * (EASY() ? 0.5 : 1) * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
 
       // 物品拾取
       for (let i = this.items.length - 1; i >= 0; i--) {
@@ -470,16 +471,16 @@
       let nearest = 9999;
       this.monsters.forEach(m => { this.updateMonster(m, dt); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
       // 心跳：血量越低越快越响；怪物越近也越快。取两者中更紧张的那个
-      const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, this.hp))];
+      const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, Math.ceil(this.hp)))];
       let hbInt = HB[0], hbVol = HB[1];
       if (nearest < 280) { const f = 1 - nearest / 280; hbInt = Math.min(hbInt, 1.3 - f * 0.85); hbVol = Math.max(hbVol, 0.3 + f * 0.9); }
       this.heartT -= dt;
       if (this.heartT <= 0) { SFX.play('heart', hbVol); this.heartT = hbInt; }
       // 喘气：4 格血开始
       this.breathT -= dt;
-      if (this.hp <= 4 && this.breathT <= 0) { const lv = 5 - Math.max(1, this.hp); SFX.play('breath', 0.4 + lv * 0.18); this.breathT = [0, 3.2, 2.4, 1.7, 1.15][lv] * (this.sprinting ? 0.7 : 1); }
+      if (this.hp <= 4 && this.breathT <= 0) { const lv = 5 - Math.max(1, Math.ceil(this.hp)); SFX.play('breath', 0.4 + lv * 0.18); this.breathT = [0, 3.2, 2.4, 1.7, 1.15][lv] * (this.sprinting ? 0.7 : 1); }
       // 1 格血：恐怖音效
-      if (this.hp === 1) SFX.startDread(); else SFX.stopDread();
+      if (this.hp <= 1) SFX.startDread(); else SFX.stopDread();
       this.redV.setAlpha(Math.max(this.hp <= 1 ? 0.35 + Math.sin(time / 200) * 0.15 : 0, nearest < 200 ? (1 - nearest / 200) * 0.45 : 0));
 
       // 出口
@@ -709,7 +710,7 @@
       m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
       const a = Math.atan2(this.player.y - m.y, this.player.x - m.x);
       this.knock = { x: Math.cos(a) * 260, y: Math.sin(a) * 260 };
-      this.hurt(D.settings.monsterDamage, '你被' + (m.def.name || '怪物') + '抓住了');
+      this.hurt(EASY() && m.type !== 'statue' ? D.settings.monsterDamage / 2 : D.settings.monsterDamage, '你被' + (m.def.name || '怪物') + '抓住了');
     }
 
     hurt(n, reason) {
@@ -850,7 +851,9 @@
       const r = await UI.title({ nickname: save && save.nickname, gender: (save && save.gender) || 'm', canContinue, continueLabel: canContinue ? 'Station ' + (save.level + 1) : '' });
       SFX.unlock(); tryFullscreen();
       if (r.mode === 'continue') { Object.assign(G, save); G.nickname = r.nickname; G.gender = r.gender; this.startLevel(save.level); return; }
-      resetG(r.nickname, r.gender); persist();
+      const diff = await UI.difficulty();
+      SFX.settings.map = diff === 'easy'; SFX.apply();   // 简单模式默认开小地图
+      resetG(r.nickname, r.gender, diff); persist();
       SFX.startBgm(41.2);
       SFX.play('sting');
       await UI.email(D.email);
