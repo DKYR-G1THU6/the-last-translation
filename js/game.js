@@ -7,7 +7,8 @@
   const GOD = params.has('god');
   const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
   // 凝视者参数：detect 进入多近开始追你；lose 拉开多远才甩掉；speed 手电开着（但没照到它）时的速度；speedDark 手电关着/没电时的速度
-  const STATUE = Object.assign({ detect: 300, lose: 520, speed: 105, speedDark: 135 }, D.monsters.statue);
+  const STATUE = Object.assign({ detect: 300, lose: 520, speed: 65, speedDark: 75 }, D.monsters.statue);
+  const INVULN = D.settings.invulnSeconds || 3;
   const BGM_BASE = [36.7, 34.6, 32.7, 30.9, 29.1];
 
   // ---------------- 存档 ----------------
@@ -84,7 +85,7 @@
   // ---------------- 场景：关卡 ----------------
   class Level extends Phaser.Scene {
     constructor() { super('Level'); }
-    init(data) { this.index = data.index || 0; this.L = D.levels[this.index]; }
+    init(data) { this.retry = !!data.retry; this.index = data.index || 0; this.L = D.levels[this.index]; }
 
     create() {
       const L = this.L, S = D.settings;
@@ -228,7 +229,7 @@
       const card = this.add.text(W / 2, H / 2 - 20, L.name + '\n' + (L.room || ''), { fontFamily: FONT, fontSize: '20px', color: '#e8d8c0', align: 'center', stroke: '#000', strokeThickness: 4, lineSpacing: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(300).setAlpha(0);
       this.tweens.add({ targets: card, alpha: 1, duration: 700, hold: 1300, yoyo: true, onComplete: async () => {
         card.destroy();
-        await UI.dialog(L.intro);
+        if (!this.retry) await UI.dialog(L.intro);
         this.time.delayedCall(50, () => this.setPaused(false));
       } });
     }
@@ -392,7 +393,7 @@
 
       let aimAngle = null;
       if (this.aim && this.aim.angle !== null) aimAngle = this.aim.angle;
-      else if (!this.touch && this.mouseAim) { const mp = this.input.activePointer, e = this.eye(); aimAngle = Math.atan2(mp.worldY - e.y, mp.worldX - e.x); }
+      else if (!this.touch && this.mouseAim) { const mp = this.input.activePointer, e = this.eye(), c = this.cameras.main; aimAngle = Math.atan2(mp.y - (e.y - c.scrollY), mp.x - (e.x - c.scrollX)); }
       if (aimAngle !== null) this.facing = Phaser.Math.Angle.RotateTo(this.facing, aimAngle, 18 * dt);
       else if (moving) this.facing = Phaser.Math.Angle.RotateTo(this.facing, Math.atan2(vy, vx), 10 * dt);
       if (moving) {
@@ -632,7 +633,7 @@
     touchMonster(m) {
       if (this.paused || this.invuln > 0 || m.stun > 0 || GOD) return;
       if (m.type === 'statue' && m.lit) return;
-      this.invuln = 1.6; m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
+      m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
       const a = Math.atan2(this.player.y - m.y, this.player.x - m.x);
       this.knock = { x: Math.cos(a) * 260, y: Math.sin(a) * 260 };
       this.hurt(D.settings.monsterDamage, '你被' + (m.def.name || '怪物') + '抓住了');
@@ -640,10 +641,11 @@
 
     hurt(n, reason) {
       this.hp -= n;
+      this.invuln = INVULN;   // 受伤后 3 秒无敌
       SFX.play('hurt');
       this.cameras.main.shake(250, 0.012);
       this.flash.setAlpha(0.45); this.tweens.add({ targets: this.flash, alpha: 0, duration: 450 });
-      this.tweens.add({ targets: this.player, alpha: 0.3, yoyo: true, repeat: 5, duration: 120, onComplete: () => this.player.setAlpha(1) });
+      if (this.blink) this.blink.stop(); this.blink = this.tweens.add({ targets: this.player, alpha: 0.15, yoyo: true, repeat: Math.round(INVULN / 0.24) - 1, duration: 120, onComplete: () => this.player.setAlpha(1) });
       if (this.hp <= 0) this.die(reason);
     }
 
@@ -718,7 +720,7 @@
       this.cameras.main.fadeOut(1200, 60, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', async () => {
         const r = await UI.gameOver(reason);
-        if (r === 'retry') Flow.startLevel(this.index); else Flow.toTitle();
+        if (r === 'retry') Flow.startLevel(this.index, true); else Flow.toTitle();
       });
     }
   }
@@ -749,11 +751,11 @@
       await UI.dialog(D.intro);
       this.startLevel(0);
     },
-    startLevel(i) {
+    startLevel(i, retry) {
       UI.clear();
       G.level = i; persist();
       this.stopAll();
-      this.game.scene.start('Level', { index: i });
+      this.game.scene.start('Level', { index: i, retry: !!retry });
     },
     async levelCleared(i) {
       const L = D.levels[i];

@@ -34,6 +34,7 @@ window.GAME_DATA = {
     maxHp: 5,               // 最大血量
     wrongAnswerDamage: 1,   // 答错扣几滴血
     monsterDamage: 1,       // 被怪物碰到扣几滴血
+    invulnSeconds: 3,       // 受伤后几秒内无敌（角色闪烁）
     batteryDrainPerSec: 2.5,// 手电每秒耗电（满电 100 → 一直开着大约 40 秒用完）
     wrongAnswerAlertsMonsters: true, // 答错时怪物会听到声音赶过来
   },
@@ -45,8 +46,8 @@ window.GAME_DATA = {
     statue:   { name: '【占位】审核员', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近；拉开足够距离才会放弃追你。',
                 detect: 300,     // 距离多近（像素，1格=32）开始追你，不需要看见你
                 lose: 520,       // 拉开多远才甩掉它
-                speed: 105,      // 手电开着但没照到它时的速度（主角走路 108，冲刺 165）
-                speedDark: 135 },// 手电关掉/没电时的速度 —— 所以电池很重要
+                speed: 65,       // 手电开着但没照到它时的速度（主角走路 108，冲刺 165；追猎者 80，游荡者 92）
+                speedDark: 75 }, // 手电关掉/没电时的速度（稍快一点）
   },
 
   // 开场：先显示一封邮件，再显示 intro 旁白
