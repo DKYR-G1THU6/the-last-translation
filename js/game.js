@@ -1378,12 +1378,6 @@
       if (diff === 'back') return this.toTitle(r);
       SFX.settings.map = diff === 'easy'; SFX.apply();   // 简单模式默认开小地图
       resetG(r.nickname, r.gender, diff); persist();
-      if (r.mode === 'skip') {   // 测试按钮：当作五关全部通过（随机用时、关卡题全部一次答对），直接到最后四题
-        G.stats.time = 300 + Math.round(Math.random() * 600);
-        D.levels.forEach((L, i) => L.questions.forEach((q, qi) => markFirst('L' + i + '_' + qi, true)));
-        G.clues = G.letters.slice(); G.level = D.levels.length; persist();
-        this.finalMission(); return;
-      }
       SFX.startBgm(41.2);
       SFX.play('sting');
       await UI.email(D.email);

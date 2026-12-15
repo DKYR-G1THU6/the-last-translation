@@ -36,7 +36,7 @@
               <button class="btn primary" id="go">开始游戏</button>
               ${opts.canContinue ? `<button class="btn" id="cont">继续 · ${esc(opts.continueLabel)}</button>` : ''}
             </div>
-            <div class="row"><button class="btn small" id="set">⚙ 设置</button>${GAME_DATA.settings.testSkipButton ? '<button class="btn small" id="skipt">⏭ 测试：跳到最后四题</button>' : ''}</div>
+            <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
             <div class="hint-line">建议戴耳机 · 横屏游玩${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<br>iPhone 想要全屏：点 Safari 的「分享」→「添加到主屏幕」，再从桌面图标打开' : ''}</div>
           </div>
           <button class="lb-btn" id="lb"><span class="lb-ico">🏆</span><span>排行榜</span></button>
@@ -72,7 +72,6 @@
       tap($(el, '#go'), () => done('new'));
       if (opts.canContinue) tap($(el, '#cont'), () => done('continue'));
       tap($(el, '#set'), () => UI.settings(false));
-      if ($(el, '#skipt')) tap($(el, '#skipt'), () => done('skip'));   // 测试用，演示前在 data.js 关掉
       nick.addEventListener('keydown', e => { if (e.key === 'Enter') done(opts.canContinue ? 'continue' : 'new'); });
     });
   };
