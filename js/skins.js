@@ -15,15 +15,122 @@
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
     brain: '#c9a6e4', brainD: '#8e68b4', brainH: '#eedcff',
   };
-  // ---------- 无法超越的存在（卡皮巴拉国王） ----------
-  const PIG = {
-    pink: '#b07a4e', pinkS: '#8a5c38', pinkH: '#cfa070', pinkD: '#6a4428',
-    snout: '#d4a878', nose: '#2a180e', ear: '#5a3820', blushC: '#e09080',
-    gold: '#f2c230', goldS: '#b8871a', goldH: '#fff09a', ruby: '#e0203a', sapph: '#3a6ae0',
-    cape: '#b3141f', capeD: '#7a0a12', capeH: '#d83040',
-    fur: '#f6f2ea', furS: '#c8c0b4', spot: '#16161a',
-    brief: '#fbfbf7', briefS: '#c9c9c2', hoof: '#5a3040',
+
+  // ---------- 无法超越的存在：动物国王（白内裤 + 皇冠 + 红披风），动物可换 ----------
+  const KING = { cape: '#b3141f', capeD: '#7a0a12', capeH: '#d83040', fur: '#f6f2ea', furS: '#c8c0b4', spot: '#16161a',
+    brief: '#fbfbf7', briefS: '#c9c9c2', gold: '#f2c230', goldS: '#b8871a', goldH: '#fff09a', ruby: '#e0203a', sapph: '#3a6ae0' };
+  const ANIMALS = {
+    tapir: { name: '马来貘', head: '#26242c', headS: '#16151a', headH: '#3e3c48', limb: '#26242c', limbH: '#3e3c48', belly: '#ecebe6', bellyH: '#ffffff', foot: '#0e0d10' },
+    cat:   { name: '橘猫', head: '#ec9a42', headS: '#c87a2a', headH: '#ffbe70', limb: '#ec9a42', limbH: '#ffbe70', belly: '#fff0d8', bellyH: '#ffffff', foot: '#fff0d8' },
+    panda: { name: '熊猫', head: '#f6f4f0', headS: '#d6d2ca', headH: '#ffffff', limb: '#1c1c22', limbH: '#34343c', belly: '#f6f4f0', bellyH: '#ffffff', foot: '#0e0e12' },
+    shiba: { name: '柴犬', head: '#e2914a', headS: '#bc7032', headH: '#f4b070', limb: '#e2914a', limbH: '#f4b070', belly: '#fbe8cc', bellyH: '#ffffff', foot: '#fbe8cc' },
   };
+  const animalOf = id => (id && id.startsWith('king_') && ANIMALS[id.slice(5)]) ? id.slice(5) : 'tapir';
+
+  function drawKingSmall(p, dir, L1, L2, an) {
+    const A = ANIMALS[an], K = KING;
+    p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1);
+    p(5, 12, A.limb, 2, L1); p(9, 12, A.limb, 2, L2);
+    p(5, 12 + L1, A.foot, 2, 1); p(9, 12 + L2, A.foot, 2, 1);
+    if (dir === 'u') {
+      p(2, 7, O, 12, 8); p(3, 8, K.cape, 10, 6); p(3, 13, K.capeD, 10, 1); p(5, 8, K.capeH, 1, 5); p(10, 9, K.capeD, 1, 4);
+      p(3, 7, K.fur, 10, 2); p(5, 7, K.spot); p(9, 8, K.spot); p(12, 7, K.spot);
+    } else if (dir === 'd') {
+      p(2, 8, O, 2, 7); p(12, 8, O, 2, 7); p(2, 9, K.cape, 1, 5); p(13, 9, K.capeD, 1, 5);
+      p(3, 7, O, 10, 6); p(4, 8, A.belly, 8, 4); p(5, 8, A.bellyH, 1, 2);
+      p(4, 10, K.brief, 8, 2); p(4, 10, K.briefS, 8, 1); p(7, 11, K.briefS, 2, 1);
+      p(3, 7, K.fur, 10, 1); p(5, 7, K.spot); p(10, 7, K.spot);
+      p(3, 8, A.limb, 1, 2); p(12, 8, A.limb, 1, 2); p(3, 10, A.foot); p(12, 10, '#8a8a90', 1, 2); p(12, 12, '#ffe080');
+    } else {
+      p(2, 7, O, 4, 8); p(3, 8, K.cape, 2, 6); p(3, 13, K.capeD, 2, 1);
+      p(4, 7, O, 9, 6); p(5, 8, A.belly, 7, 4); p(10, 8, A.bellyH, 1, 2);
+      p(5, 10, K.brief, 7, 2); p(5, 10, K.briefS, 7, 1);
+      p(4, 7, K.fur, 4, 1); p(5, 7, K.spot);
+      p(8, 9, A.limb, 2, 1); p(10, 9, '#8a8a90', 2, 1); p(12, 9, '#ffe080');
+    }
+    // 头
+    p(3, 2, O, 10, 6); p(4, 3, A.head, 8, 4); p(4, 6, A.headS, 8, 1);
+    const pinkC = '#f09098';
+    if (an === 'tapir') {
+      if (dir === 'd') { p(3, 1, O, 2, 2); p(11, 1, O, 2, 2); p(3, 1, '#e8e8e8'); p(12, 1, '#e8e8e8'); p(5, 4, '#e8e8f0'); p(10, 4, '#e8e8f0'); p(7, 4, O, 2, 5); p(7, 5, A.headH, 2, 3); p(7, 8, A.headS, 2, 1); }
+      else if (dir === 'u') { p(3, 1, O, 2, 2); p(11, 1, O, 2, 2); p(3, 1, '#e8e8e8'); p(12, 1, '#e8e8e8'); p(5, 3, A.headH, 2, 1); }
+      else { p(5, 1, O, 2, 2); p(5, 1, '#e8e8e8'); p(9, 4, '#e8e8f0'); p(12, 4, O, 2, 5); p(11, 5, A.headH, 2, 2); p(12, 7, A.headH, 1, 1); p(13, 8, O); }
+    } else if (an === 'cat') {
+      if (dir === 'd') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, A.head, 1, 2); p(11, 1, A.head, 1, 2); p(6, 3, A.headS); p(8, 3, A.headS); p(9, 3, A.headS); p(5, 4, '#2a6a20'); p(10, 4, '#2a6a20'); p(6, 5, '#fff4e4', 4, 2); p(7, 5, '#e07080', 2, 1); }
+      else if (dir === 'u') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, A.head, 1, 2); p(11, 1, A.head, 1, 2); p(5, 3, A.headS, 1, 3); p(7, 3, A.headS, 1, 3); p(10, 3, A.headS, 1, 3); }
+      else { p(5, 0, O, 3, 3); p(6, 1, A.head, 1, 2); p(5, 3, A.headS); p(7, 3, A.headS); p(9, 4, '#2a6a20'); p(10, 5, '#fff4e4', 2, 2); p(11, 5, '#e07080'); }
+    } else if (an === 'panda') {
+      if (dir === 'd') { p(3, 1, O, 3, 3); p(10, 1, O, 3, 3); p(5, 4, '#16161a', 2, 2); p(9, 4, '#16161a', 2, 2); p(5, 4, '#fff'); p(10, 4, '#fff'); p(7, 5, '#16161a', 2, 1); p(4, 6, pinkC); p(11, 6, pinkC); }
+      else if (dir === 'u') { p(3, 1, O, 3, 3); p(10, 1, O, 3, 3); }
+      else { p(5, 1, O, 3, 3); p(9, 4, '#16161a', 2, 2); p(10, 4, '#fff'); p(12, 5, O, 1, 1); p(8, 6, pinkC); }
+    } else {
+      if (dir === 'd') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, '#fbe8cc', 1, 2); p(11, 1, '#fbe8cc', 1, 2); p(5, 3, '#fbe8cc'); p(10, 3, '#fbe8cc'); p(5, 4, '#111'); p(10, 4, '#111'); p(4, 5, '#fbe8cc', 8, 2); p(7, 5, '#111', 2, 1); }
+      else if (dir === 'u') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, A.headS, 1, 2); p(11, 1, A.headS, 1, 2); p(4, 6, '#fbe8cc', 8, 1); }
+      else { p(5, 0, O, 3, 3); p(6, 1, '#fbe8cc', 1, 2); p(9, 4, '#111'); p(8, 5, '#fbe8cc', 4, 2); p(12, 4, O, 1, 2); p(12, 4, '#111'); }
+    }
+    // 皇冠
+    p(5, 0, O, 6, 3); p(6, 1, K.gold, 4, 1); p(6, 2, K.goldS, 4, 1);
+    p(5, 0, K.gold); p(7, 0, K.gold); p(8, 0, K.gold); p(10, 0, K.gold); p(7, 1, K.ruby, 2, 1);
+  }
+
+  function drawKingBig(px, b, blink, an) {
+    const A = ANIMALS[an], K = KING;
+    // 披风
+    px(4, 16 + b, O, 24, 14 - b); px(5, 17 + b, K.cape, 22, 12 - b); px(5, 17 + b, K.capeH, 2, 11 - b); px(25, 17 + b, K.capeD, 2, 12 - b);
+    px(5, 28, K.capeD, 22, 1); px(8, 26, K.capeD, 1, 2); px(23, 26, K.capeD, 1, 2);
+    // 腿
+    px(11, 25, O, 4, 5); px(17, 25, O, 4, 5); px(12, 25, A.limb, 2, 3); px(18, 25, A.limb, 2, 3);
+    px(11, 28, O, 4, 2); px(17, 28, O, 4, 2); px(12, 28, A.foot, 2, 1); px(18, 28, A.foot, 2, 1);
+    // 圆肚子
+    px(9, 17 + b, O, 14, 10 - b); px(10, 18 + b, A.belly, 12, 8 - b); px(11, 18 + b, A.bellyH, 3, 3);
+    // 白内裤
+    px(9, 22 + b, O, 14, 5 - b); px(10, 22 + b, K.brief, 12, 4 - b); px(10, 22 + b, K.briefS, 12, 1); px(15, 24 + b, K.briefS, 2, 2 - b); px(11, 23 + b, '#ffffff', 2, 1);
+    // 白毛领
+    px(7, 15 + b, O, 18, 4); px(8, 16 + b, K.fur, 16, 2); px(8, 17 + b, K.furS, 16, 1);
+    [9, 13, 18, 22].forEach((x, i) => px(x, 16 + b + (i % 2), K.spot));
+    px(14, 17 + b, K.gold, 4, 1); px(15, 17 + b, K.ruby, 2, 1);
+    // 手臂 + 手电
+    px(6, 18 + b, O, 4, 8); px(7, 19 + b, A.limb, 2, 6); px(7, 19 + b, A.limbH, 1, 4); px(7, 25, A.foot, 2, 1);
+    px(22, 18 + b, O, 4, 8); px(23, 19 + b, A.limb, 2, 6); px(23, 25, A.foot, 2, 1);
+    px(23, 25, O, 4, 5); px(24, 26, '#8a8a92', 2, 3); px(24, 26, '#b0b0b8', 1, 2); px(23, 29, '#ffe080', 4, 1);
+    // 耳朵（画在头后面）
+    const tri = (x, y, inner) => { px(x + 1, y, O, 2, 1); px(x, y + 1, O, 4, 4); px(x + 1, y + 1, A.head, 2, 3); if (inner) px(x + 1, y + 2, inner, 2, 2); };
+    if (an === 'tapir') { px(7, 4, O, 5, 5); px(20, 4, O, 5, 5); px(8, 5, A.head, 3, 3); px(21, 5, A.head, 3, 3); px(8, 5, '#e8e8e8', 3, 1); px(21, 5, '#e8e8e8', 3, 1); }
+    if (an === 'cat') { tri(8, 2, '#f0a0a8'); tri(20, 2, '#f0a0a8'); }
+    if (an === 'shiba') { tri(8, 2, '#fbe8cc'); tri(20, 2, '#fbe8cc'); }
+    if (an === 'panda') { px(7, 3, O, 6, 6); px(19, 3, O, 6, 6); px(8, 4, '#16161a', 4, 4); px(20, 4, '#16161a', 4, 4); px(8, 4, '#34343c'); px(20, 4, '#34343c'); }
+    // 大圆脑袋
+    px(8, 5, O, 16, 12); px(7, 7, O, 18, 8);
+    px(9, 6, A.head, 14, 10); px(8, 8, A.head, 16, 6); px(9, 15, A.headS, 14, 1); px(10, 6, A.headH, 4, 1);
+    const eyes = (x1, x2, y, col) => { if (blink) { px(x1, y + 1, col, 3, 1); px(x2, y + 1, col, 3, 1); } else { px(x1, y, col, 2, 2); px(x2 + 1, y, col, 2, 2); px(x1, y, '#fff'); px(x2 + 1, y, '#fff'); } };
+    const blush = (y, col) => { px(9, y, col || '#f09098', 2, 1); px(21, y, col || '#f09098', 2, 1); };
+    if (an === 'tapir') {
+      eyes(11, 18, 9, '#0a0a0c');
+      blush(12, '#c0606a');
+      px(13, 11, O, 6, 8); px(14, 11, '#34323c', 4, 7); px(14, 11, A.headH, 1, 6); px(14, 17, '#4a4856', 4, 1);   // 垂下来的长鼻子
+    } else if (an === 'cat') {
+      px(13, 6, A.headS, 1, 3); px(15, 6, A.headS, 2, 2); px(18, 6, A.headS, 1, 3); px(8, 11, A.headS, 2, 1); px(22, 11, A.headS, 2, 1);
+      if (blink) { px(11, 10, '#3a2010', 3, 1); px(18, 10, '#3a2010', 3, 1); } else { px(11, 9, '#7ac050', 3, 2); px(18, 9, '#7ac050', 3, 2); px(12, 9, '#111', 1, 2); px(19, 9, '#111', 1, 2); px(11, 9, '#fff'); px(18, 9, '#fff'); }
+      px(13, 12, '#fff4e4', 6, 3); px(15, 12, '#e07080', 2, 1); px(14, 14, '#6a3a20'); px(17, 14, '#6a3a20'); px(15, 13, '#6a3a20', 2, 1);
+      px(8, 13, '#fff4e4', 4, 1); px(20, 13, '#fff4e4', 4, 1);   // 胡须
+      blush(12);
+    } else if (an === 'panda') {
+      px(10, 9, '#16161a', 4, 3); px(18, 9, '#16161a', 4, 3); px(11, 8, '#16161a', 2, 1); px(19, 8, '#16161a', 2, 1);   // 黑眼圈
+      if (blink) { px(11, 10, '#fff', 2, 1); px(19, 10, '#fff', 2, 1); } else { px(12, 9, '#fff', 1, 2); px(19, 9, '#fff', 1, 2); }
+      px(15, 12, '#16161a', 2, 2); px(14, 14, '#16161a'); px(17, 14, '#16161a');
+      blush(13);
+    } else {
+      px(9, 12, '#fbe8cc', 14, 4); px(11, 11, '#fbe8cc', 10, 1); px(11, 8, '#fbe8cc', 2, 1); px(19, 8, '#fbe8cc', 2, 1);   // 白脸颊 + 豆豆眉
+      eyes(11, 18, 9, '#111');
+      px(15, 12, '#111', 2, 1); px(14, 14, '#111'); px(17, 14, '#111'); px(15, 15, '#c04050', 2, 1);
+      blush(13);
+    }
+    // 皇冠
+    px(9, 0, O, 14, 6);
+    px(10, 2, K.gold, 12, 3); px(10, 4, K.goldS, 12, 1); px(10, 2, K.goldH, 12, 1);
+    px(10, 0, K.gold, 2, 2); px(15, 0, K.gold, 2, 2); px(20, 0, K.gold, 2, 2); px(10, 0, K.goldH); px(15, 0, K.goldH); px(20, 0, K.goldH);
+    px(12, 3, K.sapph); px(15, 3, K.ruby, 2, 1); px(19, 3, K.sapph);
+  }
 
   function drawSmall(ctx, ox, f, id) {
     const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); };
@@ -74,48 +181,7 @@
       p(5, 1, C.brain, 6, 2); p(5, 1, C.brainH); p(6, 2, C.brainD); p(8, 1, C.brainD); p(9, 2, C.brainD); p(10, 1, C.brainH);
       if (dir !== 's') p(8, 1, C.brainD, 1, 2);
     } else {
-      const C = PIG;
-      // 腿（短短的猪腿）
-      p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1);
-      p(5, 12, C.pink, 2, L1); p(9, 12, C.pink, 2, L2);
-      p(5, 12 + L1, C.hoof, 2, 1); p(9, 12 + L2, C.hoof, 2, 1);
-      if (dir === 'u') {
-        // 背面：整片红披风
-        p(2, 7, O, 12, 8); p(3, 8, C.cape, 10, 6); p(3, 13, C.capeD, 10, 1); p(5, 8, C.capeH, 1, 5); p(10, 9, C.capeD, 1, 4);
-        p(3, 7, C.fur, 10, 2); p(5, 7, C.spot); p(9, 8, C.spot); p(12, 7, C.spot);
-      } else if (dir === 'd') {
-        p(2, 8, O, 2, 7); p(12, 8, O, 2, 7); p(2, 9, C.cape, 1, 5); p(13, 9, C.capeD, 1, 5);   // 披风两边
-        p(3, 7, O, 10, 6); p(4, 8, C.pink, 8, 4); p(5, 8, C.pinkH, 1, 2);                       // 肚子
-        p(4, 10, C.brief, 8, 2); p(4, 10, C.briefS, 8, 1); p(4, 11, C.brief, 8, 1); p(7, 11, C.briefS, 2, 1);   // 白内裤
-        p(3, 7, C.fur, 10, 1); p(5, 7, C.spot); p(10, 7, C.spot);                              // 白毛领
-        p(3, 8, C.pink, 1, 2); p(12, 8, C.pink, 1, 2); p(3, 10, C.pinkD); p(12, 10, '#8a8a90', 1, 2); p(12, 12, '#ffe080');
-      } else {
-        p(2, 7, O, 4, 8); p(3, 8, C.cape, 2, 6); p(3, 13, C.capeD, 2, 1);                     // 身后披风
-        p(4, 7, O, 9, 6); p(5, 8, C.pink, 7, 4); p(10, 8, C.pinkH, 1, 2);
-        p(5, 10, C.brief, 7, 2); p(5, 10, C.briefS, 7, 1);
-        p(4, 7, C.fur, 4, 1); p(5, 7, C.spot);
-        p(8, 9, C.pinkD, 2, 1); p(10, 9, '#8a8a90', 2, 1); p(12, 9, '#ffe080');
-      }
-      // 头
-      p(3, 2, O, 10, 6);
-      p(4, 3, C.pink, 8, 4); p(4, 6, C.pinkS, 8, 1);
-      if (dir === 'd') {
-        p(3, 2, O, 2, 2); p(11, 2, O, 2, 2); p(4, 2, C.ear); p(11, 2, C.ear);                  // 小圆耳朵
-        p(5, 4, '#111'); p(10, 4, '#111');                                                     // 小眼睛
-        p(5, 5, C.snout, 6, 2); p(6, 5, C.nose); p(9, 5, C.nose); p(7, 6, C.nose, 2, 1);         // 大鼻头
-        p(4, 5, C.blushC); p(11, 5, C.blushC);
-      } else if (dir === 'u') {
-        p(3, 2, O, 2, 2); p(11, 2, O, 2, 2); p(4, 2, C.ear); p(11, 2, C.ear);
-        p(5, 3, C.pinkH, 2, 1);
-      } else {
-        p(5, 2, O, 2, 2); p(5, 2, C.ear);
-        p(8, 4, '#111', 2, 1); p(7, 5, C.blushC);
-        p(12, 3, O, 2, 5); p(10, 4, C.snout, 3, 3); p(12, 4, C.nose); p(11, 6, C.nose);         // 侧面长鼻子
-      }
-      // 皇冠
-      p(5, 0, O, 6, 3); p(6, 1, C.gold, 4, 1); p(6, 2, C.goldS, 4, 1);
-      p(5, 0, C.gold); p(7, 0, C.gold); p(8, 0, C.gold); p(10, 0, C.gold);
-      p(7, 1, C.ruby, 2, 1);
+      drawKingSmall(p, dir, L1, L2, animalOf(id));
     }
   }
 
@@ -159,61 +225,22 @@
       px(12, 13, C.mus, 8, 2); px(13, 13, C.musH, 2, 1); px(17, 13, C.musH, 2, 1);
       px(10, 14, C.mus, 2, 1); px(20, 14, C.mus, 2, 1); px(9, 13, C.mus, 1, 1); px(22, 13, C.mus, 1, 1); px(9, 12, C.mus); px(22, 12, C.mus);
       px(15, 15, '#a04848', 2, 1);                                        // 小嘴
-      // 头顶的脑子
-      px(11, 0, O, 10, 1); px(9, 1, O, 14, 7); px(8, 3, O, 16, 4);
-      px(11, 1, C.brain, 10, 6); px(10, 2, C.brain, 12, 5); px(9, 4, C.brain, 14, 2);
-      px(15, 1, C.brainD, 1, 6);                                          // 左右脑中缝
-      [[11, 2, 2], [12, 4, 1], [10, 5, 2], [13, 3, 1], [17, 2, 2], [19, 4, 1], [20, 5, 2], [18, 3, 1], [12, 6, 2], [18, 6, 2]].forEach(([x, y, w]) => px(x, y, C.brainD, w, 1));   // 脑沟
-      px(11, 1, C.brainH, 3, 1); px(10, 3, C.brainH); px(17, 1, C.brainH, 2, 1); px(21, 3, C.brainH);
-      px(9, 7, C.brainD, 14, 1);
+      // 头顶上的一小颗脑子（坐在头发上）
+      px(9, 8, C.hair, 14, 1); px(10, 8, '#8a7a70', 3, 1);
+      px(13, 2, O, 7, 1); px(12, 3, O, 9, 4); px(13, 7, O, 7, 1);
+      px(13, 3, C.brain, 7, 4); px(16, 3, C.brainD, 1, 4);
+      px(14, 4, C.brainD); px(13, 5, C.brainD); px(18, 4, C.brainD); px(19, 5, C.brainD); px(14, 6, C.brainD, 2, 1);
+      px(13, 3, C.brainH, 2, 1); px(17, 3, C.brainH, 2, 1);
     } else {
-      const C = PIG;
-      // 披风（身后）
-      px(4, 16 + b, O, 24, 14 - b); px(5, 17 + b, C.cape, 22, 12 - b); px(5, 17 + b, C.capeH, 2, 11 - b); px(25, 17 + b, C.capeD, 2, 12 - b);
-      px(5, 28, C.capeD, 22, 1); px(8, 26, C.capeD, 1, 2); px(23, 26, C.capeD, 1, 2);
-      // 猪腿 + 蹄子
-      px(11, 25, O, 4, 5); px(17, 25, O, 4, 5); px(12, 25, C.pink, 2, 3); px(18, 25, C.pink, 2, 3);
-      px(11, 28, O, 4, 2); px(17, 28, O, 4, 2); px(12, 28, C.hoof, 2, 1); px(18, 28, C.hoof, 2, 1); px(13, 28, '#2a1018'); px(19, 28, '#2a1018');
-      // 圆肚子
-      px(9, 17 + b, O, 14, 10 - b); px(10, 18 + b, C.pink, 12, 8 - b); px(11, 18 + b, C.pinkH, 3, 3); px(20, 19 + b, C.pinkS, 2, 6 - b);
-      px(15, 20 + b, C.pinkD);                                            // 肚脐
-      // 白色内裤
-      px(9, 22 + b, O, 14, 5 - b); px(10, 22 + b, C.brief, 12, 4 - b); px(10, 22 + b, C.briefS, 12, 1); px(15, 24 + b, C.briefS, 2, 2 - b);
-      px(11, 23 + b, '#ffffff', 2, 1);
-      // 白毛领（黑点）
-      px(7, 15 + b, O, 18, 4); px(8, 16 + b, C.fur, 16, 2); px(8, 17 + b, C.furS, 16, 1);
-      [9, 13, 18, 22].forEach((x, i) => px(x, 16 + b + (i % 2), C.spot));
-      px(14, 17 + b, C.gold, 4, 1); px(15, 17 + b, C.ruby, 2, 1);         // 披风扣
-      // 手臂 + 手电
-      px(6, 18 + b, O, 4, 8); px(7, 19 + b, C.pink, 2, 6); px(7, 19 + b, C.pinkH, 1, 4); px(7, 25, C.hoof, 2, 1);
-      px(22, 18 + b, O, 4, 8); px(23, 19 + b, C.pink, 2, 6); px(24, 19 + b, C.pinkS, 1, 6); px(23, 25, C.hoof, 2, 1);
-      px(23, 25, O, 4, 5); px(24, 26, '#8a8a92', 2, 3); px(24, 26, '#b0b0b8', 1, 2); px(23, 29, '#ffe080', 4, 1);
-      // 大圆脑袋
-      px(8, 5, O, 16, 12); px(7, 7, O, 18, 8);
-      px(9, 6, C.pink, 14, 10); px(8, 8, C.pink, 16, 6); px(9, 15, C.pinkS, 14, 1); px(10, 6, C.pinkH, 4, 1);
-      // 小圆耳朵
-      px(7, 5, O, 4, 4); px(21, 5, O, 4, 4); px(8, 6, C.ear, 2, 2); px(22, 6, C.ear, 2, 2);
-      // 眯眯眼（卡皮巴拉的淡定表情）
-      if (blink) { px(10, 10, '#1a1010', 4, 1); px(18, 10, '#1a1010', 4, 1); }
-      else { px(11, 9, '#1a1010', 2, 2); px(19, 9, '#1a1010', 2, 2); px(11, 9, '#fff'); px(19, 9, '#fff'); }
-      px(8, 12, C.blushC, 2, 1); px(22, 12, C.blushC, 2, 1);
-      // 方方的大鼻头
-      px(10, 11, O, 12, 6); px(11, 11, C.snout, 10, 5); px(12, 11, '#e8c498', 4, 1);
-      px(13, 12, C.nose, 2, 1); px(17, 12, C.nose, 2, 1);
-      px(15, 14, C.nose, 2, 1); px(13, 15, C.nose, 2, 1); px(17, 15, C.nose, 2, 1);   // 嘴
-      // 皇冠
-      px(9, 0, O, 14, 6);
-      px(10, 2, C.gold, 12, 3); px(10, 4, C.goldS, 12, 1); px(10, 2, C.goldH, 12, 1);
-      px(10, 0, C.gold, 2, 2); px(15, 0, C.gold, 2, 2); px(20, 0, C.gold, 2, 2); px(10, 0, C.goldH); px(15, 0, C.goldH); px(20, 0, C.goldH);
-      px(12, 3, C.sapph); px(15, 3, C.ruby, 2, 1); px(19, 3, C.sapph);
+      drawKingBig(px, b, blink, animalOf(id));
     }
   }
 
   window.SKINS = {
     list: [
       { id: 'diplomat', name: '外交官', unlock: '简单模式首次通关' },
-      { id: 'pigking', name: '无法超越的存在', unlock: '困难模式首次通关' },
+      { id: 'king_tapir', name: '无法超越的存在', unlock: '困难模式首次通关' },
     ],
-    drawSmall, drawBig,
+    drawSmall, drawBig, ANIMALS,
   };
 })();
