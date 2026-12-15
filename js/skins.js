@@ -14,6 +14,8 @@
     shirt: '#f2ede2', tie: '#c4242c', tieD: '#8a1018',
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
     note: '#9cc88a', noteD: '#1a5226', noteH: '#c0e0aa', noteL: '#e4f2d4', noteS: '#7aa86a', coin: '#cfd4da', coinD: '#8a9098', coinH: '#eef2f6',
+    apple: '#d8242c', appleD: '#9a1018', appleH: '#ff6a60', stemB: '#5a3a1a', leaf: '#5ab040', leafD: '#2e7a2a',
+    duck: '#ffd83a', duckD: '#e0a820', duckH: '#fff4a0', beak: '#f07818',
     ban: '#f6d23a', banS: '#d4a820', banH: '#fff4a0', tip: '#4a3010', stem: '#8a7a2a',
   };
 
@@ -237,6 +239,10 @@
         p(5, 2, C.tip); p(10, 1, C.tip);
       } else if (prop === 'note') {
         wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 0.9); p(8, 1, C.noteD);
+      } else if (prop === 'apple') {
+        p(5, 0, O, 6, 4); p(6, 1, C.apple, 4, 2); p(7, 3, C.appleD, 2, 1); p(6, 1, C.appleH); p(7, 0, C.stemB); p(8, 0, C.leaf, 2, 1);
+      } else if (prop === 'duck') {
+        p(4, 0, O, 8, 4); p(5, 2, C.duck, 5, 1); p(7, 1, C.duck, 3, 1); p(10, 1, C.beak); p(8, 1, '#111'); p(6, 2, C.duckD, 2, 1);
       } else {
         p(6, 0, O, 4, 4); p(5, 1, O, 6, 2); p(6, 1, C.coin, 4, 2); p(7, 0, C.coin, 2, 1); p(7, 3, C.coinD, 2, 1); p(6, 1, '#ffffff'); p(8, 2, C.coinD);
       }
@@ -299,6 +305,21 @@
         // 一张绿色钞票，斜 45° 带波浪，插在头顶
         wavyNote((x, y, col) => { if (y >= 0) px(x, y, col); }, 16, 4.4, 8.5, 5.2, 0.45, C, 2.6);
         ['.#.', '##.', '.#.', '.##', '.#.'].forEach((r, y) => { for (let x = 0; x < 3; x++) if (r[x] === '#') px(15 + x, 2 + y, '#0e3a18'); });   // $
+      } else if (prop === 'apple') {
+        // 一颗红苹果
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) { const dx = (x - 5) / 5.2, dy = (y - 4.4) / 4.4, d = dx * dx + dy * dy - (y < 2 && Math.abs(x - 5) < 1.2 ? 0.5 : 0); if (d <= 1.25) px(11 + x, y + 0, d > 0.9 ? O : (x > 6 && y > 4) || y > 6 ? C.appleD : C.apple); }
+        px(13, 2, C.appleH, 2, 1); px(13, 3, C.appleH); px(14, 4, '#ff8a80');
+        px(16, 0, O, 2, 2); px(16, 0, C.stemB, 1, 2); px(17, 0, O, 4, 2); px(18, 0, C.leaf, 2, 1); px(17, 1, C.leafD, 2, 1);
+      } else if (prop === 'duck') {
+        // 黄色洗澡小鸭（朝右）
+        const blob = (cx, cy, rx, ry, col, out) => { for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) { const d = (x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2; if (d <= (out ? 1.45 : 1)) px(cx + x, cy + y, col); } };
+        blob(15, 6, 5, 2, O, true); blob(19, 2, 2, 2, O, true);
+        blob(15, 6, 5, 2, C.duck); blob(19, 2, 2, 2, C.duck);
+        px(10, 4, O, 2, 2); px(10, 4, C.duck);                          // 小尾巴
+        px(22, 2, O, 3, 3); px(22, 3, C.beak, 2, 1); px(22, 2, '#ff9a40', 2, 1);
+        px(19, 1, '#111'); px(20, 1, '#ffffff');
+        px(13, 6, C.duckD, 4, 1); px(14, 5, C.duckD, 2, 1);              // 翅膀
+        px(12, 4, C.duckH, 3, 1); px(18, 0, C.duckH);
       } else {
         // 一枚银色硬币立在头顶
         for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); const X = 16 + x, Y = 1 + 4 + y * 0.8 | 0; if (d <= 5.6) px(16 + x, 4 + Math.round(y * 0.7), d > 4.6 ? O : d > 3.8 ? C.coinD : C.coin); }
