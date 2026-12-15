@@ -198,10 +198,10 @@ window.GAME_DATA = {
       { speaker: 'Chief Game Master', text: 'The final document is locked.\nOnly those who understand the truth can leave this room.' },
     ],
     questions: [
-      { task: '1. 语境', type: 'choice', question: '【占位】原文的真正含义是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
-      { task: '2. 文化', type: 'choice', question: '【占位】其中涉及的文化因素是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
-      { task: '3. 受众', type: 'choice', question: '【占位】目标读者和交际目的是？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
-      { task: '4–5. 最后的翻译', type: 'choice', question: '【占位】哪一个是最终正确的译文？\n"(原文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
+      { task: "Skopos Theory（目的论）", type: 'choice', question: "德国翻译学者 Hans J. Vermeer 提出的 Skopos Theory 强调翻译应以目标文本的目的为主要考虑。\n假设翻译员需要将马来西亚餐厅菜单翻译成英文，目标是让外国游客了解当地特色美食。以下哪一种翻译决定最符合目的论？", options: ["完全保留原文的句子结构，确保每个中文字都有对应的英文单词。", "根据外国游客的理解能力调整表达方式，同时保留食品的文化特色。", "将所有马来西亚食品名称替换成外国人熟悉的西方食品名称。", "尽可能使用复杂的英文词汇，以提高译文的专业程度。"], answer: 1, explain: "Skopos Theory 强调翻译行为受其目的（Skopos）支配。译者可以根据目标读者和文本用途调整表达，但仍须考虑原文信息及相关翻译要求。" },
+      { task: "Equivalence Theory（对等理论）", type: 'choice', question: "翻译员需要翻译以下英文广告语：\n\"Finger-licking good!\"\n如果将它直接翻译成「好吃到舔手指」，可能无法完全体现原文作为广告宣传语的效果。以下哪一种翻译方式最能体现 Nida 提出的 Dynamic Equivalence（动态对等）？", options: ["手指舔起来很好。", "非常好的手指。", "好吃得让人回味无穷！", "手指的味道非常好。"], answer: 2, explain: "Eugene Nida 的 Dynamic Equivalence 强调译文应尽可能在目标读者身上产生与原文读者相近的反应，而不只是追求字面形式的一致。" },
+      { task: "Translation Strategies（翻译策略）", type: 'choice', question: "翻译员遇到马来西亚传统饮品名称 Teh Tarik 时，决定将其翻译为：\nTeh Tarik (Malaysian pulled milk tea)\n这种翻译方式主要结合了哪两种翻译策略？", options: ["Omission（省略）与 Adaptation（改编）", "Literal Translation（直译）与 Calque（仿译）", "Borrowing（借用）与 Explicitation（显化）", "Transposition（词类转换）与 Reduction（减译）"], answer: 2, explain: "· Borrowing：保留原有文化名称 Teh Tarik。\n· Explicitation：加入 Malaysian pulled milk tea，补充解释饮品的特色，让外国读者更容易理解。" },
+      { task: "Translation Quality Assessment（翻译质量评估）", type: 'choice', question: "原文：\"Welcome to our restaurant! Enjoy the authentic taste of Malaysian cuisine.\"\nVersion A：欢迎来到我们的餐厅！享受马来西亚烹饪的真实味道。\nVersion B：欢迎光临本餐厅！品尝地道的马来西亚美食，感受独特的传统风味。\n如果从翻译质量及交际功能的角度进行评估，以下哪一个判断最合理？", options: ["Version A 更好，因为它保留了原文每一个词语的字面意思。", "Version B 更好，因为它在保留主要信息的同时，使译文更符合中文表达习惯及餐厅宣传语境。", "Version A 和 Version B 都不正确，因为英文句子必须逐字翻译。", "Version B 不正确，因为译文不能调整原文的句子结构。"], answer: 1, explain: "翻译质量不能单纯根据字面对应程度判断，还应考虑准确性、自然度、目标读者及交际功能。" },
     ],
   },
 
@@ -217,7 +217,7 @@ window.GAME_DATA = {
   // 彩蛋：藏在某一关迷宫角落里的小信封，靠近后按「互动」查看
   easterEggs: [
     { level: 2, title: '一封没写完的信', text: '读到这封信时，你应该已经进来了。我写下我看到的，能活多久看你自己。\n\n**红眼**惧光。光源越强，锁定越远。黑暗有时是掩护。\n\n**黄眼**视力极差，听觉极敏。仓促的脚步声，隔着很远就会被捕捉。\n\n至于**那个不会动的东西**……只要你的光还照着它、眼睛还盯着它，它就只是个摆设。千万别转头，也别让光偏开。\n\n最后一条，也是最要命的：一旦答错，整栋楼都会听见。' },
-    { level: 3, title: 'Lost in Translation?', text: "Translation Theory\n\n**\"A word has no meaning without its context.\"**\n\n翻译学中有一个重要概念叫 Contextual Meaning（语境意义）。同一个词语在不同情境下可能拥有完全不同的意思。例如：\n· Light a candle. → 点燃蜡烛。\n· Turn on the light. → 打开灯。\n· A light meal. → 清淡的一餐。\n\nThe meaning is not always in the dictionary. Sometimes, it is hidden in the sentence." },
-    { level: 5, title: 'The Missing Translator', text: "Story Secret\n\n**\"I was not correcting the translations. I was correcting the system.\"**\n\n这句话暗示失踪翻译员早已发现，实验室的问题不只是翻译错误，而是整个翻译系统过度依赖字面翻译，忽略了语境、文化及目标受众。\n\n他并不是单纯想完成一份翻译文件，而是想证明：\n**\"Translation is more than replacing words.\"**" },
+    { level: 3, title: 'Lost in Translation?', text: "**\"A word has no meaning without its context.\"**" },
+    { level: 5, title: 'The Missing Translator', text: "**\"I was not correcting the translations. I was correcting the system.\"**" },
   ],
 };

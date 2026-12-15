@@ -913,7 +913,7 @@
       for (let i = 0; i < F.questions.length; i++) {
         const q = F.questions[i]; let wrong = 0;
         for (;;) {
-          const r = await UI.question(q, { header: `FINAL MISSION · ${i + 1}/${F.questions.length}`, hints, wrongCount: wrong, noLeave: true });
+          const r = await UI.question(q, { header: `FINAL MISSION · Advanced Translation Theory · ${i + 1}/${F.questions.length}`, hints, wrongCount: wrong, noLeave: true });
           if (r.result === 'correct') { if (q.type !== 'choice') G.answers.push({ q: 'Final Mission ' + (q.task || ''), a: r.answer }); break; }
           if (r.result === 'wrong') { wrong++; G.stats.wrong++; }
         }
