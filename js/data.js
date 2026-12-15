@@ -78,7 +78,7 @@ window.GAME_DATA = {
       room: '档案室：被篡改的讯息',
       theme: 'library',
       mazeW: 6, mazeH: 4,        // 迷宫大小（格子数），越大越难
-      timeLimit: 240,            // 限时（秒）
+      timeLimit: 310,            // 限时（秒）
       guide: true,               // 是否显示指向目标的小箭头
       monsters: [{ type: 'wanderer', count: 1 }],
       items: { battery: 1, medkit: 1 },
@@ -88,7 +88,6 @@ window.GAME_DATA = {
         '找出真正的意思，才能打开档案柜。',
       ],
       hints: ['Pay attention to the surrounding sentences.', 'Do not translate the word in isolation.'],
-      clue: 'CULTURE',
       outro: ['档案柜"咔"地一声打开了。里面有一张残缺的纸条……'],
       questions: [
         { task: 'Question 1', type: 'choice', question: "餐厅菜单上的英文词汇 Chips，应该翻译成什么？", options: ["薯片", "薯条", "芯片", "木片"], answer: 1 },
@@ -101,7 +100,7 @@ window.GAME_DATA = {
       room: '禁忌室：被遗忘的文化',
       theme: 'culture',
       mazeW: 7, mazeH: 4,
-      timeLimit: 240,
+      timeLimit: 310,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }],
       items: { battery: 2, medkit: 1 },
@@ -110,7 +109,6 @@ window.GAME_DATA = {
         '墙上写着：\n"You cannot understand us by translating every word."',
       ],
       hints: ['Think about the culture behind the expression.', 'Consider whether a literal translation is suitable.'],
-      clue: 'AUDIENCE',
       outro: ['最后一张照片背后，藏着第二张纸条。'],
       questions: [
         { task: 'Question 4', type: 'choice', question: "为什么 Teh Tarik 不建议只翻译成 Pulled Tea？", options: ["因为 Pulled Tea 是完全错误的英文语法。", "因为 Teh Tarik 不能使用英文翻译。", "因为直译未能充分传达这款饮品的文化身份。", "因为外国顾客无法理解任何马来西亚食品名称。"], answer: 2 },
@@ -123,7 +121,7 @@ window.GAME_DATA = {
       room: '审讯室：错误的身份',
       theme: 'hospital',
       mazeW: 7, mazeH: 5,
-      timeLimit: 240,
+      timeLimit: 310,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'wanderer', count: 1 }],
       items: { battery: 2, medkit: 1 },
@@ -133,7 +131,6 @@ window.GAME_DATA = {
         '你抽到一张身份卡：失踪的翻译官。',
       ],
       hints: ['Think about the target reader.', 'Consider the purpose and tone of the text.'],
-      clue: 'LIMIT',
       outro: ['审讯室的灯熄灭了。桌面上留下第三张纸条。'],
       questions: [
         { task: 'Question 7', type: 'choice', question: "原文：Our signature spicy chicken rice is freshly prepared every day.\n如果用于正式餐厅菜单，以下哪一个翻译最恰当？", options: ["本店招牌辣味鸡饭每日新鲜制作。", "超赞辣鸡饭，每天新鲜出炉！", "辣鸡饭天天有，快来吃爆它！", "我们的签名辣鸡饭每天被准备。"], answer: 0 },
@@ -146,7 +143,7 @@ window.GAME_DATA = {
       room: '实验室：最后的倒数',
       theme: 'lab',
       mazeW: 8, mazeH: 5,
-      timeLimit: 180,            // 这一关时间更紧
+      timeLimit: 235,            // 这一关时间更紧
       // 惊吓：答对第 afterQuestion 题后，如果血量 ≥ minHp 且还没遇见过该怪物，它会突然出现在主角身边
       jumpscare: { afterQuestion: 1, monster: 'statue', minHp: 3 },
       guide: true,
@@ -158,7 +155,6 @@ window.GAME_DATA = {
         '在规定限制内完成翻译，否则系统将锁定。',
       ],
       hints: ['Identify the most important information.', 'Remove unnecessary words without changing the meaning.'],
-      clue: 'MEANING',
       outro: ['倒数停在了 00:01。打印机吐出第四张纸条。'],
       questions: [
         { task: 'Question 10', type: 'choice', question: "餐厅要求菜单翻译不得超过15个中文字。\n原文：Crispy chicken wings served with special homemade spicy sauce.\n以下哪一个版本最符合要求？", options: ["非常香脆美味的鸡翅搭配本店特别制作的自制辣酱。", "香脆鸡翅佐特制自制辣酱。", "本店独家制作的美味香辣鸡翅与特别酱汁。", "香脆可口的鸡翅搭配辣味酱料，非常适合喜欢吃辣的顾客。"], answer: 1 },
@@ -171,7 +167,7 @@ window.GAME_DATA = {
       room: '最终审判室：谁在说谎？',
       theme: 'void',
       mazeW: 9, mazeH: 5,
-      timeLimit: 300,
+      timeLimit: 390,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'statue', count: 3 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 2 },
@@ -181,7 +177,6 @@ window.GAME_DATA = {
         '墙上出现最后一句话：\n"One of these translations is responsible for everything."',
       ],
       hints: ['Do not judge by grammar alone.', 'Consider accuracy, purpose, audience and naturalness.'],
-      clue: 'TRUTH',
       outro: ['报告的最后一页，夹着第五张纸条。'],
       questions: [
         { task: 'Question 13', type: 'choice', question: "原文：Signature Black Pepper Beef Steak served with seasonal vegetables.\n以下哪一个版本最适合正式餐厅菜单？", options: ["签名黑胡椒牛肉牛排，服务季节性蔬菜。", "招牌黑胡椒牛排，配时令蔬菜。", "黑胡椒牛肉与季节的菜。", "签署黑胡椒牛排，提供季节性植物。"], answer: 1 },
@@ -192,6 +187,17 @@ window.GAME_DATA = {
   ],
 
   // Final Mission：集齐五张纸条后
+  // 每过一关随机获得一个密码字母（顺序随机）。第 5 关后把它们排成 TRUTH，再竖着展开成下面的含义
+  truth: {
+    word: 'TRUTH',
+    meanings: ['Translation', 'Retention of Culture', 'Understanding the Audience', 'Translation Constraints', 'Human Judgment'],
+    intro: '五张纸条都在你手里了。\n把它们排成正确的顺序，最后的文件才会打开。',
+    hint: '提示：失踪的翻译官一直在寻找的东西。',
+    outro: '这就是翻译的真相。',
+  },
+  // 15 题每次游戏随机打乱，平均分到 5 个关卡（false = 按原顺序）
+  shuffleQuestions: true,
+
   finalMission: {
     intro: [
       { speaker: 'Chief Game Master', text: 'You have completed all five stations. But you still don\'t know what happened to the missing translator.' },

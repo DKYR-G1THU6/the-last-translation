@@ -259,6 +259,62 @@
     });
   };
 
+  // 第 5 关后：把五个字母排成 TRUTH，然后转成竖排并展开含义
+  UI.truthPuzzle = function (letters, T) {
+    return new Promise(res => {
+      const el = screen('dim truth', `<div class="tp">
+        <div class="tp-intro">${esc(T.intro)}</div>
+        <div class="tp-slots">${letters.map((_, i) => `<div class="tp-slot" data-s="${i}"></div>`).join('')}</div>
+        <div class="tp-pool">${letters.map((w, i) => `<div class="slip tp-l" data-i="${i}">${esc(w)}</div>`).join('')}</div>
+        <div class="tp-msg"></div>
+        <div class="tp-acro"></div>
+        <div class="row tp-done" style="display:none"><button class="btn primary">进入最终任务</button></div></div>`);
+      const slots = [...el.querySelectorAll('.tp-slot')], pool = $(el, '.tp-pool'), msg = $(el, '.tp-msg');
+      const placed = new Array(letters.length).fill(null);
+      let wrong = 0, locked = false;
+      const check = () => {
+        if (placed.some(p => p == null)) return;
+        const word = placed.map(i => letters[i]).join('');
+        if (word === T.word) { locked = true; SFX.play('correct'); setTimeout(reveal, 500); return; }
+        wrong++; SFX.play('wrong'); msg.textContent = wrong >= 2 ? T.hint : '顺序不对……';
+        el.querySelector('.tp-slots').classList.add('shake');
+        setTimeout(() => {
+          el.querySelector('.tp-slots').classList.remove('shake');
+          placed.forEach((li, s) => { pool.appendChild(el.querySelector(`.tp-l[data-i="${li}"]`)); placed[s] = null; });
+        }, 600);
+      };
+      el.querySelectorAll('.tp-l').forEach(b => tap(b, () => {
+        if (locked) return;
+        const li = +b.dataset.i, at = placed.indexOf(li);
+        SFX.play('click');
+        if (at >= 0) { placed[at] = null; pool.appendChild(b); return; }
+        const s = placed.indexOf(null); placed[s] = li; slots[s].appendChild(b); check();
+      }));
+      function reveal() {
+        msg.textContent = '';
+        $(el, '.tp-intro').style.opacity = 0; pool.style.display = 'none';
+        // 记下横排位置，切换成竖排，再用 transform 从旧位置慢慢移到新位置
+        const box = $(el, '.tp-slots');
+        const first = slots.map(s => s.getBoundingClientRect());
+        box.classList.add('vertical');
+        const last = slots.map(s => s.getBoundingClientRect());
+        slots.forEach((s, i) => { s.style.transition = 'none'; s.style.transform = `translate(${first[i].left - last[i].left}px, ${first[i].top - last[i].top}px)`; });
+        void box.offsetWidth;
+        slots.forEach((s, i) => { s.style.transition = `transform 1.6s cubic-bezier(.6,0,.3,1) ${i * 0.15}s`; s.style.transform = 'none'; });
+        SFX.play('glitch');
+        setTimeout(() => {
+          slots.forEach((s, i) => {
+            const rest = document.createElement('span'); rest.className = 'tp-rest'; s.appendChild(rest);
+            const full = T.meanings[i] || '', tail = full.slice(1);
+            setTimeout(() => { let k = 0; const iv = setInterval(() => { rest.textContent = tail.slice(0, ++k); if (k % 2) SFX.play('type', 0.4); if (k >= tail.length) clearInterval(iv); }, 55); }, i * 900);
+          });
+          setTimeout(() => { $(el, '.tp-acro').textContent = T.outro; $(el, '.tp-done').style.display = ''; }, letters.length * 900 + 800);
+        }, 1600 + letters.length * 150);
+      }
+      tap($(el, '.tp-done .btn'), () => { close(el); res(); });
+    });
+  };
+
   UI.gameOver = function (reason) {
     return new Promise(res => {
       const el = screen('dim over', `<div style="text-align:center"><h1>SYSTEM LOCKED</h1><div style="margin-bottom:16px;color:#c0a0a0">${esc(reason)}</div>

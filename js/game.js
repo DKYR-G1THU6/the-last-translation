@@ -15,22 +15,36 @@
 
   // ---------------- 存档 ----------------
   const G = { nickname: '', gender: 'm', difficulty: 'hard', level: 0, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} };
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  // 这一局的题目顺序和密码字母（存进存档，继续游戏/重试都不变）
+  function ensureRun() {
+    const n = D.levels.length;
+    const all = []; D.levels.forEach((L, l) => L.questions.forEach((_, q) => all.push([l, q])));
+    if (!Array.isArray(G.qorder) || G.qorder.length !== all.length) G.qorder = D.shuffleQuestions === false ? all : shuffle(all);
+    if (!Array.isArray(G.letters) || G.letters.length !== n) G.letters = shuffle(D.truth.word.split(''));
+  }
+  function levelQuestions(i) {
+    ensureRun();
+    return G.qorder.slice(i * 3, i * 3 + 3).map(([l, q], k) => Object.assign({}, D.levels[l].questions[q], { task: 'Question ' + (i * 3 + k + 1), _hints: D.levels[l].hints }));
+  }
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {} }); }
+  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null }); ensureRun(); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
+  // 每个迷宫格 = 3×3 地板 + 1 格墙（道路宽 3 格，方便绕开怪物）
+  const CS = 4, FL = CS - 1;
   function genMaze(cw, ch, braid) {
-    const W = cw * 3 + 1, H = ch * 3 + 1;
+    const W = cw * CS + 1, H = ch * CS + 1;
     const grid = []; for (let y = 0; y < H; y++) grid.push(new Array(W).fill(1));
     const adj = []; for (let i = 0; i < cw * ch; i++) adj.push([]);
     const id = (x, y) => y * cw + x;
-    const carveCell = (cx, cy) => { for (let dy = 1; dy <= 2; dy++) for (let dx = 1; dx <= 2; dx++) grid[cy * 3 + dy][cx * 3 + dx] = 0; };
+    const carveCell = (cx, cy) => { for (let dy = 1; dy <= FL; dy++) for (let dx = 1; dx <= FL; dx++) grid[cy * CS + dy][cx * CS + dx] = 0; };
     const link = (ax, ay, bx, by) => {
       adj[id(ax, ay)].push(id(bx, by)); adj[id(bx, by)].push(id(ax, ay));
-      if (bx !== ax) { const wx = Math.max(ax, bx) * 3; for (let dy = 1; dy <= 2; dy++) grid[ay * 3 + dy][wx] = 0; }
-      else { const wy = Math.max(ay, by) * 3; for (let dx = 1; dx <= 2; dx++) grid[wy][ax * 3 + dx] = 0; }
+      if (bx !== ax) { const wx = Math.max(ax, bx) * CS; for (let dy = 1; dy <= FL; dy++) grid[ay * CS + dy][wx] = 0; }
+      else { const wy = Math.max(ay, by) * CS; for (let dx = 1; dx <= FL; dx++) grid[wy][ax * CS + dx] = 0; }
     };
     const seen = new Array(cw * ch).fill(false);
     const stack = [[0, 0]]; seen[0] = true; carveCell(0, 0);
@@ -87,7 +101,7 @@
   // ---------------- 场景：关卡 ----------------
   class Level extends Phaser.Scene {
     constructor() { super('Level'); }
-    init(data) { this.retry = !!data.retry; this.index = data.index || 0; this.L = D.levels[this.index]; }
+    init(data) { this.retry = !!data.retry; this.index = data.index || 0; this.L = D.levels[this.index]; this.Qs = levelQuestions(this.index); }
 
     create() {
       const L = this.L, S = D.settings;
@@ -117,7 +131,7 @@
       }
 
       // --- 放置物品 ---
-      const cellXY = c => ({ x: ((c % mz.cw) * 3 + 2) * T, y: (((c / mz.cw) | 0) * 3 + 2) * T });
+      const cellXY = c => ({ x: ((c % mz.cw) * CS + 1 + FL / 2) * T, y: (((c / mz.cw) | 0) * CS + 1 + FL / 2) * T });
       const cells = mz.adj.map((_, i) => i);
       const exitCell = cells.reduce((a, b) => mz.dist[b] > mz.dist[a] ? b : a, 0);
       const used = new Set([0, exitCell]);
@@ -800,8 +814,8 @@
       }
       // 译稿
       this.setPaused(true); SFX.play('page');
-      const qi = this.solved, q = this.L.questions[qi];
-      const r = await UI.question(q, { header: `${this.L.name} · 文件 ${qi + 1}/3`, hints: this.L.hints, wrongCount: this.wrong[qi] });
+      const qi = this.solved, q = this.Qs[qi];
+      const r = await UI.question(q, { header: `${this.L.name} · 文件 ${qi + 1}/3`, hints: q._hints || this.L.hints, wrongCount: this.wrong[qi] });
       if (r.result === 'correct') {
         this.solved++; t.done = true;
         this.tweens.add({ targets: [t.img, t.glow], alpha: 0, scale: 2, duration: 500, onComplete: () => { t.img.destroy(); t.glow.destroy(); } });
@@ -871,6 +885,7 @@
       const lv = parseInt(params.get('level'), 10);
       if (lv >= 1 && lv <= D.levels.length) { resetG('测试', 'm', params.has('easy') ? 'easy' : 'hard'); this.startLevel(lv - 1); return; }
       if (params.has('final')) { resetG('测试'); this.finalMission(); return; }
+      if (params.has('truth')) { resetG('测试'); G.clues = G.letters.slice(); this.game.scene.start('Menu'); UI.truthPuzzle(G.clues.slice(), D.truth).then(() => this.finalMission()); return; }
       this.toTitle();
     },
     stopAll() { ['Level', 'Menu'].forEach(k => { if (this.game.scene.isActive(k) || this.game.scene.isPaused(k)) this.game.scene.stop(k); }); },
@@ -900,11 +915,16 @@
     },
     async levelCleared(i) {
       const L = D.levels[i];
-      G.clues[i] = L.clue; G.level = i + 1; persist();
+      ensureRun();
+      G.clues[i] = G.letters[i]; G.level = i + 1; persist();
       await UI.dialog(L.outro);
-      await UI.clue(L.clue, D.levels.map((_, k) => G.clues[k] || null), i);
+      await UI.clue(G.letters[i], D.levels.map((_, k) => G.clues[k] || null), i);
       if (i + 1 < D.levels.length) { this.startLevel(i + 1); UI.toast('过关奖励：生命 +1', 2200); }
-      else this.finalMission();
+      else {
+        this.stopAll(); this.game.scene.start('Menu');
+        await UI.truthPuzzle(G.clues.slice(), D.truth);
+        this.finalMission();
+      }
     },
     async finalMission() {
       const F = D.finalMission;
