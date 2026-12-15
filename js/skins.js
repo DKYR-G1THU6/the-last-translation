@@ -28,7 +28,7 @@
     moose: { name: '麋鹿', head: '#6e4c30', headS: '#4e341e', headH: '#8e6a48', limb: '#6e4c30', limbH: '#8e6a48', belly: '#a08060', bellyH: '#bca080', foot: '#2a1a10' },
     shiba: { name: '柴犬', head: '#e2914a', headS: '#bc7032', headH: '#f4b070', limb: '#e2914a', limbH: '#f4b070', belly: '#fbe8cc', bellyH: '#ffffff', foot: '#fbe8cc' },
   };
-  const animalOf = id => (id && id.startsWith('king_') && ANIMALS[id.slice(5)]) ? id.slice(5) : 'tapir';
+  const animalOf = id => (id && id.startsWith('king_') && ANIMALS[id.slice(5)]) ? id.slice(5) : 'moose';
 
   function drawKingSmall(p, dir, L1, L2, an) {
     const A = ANIMALS[an], K = KING;
@@ -215,10 +215,10 @@
         p(9, 6, C.mus, 3, 1); p(12, 6, C.mus); p(13, 5, C.mus);                               // 翘起来的胡子
         p(8, 6, C.blush);
       }
-      // 头顶上的 3 根香蕉
-      p(4, 0, O, 3, 4); p(6, 0, O, 4, 4); p(9, 0, O, 3, 4);
-      p(5, 1, C.ban, 1, 2); p(7, 1, C.ban, 2, 2); p(10, 1, C.ban, 1, 2); p(8, 1, C.banS, 1, 2);
-      p(5, 0, C.tip); p(7, 0, C.tip); p(10, 0, C.tip); p(5, 3, C.stem, 6, 1);
+      // 头顶上的一根香蕉
+      p(4, 1, O, 8, 3); p(9, 0, O, 3, 2);
+      p(5, 2, C.ban, 5, 1); p(9, 1, C.ban, 2, 1); p(6, 2, C.banH, 2, 1);
+      p(5, 2, C.tip); p(10, 1, C.tip);
     } else {
       drawKingSmall(p, dir, L1, L2, animalOf(id));
     }
@@ -264,14 +264,14 @@
       px(12, 13, C.mus, 8, 2); px(13, 13, C.musH, 2, 1); px(17, 13, C.musH, 2, 1);
       px(10, 14, C.mus, 2, 1); px(20, 14, C.mus, 2, 1); px(9, 13, C.mus, 1, 1); px(22, 13, C.mus, 1, 1); px(9, 12, C.mus); px(22, 12, C.mus);
       px(15, 15, '#a04848', 2, 1);                                        // 小嘴
-      // 头顶上的 3 根香蕉
+      // 头顶上的一根香蕉
       px(9, 8, C.hair, 14, 1); px(10, 8, '#8a7a70', 3, 1);
       // 每根香蕉 = 一条弯弯的粗曲线（二次贝塞尔），先画黑边再填黄色
       const curve = (a, c1, z, r, col) => { for (let t = 0; t <= 1.0001; t += 0.02) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * c1[0] + t * t * z[0], y = u * u * a[1] + 2 * u * t * c1[1] + t * t * z[1], rr = r * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.15))); px(Math.round(x - rr), Math.round(y - rr), col, Math.max(1, Math.round(rr * 2)), Math.max(1, Math.round(rr * 2))); } };
-      const nanas = [[[15, 8], [8, 5], [10, 0]], [[16, 8], [24, 5], [22, 0]], [[16, 8], [13, 3], [16, -0.5]]];
+      const nanas = [[[12, 7], [20, 8], [21, 1]]];   // 一根弯弯的香蕉
       nanas.forEach(([a, c1, z]) => curve(a, c1, z, 2.1, O));
       nanas.forEach(([a, c1, z]) => { curve(a, c1, z, 1.3, C.ban); curve([a[0] + 0.6, a[1]], [c1[0] + 0.6, c1[1]], [z[0] + 0.6, z[1]], 0.5, C.banS); px(Math.round(z[0]), Math.max(0, Math.round(z[1])), C.tip); });
-      px(14, 7, O, 4, 2); px(15, 7, C.stem, 2, 1);
+      px(10, 6, O, 3, 3); px(11, 7, C.tip);
     } else {
       drawKingBig(px, b, blink, animalOf(id));
     }
@@ -280,7 +280,7 @@
   window.SKINS = {
     list: [
       { id: 'diplomat', name: '外交官', unlock: '简单模式首次通关' },
-      { id: 'king_tapir', name: '无法超越的存在', unlock: '困难模式首次通关' },
+      { id: 'king_moose', name: '无法超越的存在', unlock: '困难模式首次通关' },
     ],
     drawSmall, drawBig, ANIMALS,
   };
