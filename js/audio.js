@@ -43,6 +43,40 @@
     s.connect(f); f.connect(g); g.connect(out || A.sfx); s.start(t, Math.random()); s.stop(t + d + 0.05);
   }
 
+  // 怪物叫声（远处环境音，跟 BGM 一起随机出现）。vol 0~1，pan -1~1
+  function voice(type, freq, f2, dur, peak, filt, fq, vib, vibAmt, out) {
+    const t = now(), o = A.ctx.createOscillator(), g = A.ctx.createGain(), f = A.ctx.createBiquadFilter(), l = A.ctx.createOscillator(), lg = A.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    l.frequency.value = vib; lg.gain.value = vibAmt; l.connect(lg); lg.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.value = filt; f.Q.value = fq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(out); o.start(t); l.start(t); o.stop(t + dur + 0.05); l.stop(t + dur + 0.05);
+  }
+  A.cry = function (kind, vol, pan) {
+    if (!A.ctx || !A.settings.sfx) return;
+    const t = now(), v = vol == null ? 0.6 : vol;
+    const out = A.ctx.createStereoPanner ? A.ctx.createStereoPanner() : A.ctx.createGain();
+    if (out.pan) out.pan.value = pan || 0;
+    // 远处的感觉：低通 + 回声
+    const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    const dl = A.ctx.createDelay(1); dl.delayTime.value = 0.23; const fb = A.ctx.createGain(); fb.gain.value = 0.35;
+    out.connect(lp); lp.connect(A.sfx); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(A.sfx);
+    setTimeout(() => { try { out.disconnect(); lp.disconnect(); dl.disconnect(); fb.disconnect(); } catch (e) { } }, 6000);
+    if (kind === 'stalker') {          // 失语者：沙哑、断断续续的尖叫
+      voice('sawtooth', 520, 900, 0.5, 0.16 * v, 1400, 4, 23, 60, out);
+      setTimeout(() => A.ctx && voice('sawtooth', 820, 380, 1.1, 0.2 * v, 1200, 3, 31, 90, out), 380);
+      noise(t + 0.35, 1.0, 0.07 * v, 'bandpass', 2500, 2, out);
+    } else if (kind === 'wanderer') {  // 误译体：低沉拖长的呻吟
+      voice('sawtooth', 110, 70, 2.4, 0.22 * v, 420, 2, 5, 8, out);
+      voice('triangle', 165, 98, 2.4, 0.12 * v, 600, 2, 4.5, 6, out);
+      noise(t, 2.2, 0.05 * v, 'lowpass', 300, 1, out);
+    } else {                           // 审核员：石头摩擦 + 扭曲的耳语
+      noise(t, 1.4, 0.16 * v, 'bandpass', 160, 6, out);
+      noise(t + 0.2, 1.1, 0.1 * v, 'bandpass', 90, 8, out);
+      setTimeout(() => { if (!A.ctx) return; noise(now(), 1.2, 0.06 * v, 'bandpass', 3200, 6, out); voice('square', 240, 230, 1.2, 0.05 * v, 1800, 8, 7, 40, out); }, 900);
+    }
+  };
+
   A.play = function (name, opt) {
     if (!A.ctx || !A.settings.sfx) return;
     const t = now();

@@ -222,6 +222,7 @@
 
       this.sprintMode = false; this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
+      this.cryTypes = [...new Set((this.L.monsters || []).map(m => m.type))]; this.cryT = 4 + Math.random() * 6;
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
       // --- 怪物 ---
@@ -515,6 +516,13 @@
       const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, Math.ceil(this.hp)))];
       let hbInt = HB[0], hbVol = HB[1];
       if (nearest < 320) { const f = 1 - nearest / 320; hbInt = Math.min(hbInt, 1.3 - f * 0.9); hbVol = Math.max(hbVol, 0.4 + f * f * 1.8 + f * 0.6); }
+      // 怪物叫声：本关有哪种怪物就随机放哪种的叫声；一次只叫一种，叫完全部要等一段时间
+      this.cryT -= dt;
+      if (this.cryT <= 0 && this.cryTypes.length && !this.ending) {
+        const k = this.cryTypes[(Math.random() * this.cryTypes.length) | 0];
+        SFX.cry(k, 0.45 + Math.random() * 0.35, Math.random() * 1.6 - 0.8);
+        this.cryT = D.settings.monsterCryGap[0] + Math.random() * (D.settings.monsterCryGap[1] - D.settings.monsterCryGap[0]);
+      }
       this.heartT -= dt;
       if (this.heartT <= 0) { SFX.play('heart', hbVol); this.heartT = hbInt; }
       // 喘气：4 格血开始

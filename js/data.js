@@ -37,6 +37,7 @@ window.GAME_DATA = {
     monsterDamage: 1,       // 被怪物碰到扣几滴血
     invulnSeconds: 3,       // 受伤后几秒内无敌（角色闪烁）
     batteryDrainPerSec: 5,  // 手电每秒耗电（满电 100 → 一直开着大约 20 秒用完）
+    monsterCryGap: [14, 26],     // 怪物叫声间隔（秒）：每次叫完，所有怪物都要等这么久才会再叫
     wrongAnswerAlertsMonsters: true, // 答错时怪物会听到声音赶过来
   },
 
