@@ -189,8 +189,8 @@
       // 只放在没有题目、道具、家具的格子里；不放在格子正中；每格最多 2 块；每条通道口至少留 2 格宽；放完检查整张图仍然连通
       const holeCells = new Set();
       {
-        const HOLES = (D.floorHoles && D.floorHoles.holes || [3, 3, 4, 5, 6])[this.index] || 0;
-        const CRACKS = EASY() ? 0 : ((D.floorHoles && D.floorHoles.cracked || [0, 0, 3, 6, 9])[this.index] || 0);
+        const HOLES = (D.floorHoles && D.floorHoles.holes || [3, 4, 5, 7, 10])[this.index] || 0;
+        const CRACKS = EASY() ? 0 : ((D.floorHoles && D.floorHoles.cracked || [0, 0, 4, 8, 14])[this.index] || 0);
         const grid = mz.grid, MW = mz.W, MH = mz.H;
         const startT = [Math.floor(cellXY(0).x / T), Math.floor(cellXY(0).y / T)];
         const connected = () => {
@@ -232,15 +232,55 @@
           return 0;
         };
         for (let i = 0; i < HOLES; i++) place(2, Math.random() < 0.5 ? 1 : 2);
-        for (let left = CRACKS, guard = 0; left > 0 && guard < 20; guard++) left -= place(3, left >= 2 && Math.random() < 0.6 ? 2 : 1);
+        for (let left = CRACKS, guard = 0; left > 0 && guard < 40; guard++) left -= place(3, left >= 2 && Math.random() < 0.6 ? 2 : 1);
         for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
           if (grid[y][x] === 2 || grid[y][x] === 3) {
-            this.layer.putTileAt(grid[y][x] === 2 ? 8 : 9, x, y);
+            const tl = this.layer.putTileAt(grid[y][x] === 2 ? 8 : 9, x, y); tl.rotation = ((Math.random() * 4) | 0) * Math.PI / 2; tl.flipX = Math.random() < 0.5;
             const dcl = this.decalAt[y * MW + x]; if (dcl) { dcl.destroy(); delete this.decalAt[y * MW + x]; }
           }
         }
         this.layer.setCollision([3, 4, 5, 6, 7, 8]);
         this.crackTile = null; this.crackPending = [];
+      }
+
+      // --- 小水潭 / 小血潭（纯装饰，1×2 或 2×2 格）---
+      this.puddles = [];
+      {
+        const PD = D.puddles || { water: [2, 2, 3, 3, 3], blood: [1, 2, 2, 3, 4] };
+        const grid = mz.grid;
+        const make = (kind, w, h) => {
+          const key = `pud_${kind}_${w}_${h}_${(Math.random() * 3) | 0}`;
+          if (!this.textures.exists(key)) {
+            const px = 2, W2 = w * T / px, H2 = h * T / px, tex = this.textures.createCanvas(key, w * T, h * T), c = tex.context;
+            const blobs = []; for (let i = 0; i < 3 + w * h; i++) blobs.push([W2 * (0.2 + Math.random() * 0.6), H2 * (0.2 + Math.random() * 0.6), Math.min(W2, H2) * (0.18 + Math.random() * 0.2)]);
+            const base = kind === 'water' ? ['#1c2a32', '#2a3c46', '#5a7a88'] : ['#3a0606', '#5a0c0a', '#8a2a22'];
+            for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+              let v = 0; blobs.forEach(([bx, by, r]) => { const dd = ((x - bx) ** 2 + (y - by) ** 2) / (r * r); v += Math.max(0, 1 - dd); });
+              if (v > 0.35) { c.fillStyle = v > 0.9 ? base[1] : base[0]; c.fillRect(x * px, y * px, px, px); }
+              else if (v > 0.25 && Math.random() < 0.5) { c.fillStyle = base[0]; c.fillRect(x * px, y * px, px, px); }
+            }
+            for (let i = 0; i < 4; i++) { const [bx, by] = blobs[i]; c.fillStyle = base[2]; c.fillRect(Math.round(bx) * px, Math.round(by - 1) * px, px * 2, px); }   // 反光
+            tex.refresh();
+          }
+          return key;
+        };
+        const tryPlace = kind => {
+          for (let t = 0; t < 40; t++) {
+            const w = Math.random() < 0.5 ? 1 : 2, h = 2, flip = Math.random() < 0.5, ww = flip ? h : w, hh = flip ? w : h;
+            const x = 1 + ((Math.random() * (mz.W - 2 - ww)) | 0), y = 1 + ((Math.random() * (mz.H - 2 - hh)) | 0);
+            let ok = true;
+            for (let yy = y; yy < y + hh && ok; yy++) for (let xx = x; xx < x + ww; xx++) if (grid[yy][xx] !== 0) { ok = false; break; }
+            if (!ok || Phaser.Math.Distance.Between((x + ww / 2) * T, (y + hh / 2) * T, cellXY(0).x, cellXY(0).y) < 64) continue;
+            if (this.puddles.some(p => x < p.x + p.w && x + ww > p.x && y < p.y + p.h && y + hh > p.y)) continue;
+            const img = this.add.image(x * T, y * T, make(kind, ww, hh)).setOrigin(0).setDepth(1.1).setAlpha(kind === 'water' ? 0.75 : 0.85);
+            this.puddles.push({ kind, x, y, w: ww, h: hh, img, rect: new Phaser.Geom.Rectangle(x * T + 4, y * T + 4, ww * T - 8, hh * T - 8) });
+            return;
+          }
+        };
+        for (let i = 0; i < (PD.water[this.index] || 0); i++) tryPlace('water');
+        for (let i = 0; i < (PD.blood[this.index] || 0); i++) tryPlace('blood');
+        if (!this.textures.exists('footprint')) { const ft = this.textures.createCanvas('footprint', 6, 10), fc = ft.context; fc.fillStyle = '#fff'; fc.fillRect(1, 0, 4, 5); fc.fillRect(0, 1, 6, 3); fc.fillRect(1, 6, 4, 4); ft.refresh(); }
+        this.wet = null; this.footDist = 0; this.footSide = 1; this.footprints = [];
       }
 
       // 地面摆设（不挡路，只是装饰）
@@ -550,6 +590,7 @@
         this.player.anims.play(this.pkey + dir, true); this.lastDir = dir;
         this.player.anims.timeScale = this.sprinting ? 1.6 : 1;
         if (this.hp <= 2) { this.dripT = (this.dripT || 0) - dt; if (this.dripT <= 0) { this.bleed(false); this.dripT = this.hp <= 1 ? 0.5 : 0.9; } }
+        this.updateFootprints(dt);
         this.stepT -= dt;
         if (this.stepT <= 0) { SFX.play('step', this.sprinting ? 1.3 : 0.8); this.stepT = this.sprinting ? 0.24 : 0.36; }
       } else { this.player.anims.stop(); }
@@ -597,6 +638,26 @@
     }
 
     // ---------------- 视线与光照 ----------------
+    // 踩过水潭/血潭后留下 4~5 格逐渐变淡的脚印
+    updateFootprints(dt) {
+      if (!this.puddles) return;
+      const pc = this.player.body.center;
+      const inP = this.puddles.find(p => p.rect.contains(pc.x, pc.y));
+      if (inP) this.wet = { kind: inP.kind, left: (4 + Math.random()) * T, total: 4.5 * T };
+      if (!this.wet) return;
+      const v = this.player.body.velocity, sp = Math.hypot(v.x, v.y);
+      this.footDist += sp * dt;
+      if (this.footDist < 13) return;
+      this.footDist = 0;
+      if (!inP) { this.wet.left -= 13; if (this.wet.left <= 0) { this.wet = null; return; } }
+      const a = Math.atan2(v.y, v.x), side = (this.footSide = -this.footSide) * 3;
+      const fx = pc.x + Math.cos(a + Math.PI / 2) * side, fy = pc.y + 4 + Math.sin(a + Math.PI / 2) * side;
+      const k = inP ? 1 : this.wet.left / this.wet.total;
+      const f = this.add.image(fx, fy, 'footprint').setDepth(1.15).setRotation(a + Math.PI / 2).setTint(this.wet.kind === 'water' ? 0x4a6a78 : 0x9a1812).setAlpha(0.15 + 0.75 * k).setScale(1.15);
+      this.footprints.push(f);
+      if (this.footprints.length > 160) this.footprints.shift().destroy();
+    }
+
     // 碎裂地板：主角踩上去会咔嚓响，离开后（主角和怪物都不在上面时）塌成空洞。怪物踩不会塌
     updateCracks() {
       if (!this.crackPending) return;
@@ -610,7 +671,7 @@
       this.crackPending = this.crackPending.filter(k => {
         const x = k % MW, y = (k / MW) | 0, x0 = x * T, y0 = y * T;
         if (bodies.some(b => b.right > x0 && b.x < x0 + T && b.bottom > y0 && b.y < y0 + T)) return true;
-        this.grid[y][x] = 2; this.layer.putTileAt(8, x, y);
+        this.grid[y][x] = 2; const tl = this.layer.putTileAt(8, x, y); tl.rotation = ((Math.random() * 4) | 0) * Math.PI / 2;
         SFX.play('crumble');
         for (let i = 0; i < 4; i++) { const d = this.add.image(x0 + 16 + (Math.random() - 0.5) * 20, y0 + 16 + (Math.random() - 0.5) * 20, 'decals', 'crack').setDepth(1.4).setTint(0x6a5a48).setScale(0.5); this.tweens.add({ targets: d, alpha: 0, scale: 0.1, y: d.y + 6, duration: 600, onComplete: () => d.destroy() }); }
         this.buildGuide();
