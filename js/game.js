@@ -708,14 +708,19 @@
       const A = this.shadeAnim;
       if (A) {
         A.t += dt;
-        if (A.creep) {   // 摸黑时：慢慢靠近到身边微光的最外圈，停一下，再极快地闪走
-          const pl = this.player, ang = A.ang;
-          let dist, ph = A.t;
-          if (ph < A.inT) dist = 120 - (120 - 58) * (ph / A.inT);
-          else if (ph < A.inT + 0.5) dist = 58;
-          else { this.shade.setVisible(false); this.shadeAnim = null; this.dropShadePrints(pl.x + Math.cos(ang) * 58, pl.y + Math.sin(ang) * 58, A.away); SFX.play('whoosh', 0.7); return this.updateShadeTail(dt, beam); }
-          this.shade.setPosition(pl.x + Math.cos(ang) * dist, pl.y + Math.sin(ang) * dist).setVisible(true).setFlipX(Math.cos(ang) > 0);
-          if (beam) { this.shade.setVisible(false); this.shadeAnim = null; }
+        if (A.creep) {   // 摸黑时：慢慢靠近到身边微光的最外圈；玩家不动它就一直站着看，玩家一动（以为被发现了）或开灯就极快闪走
+          const pl = this.player, ang = A.ang, moved = Math.hypot(pl.body.velocity.x, pl.body.velocity.y) > 5;
+          if (A.t < A.inT) {
+            const dist = 120 - (120 - 58) * (A.t / A.inT);
+            A.x = pl.x + Math.cos(ang) * dist; A.y = pl.y + Math.sin(ang) * dist;
+          }
+          const watching = A.t >= A.inT;
+          if (beam || (watching && moved) || (!watching && moved && A.t > A.inT * 0.6)) {
+            this.shade.setVisible(false); this.shadeAnim = null;
+            if (A.t > A.inT * 0.5) { this.dropShadePrints(A.x, A.y, A.away); SFX.play('whoosh', 0.7); }
+            return this.updateShadeTail(dt, beam);
+          }
+          this.shade.setPosition(A.x, A.y).setVisible(true).setFlipX(pl.x > A.x);
           return this.updateShadeTail(dt, beam);
         }
         const k = A.t < A.hold ? 0 : Math.min(1, (A.t - A.hold) / A.dur);
