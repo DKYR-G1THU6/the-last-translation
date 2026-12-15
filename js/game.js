@@ -803,6 +803,10 @@
       if (r.result === 'correct') {
         this.solved++; t.done = true;
         this.tweens.add({ targets: [t.img, t.glow], alpha: 0, scale: 2, duration: 500, onComplete: () => { t.img.destroy(); t.glow.destroy(); } });
+        if (q.secret) {   // 文件里藏着的秘密（彩蛋）
+          SFX.play('glitch'); await UI.note(q.secret.title, q.secret.text);
+          if (!G.notesFound[q.secret.title]) { G.notesFound[q.secret.title] = 1; G.stats.notes++; }
+        }
         if (q.type !== 'choice') G.answers.push({ q: `${this.L.name} ${q.task || ''}`, a: r.answer });
         if (this.solved >= 3) this.unlockDoor();
         else UI.toast(`获得钥匙碎片 ${this.solved}/3`);
