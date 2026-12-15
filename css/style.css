@@ -94,6 +94,15 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .panel h2 { margin: 0 0 10px; font-size: 18px; letter-spacing: 0.2em; color: #c04040; }
 .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid #2a1a1a; font-size: 15px; }
 .toggle button { min-width: 70px; }
+.toggle.vol { gap: 12px; }
+.toggle.vol span { flex: 0 0 auto; min-width: 5em; }
+.toggle.vol b { font-weight: normal; color: #c8b89a; min-width: 2.6em; text-align: right; font-size: 13px; }
+.toggle input[type=range] { --p: 100%; flex: 1; -webkit-appearance: none; appearance: none; height: 28px; background: transparent; margin: 0; touch-action: none; cursor: pointer; }
+.toggle input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #b03030 var(--p), #4a3a34 var(--p)); }
+.toggle input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #4a3a34; }
+.toggle input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #b03030; }
+.toggle input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #c83a3a; border: 2px solid #e8d8b0; margin-top: -7px; box-shadow: 0 0 6px rgba(200, 60, 60, 0.6); }
+.toggle input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #c83a3a; border: 2px solid #e8d8b0; }
 .over h1 { color: #b01818; font-size: clamp(26px, 9vh, 52px); letter-spacing: 0.2em; margin: 0 0 6px; text-shadow: 0 0 20px #600; }
 .final { flex-direction: column; text-align: center; background: #000; }
 .final .big { font-family: "Courier New", monospace; color: #e03030; font-size: clamp(18px, 6vh, 38px); white-space: pre-wrap; letter-spacing: 0.08em; text-shadow: 2px 0 rgba(0, 255, 255, 0.3), -2px 0 rgba(255, 0, 0, 0.5); animation: glitch 2.5s infinite; }

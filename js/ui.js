@@ -94,8 +94,8 @@
       const el = screen('dim', `
         <div class="panel">
           <h2>设置</h2>
-          <div class="toggle"><span>背景音乐</span><button class="btn small" id="bgm"></button></div>
-          <div class="toggle"><span>音效</span><button class="btn small" id="sfx"></button></div>
+          <div class="toggle vol"><span>背景音乐</span><input type="range" min="0" max="100" step="1" id="bgm"><b id="bgmv"></b></div>
+          <div class="toggle vol"><span>音效</span><input type="range" min="0" max="100" step="1" id="sfx"><b id="sfxv"></b></div>
           <div class="toggle"><span>小地图（显示走过的地方）</span><button class="btn small" id="map"></button></div>
           <div class="toggle"><span>指引箭头</span><button class="btn small" id="guide"></button></div>
           <div class="row">
@@ -103,10 +103,18 @@
             ${inGame ? '<button class="btn" id="quit">返回标题</button>' : ''}
           </div>
         </div>`);
-      const paint = () => { $(el, '#bgm').textContent = s.bgm ? '开' : '关'; $(el, '#sfx').textContent = s.sfx ? '开' : '关'; $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; };
+      const fill = r => r.style.setProperty('--p', r.value + '%');
+      const paint = () => { ['bgm', 'sfx'].forEach(k => { const r = $(el, '#' + k); r.value = s[k + 'Vol']; fill(r); $(el, '#' + k + 'v').textContent = s[k + 'Vol']; }); $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; };
       paint();
-      tap($(el, '#bgm'), () => { s.bgm = !s.bgm; SFX.apply(); paint(); });
-      tap($(el, '#sfx'), () => { s.sfx = !s.sfx; SFX.apply(); paint(); SFX.play('click'); });
+      let lastClick = 0;
+      ['bgm', 'sfx'].forEach(k => {
+        const r = $(el, '#' + k);
+        r.addEventListener('input', () => {
+          s[k + 'Vol'] = +r.value; fill(r); $(el, '#' + k + 'v').textContent = r.value; SFX.apply();
+          if (k === 'sfx' && performance.now() - lastClick > 120) { lastClick = performance.now(); SFX.play('click'); }
+        });
+        ['pointerdown', 'touchstart'].forEach(ev => r.addEventListener(ev, e => e.stopPropagation()));
+      });
       tap($(el, '#guide'), () => { s.guide = s.guide === false; SFX.apply(); paint(); SFX.play('click'); });
       tap($(el, '#map'), () => { s.map = !s.map; SFX.apply(); paint(); SFX.play('click'); });
       tap($(el, '#back'), () => { close(el); res('resume'); });

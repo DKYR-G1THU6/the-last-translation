@@ -2,9 +2,14 @@
 (function () {
   const A = {
     ctx: null, master: null, sfx: null, bgm: null, bgmNodes: [], bgmTimer: null,
-    settings: { bgm: true, sfx: true },
+    settings: { bgm: true, sfx: true, bgmVol: 100, sfxVol: 100 },
   };
   try { Object.assign(A.settings, JSON.parse(localStorage.getItem('tlt_audio') || '{}')); } catch (e) { }
+  // 旧存档只有开/关：关 = 音量 0
+  if (A.settings.bgm === false && A.settings.bgmVol == null) A.settings.bgmVol = 0;
+  if (A.settings.sfx === false && A.settings.sfxVol == null) A.settings.sfxVol = 0;
+  if (!(A.settings.bgmVol >= 0)) A.settings.bgmVol = 100;
+  if (!(A.settings.sfxVol >= 0)) A.settings.sfxVol = 100;
   const saveSettings = () => { try { localStorage.setItem('tlt_audio', JSON.stringify(A.settings)); } catch (e) { } };
 
   A.unlock = function () {
@@ -22,10 +27,12 @@
     if (A.ctx.state === 'suspended') A.ctx.resume();
   };
   A.apply = function () {
+    A.settings.bgm = A.settings.bgmVol > 0; A.settings.sfx = A.settings.sfxVol > 0;
     saveSettings();
     if (!A.ctx) return;
-    A.sfx.gain.value = A.settings.sfx ? 1 : 0;
-    A.bgm.gain.value = A.settings.bgm ? 0.55 : 0;
+    const v = x => Math.pow(x / 100, 1.6);   // 听感上更均匀
+    A.sfx.gain.value = v(A.settings.sfxVol);
+    A.bgm.gain.value = 0.55 * v(A.settings.bgmVol);
   };
   document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend(); else A.ctx.resume(); });
 

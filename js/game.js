@@ -73,6 +73,77 @@
   }
 
   // ---------------- 场景：启动 ----------------
+  // 三种怪物的血脚印（白色像素图，用时染成血色）
+  const MON_PRINT = {
+    stalker: { gap: 30, side: 6, trail: 6, scale: 1.5 },   // 失语者：细长的手印，长指和尖爪
+    wanderer: { gap: 17, side: 5, trail: 5, scale: 1.3 },   // 误译体：鼓胀的一团，周围溅着小点，方向乱七八糟
+    statue: { gap: 9, side: 0, trail: 6, scale: 1.4 },      // 凝视者：没有脚，石座在地上拖出来的刮痕
+  };
+  function makeMonsterPrints(scene) {
+    const pix = (key, rows) => {
+      if (scene.textures.exists(key)) return;
+      const h = rows.length, w = rows[0].length, t = scene.textures.createCanvas(key, w, h), c = t.context;
+      c.fillStyle = '#fff';
+      rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (r[x] === '#') c.fillRect(x, y, 1, 1); else if (r[x] === '+') { c.globalAlpha = 0.55; c.fillRect(x, y, 1, 1); c.globalAlpha = 1; } });
+      t.refresh();
+    };
+    pix('fp_stalker', [
+      '..+.....+....',
+      '..#.....#....',
+      '..#..+..#..+.',
+      '..#..#..#..#.',
+      '..#..#..#..#.',
+      '..#..#..#..#.',
+      '..#..#..#..#.',
+      '..#..#..#..#.',
+      '..#..#..#..#.',
+      '..#..#..#.#..',
+      '..##.#..#.#..',
+      '+..#.##.#.#..',
+      '#..#..#.#.#..',
+      '.#.##.####...',
+      '.#..######...',
+      '..#.######...',
+      '..########...',
+      '...######....',
+      '....#####....',
+      '....+###+....',
+      '.....+.+.....',
+    ]);
+    pix('fp_statue', [
+      '..+.....+..+..',
+      '#######+.####.',
+      '.+..+..........',
+      '..............',
+      '.+...+...+....',
+      '..............',
+      '.+..+.....+...',
+      '####.#######+.',
+      '..+....+......',
+    ].map(r => r.padEnd(14, '.').slice(0, 14)));
+    if (!scene.textures.exists('fp_wanderer')) {
+      const t = scene.textures.createCanvas('fp_wanderer', 16 * 3, 16), c = t.context;
+      for (let v = 0; v < 3; v++) {
+        const ox = v * 16, cx = ox + 8 + (Math.random() - 0.5) * 2, cy = 8 + (Math.random() - 0.5) * 2, r0 = 3.6 + Math.random();
+        const bumps = []; for (let i = 0; i < 4; i++) bumps.push([Math.random() * Math.PI * 2, 1 + Math.random() * 1.6]);
+        c.fillStyle = '#fff';
+        for (let y = 0; y < 16; y++) for (let x = ox; x < ox + 16; x++) {
+          const ang = Math.atan2(y - cy, x - cx), d = Math.hypot(x - cx, y - cy);
+          let r = r0; bumps.forEach(([ba, bs]) => { r += bs * Math.max(0, Math.cos(ang - ba)) ** 6; });
+          if (d < r) { c.globalAlpha = d > r - 1.2 ? 0.6 : 1; c.fillRect(x, y, 1, 1); }
+        }
+        c.globalAlpha = 1;
+        for (let i = 0; i < 5 + Math.random() * 3; i++) {   // 周围溅出来的小点
+          const ang = Math.random() * Math.PI * 2, d = r0 + 2.5 + Math.random() * 3;
+          const x = Math.round(cx + Math.cos(ang) * d), y = Math.round(cy + Math.sin(ang) * d);
+          if (x >= ox && x < ox + 16 && y >= 0 && y < 16) c.fillRect(x, y, Math.random() < 0.3 ? 2 : 1, 1);
+        }
+        t.add(String(v), 0, ox, 0, 16, 16);
+      }
+      t.refresh();
+    }
+  }
+
   class Boot extends Phaser.Scene {
     constructor() { super('Boot'); }
     create() {
@@ -318,6 +389,8 @@
         for (let i = 0; i < (PD.blood[this.index] || 0); i++) tryPlace('blood');
         if (!this.textures.exists('footprint')) { const ft = this.textures.createCanvas('footprint', 6, 10), fc = ft.context; fc.fillStyle = '#fff'; fc.fillRect(1, 0, 4, 5); fc.fillRect(0, 1, 6, 3); fc.fillRect(1, 6, 4, 4); ft.refresh(); }
         this.wet = null; this.footDist = 0; this.footSide = 1; this.footprints = [];
+        makeMonsterPrints(this);
+        this.monPrints = [];
       }
 
       // 地面摆设（不挡路，只是装饰）
@@ -677,7 +750,7 @@
 
       // 怪物
       let nearest = 9999;
-      this.monsters.forEach(m => { this.updateMonster(m, dt); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
+      this.monsters.forEach(m => { this.updateMonster(m, dt); this.monsterPrints(m); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
       // 心跳：血量越低越快越响；怪物越近也越快。取两者中更紧张的那个
       const HB = { 5: [1.5, 0.22], 4: [1.2, 0.35], 3: [0.85, 0.55], 2: [0.62, 0.75], 1: [0.42, 1.0] }[Math.max(1, Math.min(5, Math.ceil(this.hp)))];
       let hbInt = HB[0], hbVol = HB[1];
@@ -849,6 +922,33 @@
         this.tweens.add({ targets: sf, alpha: 0, duration: 9000, ease: 'Quad.easeIn', onComplete: () => sf.destroy() });
         this.shadeWet--;
       }
+    }
+
+    // 怪物踩过血潭（包括主角受伤留下的血）后留下各自的血脚印；水潭不会。谧影另有自己的脚印
+    monsterPrints(m) {
+      if (!this.puddles || !this.textures.exists('fp_' + m.type)) return;
+      const P = MON_PRINT[m.type];
+      if (!m.fpLast) m.fpLast = { x: m.x, y: m.y, d: 0, side: 1 };
+      const L = m.fpLast, dx = m.x - L.x, dy = m.y - L.y, step = Math.hypot(dx, dy);
+      if (this.puddles.some(p => p.kind === 'blood' && p.rect.contains(m.x, m.y + 4))) m.wet = { left: P.trail * T, total: P.trail * T, inP: true };
+      else if (m.wet) m.wet.inP = false;
+      if (step > 40) { L.x = m.x; L.y = m.y; return; }   // 传送/重生，不算走路
+      if (!m.wet || step < 0.01) return;
+      L.d += step; L.x = m.x; L.y = m.y;
+      if (L.d < P.gap) return;
+      L.d = 0;
+      if (!m.wet.inP) { m.wet.left -= P.gap; if (m.wet.left <= 0) { m.wet = null; return; } }
+      const a = Math.atan2(dy, dx), k = m.wet.inP ? 1 : m.wet.left / m.wet.total;
+      const side = P.side ? (L.side = -L.side) * P.side : 0;
+      let rot = a + Math.PI / 2, ox = 0;
+      if (m.type === 'wanderer') { rot += (Math.random() - 0.5) * 2.4; ox = (Math.random() - 0.5) * 6; }   // 误译体：每一步都歪向不同方向
+      if (m.type === 'statue') rot = a;
+      const fx = m.x + Math.cos(a + Math.PI / 2) * (side + ox), fy = m.y + 6 + Math.sin(a + Math.PI / 2) * (side + ox);
+      const flip = P.side && L.side < 0 ? -1 : 1;
+      const f = this.add.image(fx, fy, 'fp_' + m.type, m.type === 'wanderer' ? String((Math.random() * 3) | 0) : undefined)
+        .setDepth(1.15).setRotation(rot).setTint(0x8a1410).setAlpha(0.2 + 0.7 * k).setScale(P.scale * flip, P.scale);
+      this.monPrints.push(f);
+      if (this.monPrints.length > 220) this.monPrints.shift().destroy();
     }
 
     // 碎裂地板：主角踩上去会咔嚓响，离开后（主角和怪物都不在上面时）塌成空洞。怪物踩不会塌
@@ -1160,6 +1260,7 @@
     bleed(big) {
       const x = this.player.x + (Math.random() - 0.5) * 8, y = this.player.y + 10 + (Math.random() - 0.5) * 6;
       this.add.image(x, y, 'decals', big ? (Math.random() < 0.5 ? 'pool' : 'blood') : 'drop').setDepth(1.2).setAngle(Math.random() * 360).setScale(big ? 1 + Math.random() * 0.4 : 0.8 + Math.random() * 0.4).setAlpha(0.9);
+      if (big && this.puddles) this.puddles.push({ kind: 'blood', fresh: true, rect: new Phaser.Geom.Rectangle(x - 13, y - 11, 26, 22) });   // 受伤的血潭：主角和怪物踩到都会留脚印
       if (big) for (let i = 0; i < 3; i++) this.add.image(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 24, 'decals', 'drop').setDepth(1.2).setScale(0.6 + Math.random() * 0.5).setAlpha(0.85);
     }
 
