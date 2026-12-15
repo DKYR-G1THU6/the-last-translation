@@ -103,13 +103,12 @@
       if (st >= 1) { p(5, 3, D, 2, 1); p(9, 3, D, 2, 1); }
       if (st >= 2) { p(1, 8, O, 2, 4); p(13, 8, O, 2, 4); p(2, 8, A.limb, 1, 3); p(13, 8, A.limb, 1, 3); p(2, 8, A.limbH); p(13, 8, A.limbH);
         p(4, 9, M, 3, 1); p(9, 9, M, 3, 1); p(7, 8, M, 2, 1); }
-      if (st >= 3) { p(5, 4, RED); p(10, 4, RED); p(4, 7, STEAM); p(11, 7, STEAM); }
+      if (st >= 3) { p(5, 4, RED); p(10, 4, RED); }
     } else if (dir === 's') {
       if (st >= 1) p(8, 3, D, 2, 1);
       if (st >= 2) { p(7, 8, O, 4, 3); p(8, 9, A.limb, 2, 1); p(8, 8, A.limbH, 2, 1); }
-      if (st >= 3) { p(8, 4, RED); p(14, 6, STEAM); }
+      if (st >= 3) p(8, 4, RED);
     } else if (st >= 2) { p(1, 8, O, 2, 4); p(13, 8, O, 2, 4); p(2, 8, A.limb, 1, 3); p(13, 8, A.limb, 1, 3); }
-    if (st >= 4) [[0, 6], [15, 5], [0, 11], [15, 10], [1, 14], [14, 14]].forEach(([x, y], i) => p(x, y, FIRE[i % 2]));
   }
 
   function drawKingBig(px, b, blink, an, stage) {
@@ -228,6 +227,17 @@
     }
   }
 
+  function appleSmall(p, stage) {
+    const C = DIP;
+    if (stage <= 2) {
+      p(5, 0, O, 6, 4); p(6, 1, C.apple, 4, 2); p(7, 3, C.appleD, 2, 1); p(6, 1, C.appleH); p(7, 0, C.stemB); p(8, 0, C.leaf, 2, 1);
+      if (stage >= 1) { p(10, 1, O, 1, 2); p(9, 1, C.flesh, 1, 2); }
+      if (stage >= 2) { p(5, 1, O, 1, 2); p(6, 1, C.flesh, 1, 2); }
+    } else if (stage === 3) {
+      p(6, 0, O, 4, 4); p(7, 1, C.flesh, 2, 2); p(7, 3, C.appleD, 2, 1); p(7, 0, C.stemB); p(8, 2, '#3a2010');
+    }
+  }
+
   // id 可以带“~阶段”，例如 diplomat_apple~2 = 苹果被咬了两口（跟血量变化）
   function drawSmall(ctx, ox, f, id) {
     const stage = +(id.split('~')[1] || 0); id = id.split('~')[0];
@@ -283,13 +293,7 @@
       } else if (prop === 'note') {
         wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 0.9); p(8, 1, C.noteD);
       } else if (prop === 'apple') {
-        if (stage <= 2) {
-          p(5, 0, O, 6, 4); p(6, 1, C.apple, 4, 2); p(7, 3, C.appleD, 2, 1); p(6, 1, C.appleH); p(7, 0, C.stemB); p(8, 0, C.leaf, 2, 1);
-          if (stage >= 1) { p(10, 1, O, 1, 2); p(9, 1, C.flesh, 1, 2); }          // 右边被咬一口
-          if (stage >= 2) { p(5, 1, O, 1, 2); p(6, 1, C.flesh, 1, 2); }           // 左边也被咬
-        } else if (stage === 3) {
-          p(6, 0, O, 4, 4); p(7, 1, C.flesh, 2, 2); p(7, 3, C.appleD, 2, 1); p(7, 0, C.stemB); p(8, 2, '#3a2010');   // 苹果核
-        }
+        appleSmall(p, stage);
       } else if (prop === 'duck') {
         p(4, 0, O, 8, 4); p(5, 2, C.duck, 5, 1); p(7, 1, C.duck, 3, 1); p(10, 1, C.beak); p(8, 1, '#111'); p(6, 2, C.duckD, 2, 1);
       } else {
@@ -402,9 +406,11 @@
     has: diff => !!load()[diff],
     unlock: diff => { const u = load(); if (u[diff]) return false; u[diff] = true; try { localStorage.setItem(KEY, JSON.stringify(u)); } catch (e) { } return true; },
     forDiff: diff => window.SKINS.list.find(s => s.diff === diff),
+    // 游戏里的苹果是单独的小图（才能跳起来）：16×4 格，阶段 0~3
+    drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
-      { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
+      { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, hopProp: true, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
       { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,

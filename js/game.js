@@ -564,13 +564,59 @@
       const sk = window.SKINS && SKINS.get(G.gender);
       if (!sk || !sk.stages || !this.player) return;
       const st = Phaser.Math.Clamp(D.settings.maxHp - Math.ceil(this.hp), 0, sk.stages - 1);
-      const key = 'player_' + sk.id + (st ? '~' + st : '');
+      if (sk.hopProp) {   // 苹果是单独的小图：人物本身用“没有苹果”的图
+        if (!this.apple) { this.apple = this.add.image(0, 0, 'apple_prop', '0').setOrigin(0.5, 0).setDepth(5.05); this.appleSt = st; this.appleDist = 0; }
+        if (st > this.appleSt) this.appleHop = { t: 0, dur: 0.7, amp: 18, n: 1, spin: true };   // 受伤：苹果跳起来再落回头上（补血不跳）
+        this.appleSt = st; this.skinSt = st;
+        if (st < 4) this.apple.setFrame(String(st));
+      }
+      this.skinSt = st;
+      const key = 'player_' + sk.id + (sk.hopProp ? '~4' : st ? '~' + st : '');
       if (key === this.pkey || !this.textures.exists(key)) return;
       this.pkey = key;
       ['d', 'u', 's'].forEach(d => { const k = key + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key, frame: d + '0' }, { key, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
       const fr = this.player.frame ? this.player.frame.name : 'd0', playing = this.player.anims.isPlaying;
       this.player.setTexture(key, fr);
       if (playing) this.player.anims.play(key + (this.lastDir || 'd'), true);
+    }
+
+    // 皮肤小特效：苹果跟着头颠、受伤跳起；麋鹿 2 格喷气、1 格冒火星
+    updateSkinFx(dt) {
+      const pl = this.player;
+      this.skinStage();
+      if (this.apple) {
+        if (this.appleSt >= 4) { this.apple.setVisible(false); }
+        else {
+          const v = pl.body ? Math.hypot(pl.body.velocity.x, pl.body.velocity.y) : 0;
+          this.appleDist += v * dt;
+          if (this.appleDist > 3 * T && !this.appleHop) { this.appleDist = 0; this.appleHop = { t: 0, dur: 0.5, amp: 4, n: 3 }; }   // 走一段路颠几下
+          let oy = 0, ang = 0;
+          const h = this.appleHop;
+          if (h) { h.t += dt; const k = Math.min(1, h.t / h.dur); oy = -h.amp * Math.abs(Math.sin(Math.PI * h.n * k)) * (h.n > 1 ? 1 - 0.6 * k : 1); if (h.spin) ang = 360 * k; if (k >= 1) this.appleHop = null; }
+          const sc = pl.scaleY, r = pl.rotation, top = -16 * sc + oy * sc;
+          this.apple.setVisible(pl.visible).setAlpha(pl.alpha).setScale(pl.scaleX, sc).setFlipX(pl.flipX)
+            .setPosition(pl.x - Math.sin(r) * top, pl.y + Math.cos(r) * top).setAngle(pl.angle + ang);
+          if (h && h.spin) this.apple.setOrigin(0.5, 0.5).setPosition(this.apple.x, this.apple.y + 4 * sc); else this.apple.setOrigin(0.5, 0);
+        }
+      }
+      if (G.gender === 'king_moose' && this.skinSt >= 3 && pl.visible && pl.alpha > 0.5) {
+        const dir = this.lastDir || 'd', sx = pl.flipX ? -1 : 1;
+        this.steamT = (this.steamT || 0) - dt;
+        if (this.steamT <= 0 && dir !== 'u') {
+          this.steamT = 1.1 + Math.random() * 0.5;
+          const puffs = dir === 's' ? [[sx * 12, -4, sx]] : [[-5, -3, -1], [5, -3, 1]];
+          puffs.forEach(([ox, oy, dx]) => { const s = this.add.rectangle(pl.x + ox, pl.y + oy, 3, 3, 0xe8e8e8).setDepth(5.2).setAlpha(0.9);
+            this.tweens.add({ targets: s, x: s.x + dx * 12, y: s.y - 5, scaleX: 2.6, scaleY: 2.6, alpha: 0, duration: 650, ease: 'Quad.easeOut', onComplete: () => s.destroy() }); });
+        }
+        if (this.skinSt >= 4) {
+          this.emberT = (this.emberT || 0) - dt;
+          while (this.emberT <= 0) {
+            this.emberT += 0.08;
+            const cols = [0xff5a20, 0xffb030, 0xffd848], e = this.add.rectangle(pl.x + (Math.random() - 0.5) * 26, pl.y + 4 + Math.random() * 12, 2, 2, cols[(Math.random() * 3) | 0]).setDepth(5.2);
+            this.tweens.add({ targets: e, y: e.y - 18 - Math.random() * 14, x: e.x + (Math.random() - 0.5) * 8, alpha: 0, duration: 700 + Math.random() * 300, onComplete: () => e.destroy() });
+          }
+        }
+      }
     }
 
     updateHud() {
@@ -707,6 +753,7 @@
 
     // ---------------- 主循环 ----------------
     update(time, delta) {
+      this.updateSkinFx(Math.min(delta, 50) / 1000);   // 暂停（对话/答题）时苹果也要留在头上
       if (this.paused) { this.player.setVelocity(0, 0); this.monsters.forEach(m => m.setVelocity(0, 0)); return; }
       const dt = Math.min(delta, 50) / 1000;
       this.timeLeft -= dt; G.stats.time += dt; this.grace -= dt; this.invuln -= dt; this.alertT -= dt;
