@@ -29,7 +29,7 @@
   }
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null }); ensureRun(); }
+  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null }); ensureRun(); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -220,9 +220,9 @@
       this.physics.add.collider(this.player, this.propBodies);
       ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
 
-      this.sprintMode = false; this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = 100; this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
+      this.sprintMode = false; this.hp = Phaser.Math.Clamp(G.hp || S.maxHp, this.retry ? 3 : 1, S.maxHp); this.battery = this.startBattery(); this.stamina = 100; this.exhausted = false; this.lightOn = !this.sys.game.device.input.touch; this.aim = null; this.breathT = 1;
       this.facing = Math.PI / 2; this.timeLeft = L.timeLimit || 240; this.solved = 0; this.wrong = [0, 0, 0];
-      this.cryTypes = [...new Set((this.L.monsters || []).map(m => m.type))]; this.cryT = 4 + Math.random() * 6;
+      this.cryTypes = [...new Set((this.L.monsters || []).map(m => m.type))]; this.cryT = 4 + Math.random() * 6; this.flickT = 0;
       this.invuln = 0; this.knock = null; this.stepT = 0; this.heartT = 0; this.grace = 4; this.alertT = 0;
 
       // --- 怪物 ---
@@ -556,7 +556,14 @@
       return maxR;
     }
     hasLOS(ax, ay, bx, by) { const d = Phaser.Math.Distance.Between(ax, ay, bx, by); return this.castRay(ax, ay, Math.atan2(by - ay, bx - ax), d, 0) >= d - 1; }
-    lightRange() { return 215 * (0.55 + 0.45 * Math.min(1, this.battery / 60)); }
+    // 困难：每关开始电量 = 上一关剩下的 + 45%（重试本关用同样的起始电量）。简单：每关 100%
+    startBattery() {
+      if (EASY() || this.index === 0) return 100;
+      if (G.batFor !== this.index) { G.batFor = this.index; G.batStart = Math.min(100, (G.batEnd != null ? G.batEnd : 55) + 45); persist(); }
+      return G.batStart;
+    }
+    // 手电范围：困难随电量一路缩小；简单只轻微变小
+    lightRange() { const b = Phaser.Math.Clamp(this.battery / 100, 0, 1); return 215 * (EASY() ? 0.9 + 0.1 * b : 0.4 + 0.6 * b); }
     eye() { const c = this.player.body.center; return { x: c.x, y: c.y - 4 }; }
     isLit(m) {
       if (!this.lightOn) return false;
@@ -597,7 +604,11 @@
       fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 4);
       if (this.lightOn) {
         let R = this.lightRange();
-        if (this.battery < 20 && Math.random() < 0.08) R *= 0.3;   // 低电量闪烁
+        // 低电量闪烁：困难 60% 以下、简单 15% 以下开始，电越少闪得越频繁
+        const th = EASY() ? 15 : 60;
+        if (this.flickT > 0) this.flickT -= this.game.loop.delta / 1000;
+        else if (this.battery < th && Math.random() < (1 - this.battery / th) * 0.09 + 0.004) this.flickT = 0.04 + Math.random() * (0.08 + (1 - this.battery / th) * 0.25);
+        if (this.flickT > 0) R *= this.flickT > 0.12 ? 0.05 : 0.35;
         const half = 0.52;
         fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8);
       }
@@ -759,7 +770,7 @@
       m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
       const a = Math.atan2(this.player.y - m.y, this.player.x - m.x);
       this.knock = { x: Math.cos(a) * 260, y: Math.sin(a) * 260 };
-      this.hurt(EASY() && m.type !== 'statue' ? D.settings.monsterDamage / 2 : D.settings.monsterDamage, '你被' + (m.def.name || '怪物') + '抓住了');
+      this.hurt(EASY() && m.type !== 'statue' ? D.settings.monsterDamage / 2 : D.settings.monsterDamage, '你被 “' + (m.def.name || '怪物') + '” 抓住了');
     }
 
     hurt(n, reason) {
@@ -867,6 +878,7 @@
       SFX.play('unlock');
       this.cameras.main.fadeOut(900, 0, 0, 0);
       G.hp = Math.min(D.settings.maxHp, this.hp + 1);   // 过关回复 1 格命
+      G.batEnd = this.battery;
       this.cameras.main.once('camerafadeoutcomplete', () => Flow.levelCleared(this.index));
     }
 

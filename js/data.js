@@ -45,7 +45,7 @@ window.GAME_DATA = {
   monsters: {
     stalker:  { name: '失语者', behavior: 'stalker',  speed: 66, desc: '看见你就会追上来。关掉手电、绕开它的视线可以甩掉它。' },
     wanderer: { name: '误译体', behavior: 'wanderer', speed: 72, desc: '动作迟缓，在黑暗里游荡。听到奔跑声就会扑过来。' },
-    statue:   { name: '审核员', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近；拉开足够距离才会放弃追你。',
+    statue:   { name: '凝视者', behavior: 'statue',   desc: '被手电照着时一动不动。一旦移开光线，它会飞快靠近；拉开足够距离才会放弃追你。',
                 detect: 300,     // 距离多近（像素，1格=32）开始追你，不需要看见你
                 lose: 520,       // 拉开多远才甩掉它
                 speed: 52,       // 手电开着但没照到它时的速度（主角走路 108，冲刺 165；追猎者 66，游荡者 72）

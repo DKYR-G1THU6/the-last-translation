@@ -338,7 +338,7 @@
 
   UI.gameOver = function (reason) {
     return new Promise(res => {
-      const el = screen('dim over', `<div style="text-align:center"><h1>SYSTEM LOCKED</h1><div style="margin-bottom:16px;color:#c0a0a0">${esc(reason)}</div>
+      const el = screen('dim over', `<div style="text-align:center"><h1>SYSTEM LOCKED</h1><div class="over-reason">${esc(reason)}</div>
         <button class="btn primary" id="retry">重试本关</button><button class="btn" id="title">返回标题</button></div>`);
       tap($(el, '#retry'), () => { close(el); res('retry'); });
       tap($(el, '#title'), () => { close(el); res('title'); });

@@ -70,10 +70,18 @@
       voice('sawtooth', 110, 70, 2.4, 0.22 * v, 420, 2, 5, 8, out);
       voice('triangle', 165, 98, 2.4, 0.12 * v, 600, 2, 4.5, 6, out);
       noise(t, 2.2, 0.05 * v, 'lowpass', 300, 1, out);
-    } else {                           // 审核员：石头摩擦 + 扭曲的耳语
-      noise(t, 1.4, 0.16 * v, 'bandpass', 160, 6, out);
-      noise(t + 0.2, 1.1, 0.1 * v, 'bandpass', 90, 8, out);
-      setTimeout(() => { if (!A.ctx) return; noise(now(), 1.2, 0.06 * v, 'bandpass', 3200, 6, out); voice('square', 240, 230, 1.2, 0.05 * v, 1800, 8, 7, 40, out); }, 900);
+    } else {                           // 凝视者：一顿一顿的石头摩擦 + 扭曲的耳语（手机喇叭也听得清的中频）
+      for (let i = 0; i < 6; i++) {
+        const tt = t + i * 0.19 + Math.random() * 0.05;
+        noise(tt, 0.16 + Math.random() * 0.08, 0.5 * v, 'bandpass', 520 + Math.random() * 260, 3, out);
+        noise(tt, 0.12, 0.35 * v, 'bandpass', 180, 4, out);
+      }
+      setTimeout(() => {
+        if (!A.ctx) return;
+        noise(now(), 1.4, 0.28 * v, 'bandpass', 2600, 5, out);
+        noise(now() + 0.15, 1.1, 0.2 * v, 'bandpass', 1700, 7, out);
+        voice('square', 210, 190, 1.4, 0.16 * v, 1100, 5, 6.5, 35, out);
+      }, 1150);
     }
   };
 
@@ -119,24 +127,22 @@
     }
   };
 
-  // 1 格血时的持续恐怖音：不和谐的高音 + 颤音 + 低语般的噪声
+  // 1 格血时的持续恐怖音：低沉的嗡鸣 + 缓慢起伏的风声（不刺耳，只是压迫感）
   A.startDread = function () {
     if (!A.ctx || A.dread) return;
-    const t = now(), out = A.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.9, t + 1.5); out.connect(A.sfx);
+    const t = now(), out = A.ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.9, t + 2.5); out.connect(A.sfx);
     const nodes = [];
-    [[1244, 'sine', 0.025], [1318, 'sine', 0.022], [92, 'sawtooth', 0.05]].forEach(([f, type, gv]) => {
+    const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.connect(out);
+    [[55, 'sine', 0.16], [58.3, 'sine', 0.12], [110, 'triangle', 0.035]].forEach(([f, type, gv]) => {
       const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.value = gv;
-      const l = A.ctx.createOscillator(), lg = A.ctx.createGain(); l.frequency.value = 5 + Math.random() * 3; lg.gain.value = gv * 0.8; l.connect(lg); lg.connect(g.gain);
-      o.connect(g); g.connect(out); o.start(); l.start(); nodes.push(o, l);
+      o.connect(g); g.connect(lp); o.start(); nodes.push(o);
     });
     const ns = A.ctx.createBufferSource(); ns.buffer = A.noiseBuf; ns.loop = true;
-    const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 6;
-    const ng = A.ctx.createGain(); ng.gain.value = 0;
-    const l2 = A.ctx.createOscillator(), lg2 = A.ctx.createGain(); l2.frequency.value = 0.6; lg2.gain.value = 0.05; l2.connect(lg2); lg2.connect(ng.gain);
+    const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 1.5;
+    const ng = A.ctx.createGain(); ng.gain.value = 0.03;
+    const l2 = A.ctx.createOscillator(), lg2 = A.ctx.createGain(); l2.frequency.value = 0.18; lg2.gain.value = 0.028; l2.connect(lg2); lg2.connect(ng.gain);
     ns.connect(bp); bp.connect(ng); ng.connect(out); ns.start(); l2.start(); nodes.push(ns, l2);
     A.dread = { out, nodes };
-    const scare = () => { if (!A.dread) return; A.play('sting'); A.dreadTimer = setTimeout(scare, 7000 + Math.random() * 6000); };
-    A.dreadTimer = setTimeout(scare, 1500);
   };
   A.stopDread = function () {
     if (!A.dread) return;
