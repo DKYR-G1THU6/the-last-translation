@@ -1427,7 +1427,8 @@
         rank = await UI.submitScore(D.leaderboardUrl, { diff: G.difficulty, name: G.nickname, secs: Math.round(G.stats.time), acc: accuracy(), deaths: G.stats.deaths, eggs: G.stats.notes, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
       }
       // 第一次通关这个难度：展示新皮肤（测试网址开始的不算；?skin=easy / ?skin=hard 可以直接看这个画面）
-      if ((!params.has('level') && !params.has('final') && !params.has('truth') && SKINS.unlock(G.difficulty)) || params.get('skin') === G.difficulty) await UI.skinUnlock(SKINS.forDiff(G.difficulty));
+      const testSkin = params.get('skin') === G.difficulty;   // 测试网址也真的解锁，方便自己试穿
+      if ((!params.has('level') && !params.has('final') && !params.has('truth') && SKINS.unlock(G.difficulty)) || (testSkin && (SKINS.unlock(G.difficulty) || true))) await UI.skinUnlock(SKINS.forDiff(G.difficulty));
       SFX.play('glitch');
       await UI.finalScreen(D.finalScreen, { rank, diff: G.difficulty, acc: accuracy(), nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: D.truth.word.split(''), answers: G.answers });
       try { localStorage.removeItem('tlt_save'); } catch (e) { }
