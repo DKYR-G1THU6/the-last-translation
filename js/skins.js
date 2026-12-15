@@ -13,7 +13,7 @@
     suit: '#1e2332', suitD: '#121520', suitH: '#323a52',
     shirt: '#f2ede2', tie: '#c4242c', tieD: '#8a1018',
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
-    note: '#5aa05a', noteD: '#2e6a34', noteH: '#8acc84', noteL: '#c8e8b8', coin: '#cfd4da', coinD: '#8a9098', coinH: '#eef2f6',
+    note: '#9cc88a', noteD: '#1a5226', noteH: '#c0e0aa', noteL: '#e4f2d4', noteS: '#7aa86a', coin: '#cfd4da', coinD: '#8a9098', coinH: '#eef2f6',
     ban: '#f6d23a', banS: '#d4a820', banH: '#fff4a0', tip: '#4a3010', stem: '#8a7a2a',
   };
 
@@ -178,10 +178,10 @@
     const at = (u, v) => { const vw = v + amp * Math.sin(u * 0.9); return [Math.round(cx + (u - L / 2) * d[0] + (vw - W / 2) * n[0]), Math.round(cy + (u - L / 2) * d[1] + (vw - W / 2) * n[1])]; };
     for (let u = -0.9; u <= L + 0.9; u += 0.2) for (let v = -0.9; v <= W + 0.9; v += 0.2) { const [x, y] = at(u, v); dot(x, y, O); }
     for (let u = 0; u <= L; u += 0.2) for (let v = 0; v <= W; v += 0.2) {
-      const [x, y] = at(u, v), edge = u < 0.9 || u > L - 0.9 || v < 0.7 || v > W - 0.7;
+      const [x, y] = at(u, v), edge = u < 0.5 || u > L - 0.5 || v < 0.45 || v > W - 0.45;
       const dd = Math.hypot(u - L / 2, v - W / 2);
-      const shade = Math.sin(u * 0.9 + 0.8) > 0.55 ? C.noteH : Math.sin(u * 0.9 + 0.8) < -0.6 ? C.noteD : C.note;
-      dot(x, y, edge ? C.noteD : dd < emblemR ? (dd < emblemR * 0.45 ? C.noteD : C.noteL) : shade);
+      const shade = Math.sin(u * 0.9 + 0.8) > 0.55 ? C.noteH : Math.sin(u * 0.9 + 0.8) < -0.6 ? C.noteS : C.note;
+      dot(x, y, edge ? C.noteD : dd < emblemR ? C.noteL : shade);
     }
   }
 
@@ -236,7 +236,7 @@
         p(5, 2, C.ban, 5, 1); p(9, 1, C.ban, 2, 1); p(6, 2, C.banH, 2, 1);
         p(5, 2, C.tip); p(10, 1, C.tip);
       } else if (prop === 'note') {
-        wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 1.2);
+        wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 0.9); p(8, 1, C.noteD);
       } else {
         p(6, 0, O, 4, 4); p(5, 1, O, 6, 2); p(6, 1, C.coin, 4, 2); p(7, 0, C.coin, 2, 1); p(7, 3, C.coinD, 2, 1); p(6, 1, '#ffffff'); p(8, 2, C.coinD);
       }
@@ -297,7 +297,8 @@
         px(10, 6, O, 3, 3); px(11, 7, C.tip);
       } else if (prop === 'note') {
         // 一张绿色钞票，斜 45° 带波浪，插在头顶
-        wavyNote((x, y, col) => { if (y >= 0) px(x, y, col); }, 16, 4, 8.5, 4.5, 0.6, C, 1.3);
+        wavyNote((x, y, col) => { if (y >= 0) px(x, y, col); }, 16, 4.4, 8.5, 5.2, 0.45, C, 2.6);
+        ['.#.', '##.', '.#.', '.##', '.#.'].forEach((r, y) => { for (let x = 0; x < 3; x++) if (r[x] === '#') px(15 + x, 2 + y, '#0e3a18'); });   // $
       } else {
         // 一枚银色硬币立在头顶
         for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); const X = 16 + x, Y = 1 + 4 + y * 0.8 | 0; if (d <= 5.6) px(16 + x, 4 + Math.round(y * 0.7), d > 4.6 ? O : d > 3.8 ? C.coinD : C.coin); }
