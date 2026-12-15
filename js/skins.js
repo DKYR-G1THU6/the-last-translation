@@ -172,6 +172,19 @@
     px(12, 3, K.sapph); px(15, 3, K.ruby, 2, 1); px(19, 3, K.sapph);
   }
 
+  // 斜 45° 带波浪的钞票：沿钞票的长(u)宽(v)取样，再转到屏幕上
+  function wavyNote(dot, cx, cy, L, W, amp, C, emblemR) {
+    const d = [0.7071, -0.7071], n = [0.7071, 0.7071];
+    const at = (u, v) => { const vw = v + amp * Math.sin(u * 0.9); return [Math.round(cx + (u - L / 2) * d[0] + (vw - W / 2) * n[0]), Math.round(cy + (u - L / 2) * d[1] + (vw - W / 2) * n[1])]; };
+    for (let u = -0.9; u <= L + 0.9; u += 0.2) for (let v = -0.9; v <= W + 0.9; v += 0.2) { const [x, y] = at(u, v); dot(x, y, O); }
+    for (let u = 0; u <= L; u += 0.2) for (let v = 0; v <= W; v += 0.2) {
+      const [x, y] = at(u, v), edge = u < 0.9 || u > L - 0.9 || v < 0.7 || v > W - 0.7;
+      const dd = Math.hypot(u - L / 2, v - W / 2);
+      const shade = Math.sin(u * 0.9 + 0.8) > 0.55 ? C.noteH : Math.sin(u * 0.9 + 0.8) < -0.6 ? C.noteD : C.note;
+      dot(x, y, edge ? C.noteD : dd < emblemR ? (dd < emblemR * 0.45 ? C.noteD : C.noteL) : shade);
+    }
+  }
+
   function drawSmall(ctx, ox, f, id) {
     const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); };
     const dir = f[0], step = f[1] === '1';
@@ -223,7 +236,7 @@
         p(5, 2, C.ban, 5, 1); p(9, 1, C.ban, 2, 1); p(6, 2, C.banH, 2, 1);
         p(5, 2, C.tip); p(10, 1, C.tip);
       } else if (prop === 'note') {
-        p(3, 0, O, 10, 4); p(4, 1, C.note, 8, 2); p(4, 1, C.noteD, 1, 2); p(11, 1, C.noteD, 1, 2); p(7, 1, C.noteL, 2, 2); p(5, 1, C.noteH);
+        wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 1.2);
       } else {
         p(6, 0, O, 4, 4); p(5, 1, O, 6, 2); p(6, 1, C.coin, 4, 2); p(7, 0, C.coin, 2, 1); p(7, 3, C.coinD, 2, 1); p(6, 1, '#ffffff'); p(8, 2, C.coinD);
       }
@@ -283,13 +296,8 @@
         nanas.forEach(([a, c1, z]) => { curve(a, c1, z, 1.3, C.ban); curve([a[0] + 0.6, a[1]], [c1[0] + 0.6, c1[1]], [z[0] + 0.6, z[1]], 0.5, C.banS); px(Math.round(z[0]), Math.max(0, Math.round(z[1])), C.tip); });
         px(10, 6, O, 3, 3); px(11, 7, C.tip);
       } else if (prop === 'note') {
-        // 一张绿色钞票，微微弯着盖在头上
-        px(8, 1, O, 17, 8); px(7, 3, O, 1, 5); px(25, 2, O, 1, 5);
-        px(9, 2, C.note, 15, 5); px(8, 4, C.note, 1, 3); px(24, 3, C.note, 1, 3);
-        px(9, 2, C.noteH, 15, 1); px(9, 6, C.noteD, 15, 1);
-        px(10, 3, C.noteD, 1, 3); px(22, 3, C.noteD, 1, 3);                 // 边框花纹
-        px(14, 3, C.noteL, 5, 3); px(15, 2, C.noteL, 3, 5); px(16, 3, C.noteD, 1, 3); px(15, 3, C.noteD); px(17, 5, C.noteD);   // 中间的圆形图案和 $
-        px(11, 3, C.noteL); px(21, 5, C.noteL);
+        // 一张绿色钞票，斜 45° 带波浪，插在头顶
+        wavyNote((x, y, col) => { if (y >= 0) px(x, y, col); }, 16, 4, 8.5, 4.5, 0.6, C, 1.3);
       } else {
         // 一枚银色硬币立在头顶
         for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); const X = 16 + x, Y = 1 + 4 + y * 0.8 | 0; if (d <= 5.6) px(16 + x, 4 + Math.round(y * 0.7), d > 4.6 ? O : d > 3.8 ? C.coinD : C.coin); }
