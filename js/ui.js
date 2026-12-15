@@ -25,7 +25,10 @@
 
   UI.title = function (opts) {
     return new Promise(res => {
-      let gender = opts.gender === 'f' ? 'f' : 'm';
+      // 可选外观：男、女 + 通关解锁的皮肤（没解锁的显示成黑影和解锁条件）
+      const looks = ['m', 'f', ...(window.SKINS ? SKINS.list.map(s => s.id) : [])];
+      const locked = g => { const sk = window.SKINS && SKINS.get(g); return !!sk && !SKINS.has(sk.diff); };
+      let gender = looks.includes(opts.gender) && !locked(opts.gender) ? opts.gender : 'm';
       const el = screen('', `
         <div class="title-wrap">
           <div class="title-box">
@@ -54,18 +57,23 @@
       const frames = ['idle0', 'idle0', 'idle1', 'idle1', 'idle0', 'idle0', 'idle1', 'idle1', 'blink', 'idle0', 'idle1', 'idle1'];
       let fi = 0;
       const paint = () => {
-        $(el, '#cgender').textContent = gender === 'f' ? '女' : '男';
-        $(el, '#cname').textContent = (nick.value.trim() || '译者');
+        const sk = window.SKINS && SKINS.get(gender), lk = locked(gender);
+        $(el, '#cgender').textContent = gender === 'f' ? '女' : gender === 'm' ? '男' : lk ? '🔒 ' + sk.name : sk.name;
+        $(el, '#cname').textContent = lk ? sk.unlock : (nick.value.trim() || '译者');
+        $(el, '#cname').classList.toggle('locked', lk);
         ART.drawPlayerPreview(cv, gender, frames[fi % frames.length]);
+        if (lk) { const c = cv.getContext('2d'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(8,6,8,0.92)'; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-over'; }
       };
       const anim = setInterval(() => { fi++; paint(); }, 380);
       paint();
       nick.addEventListener('input', paint);
-      const flip = () => { gender = gender === 'f' ? 'm' : 'f'; SFX.play('click'); fi = 0; paint(); };
+      const step = d => () => { gender = looks[(looks.indexOf(gender) + d + looks.length) % looks.length]; SFX.play('click'); fi = 0; paint(); };
+      const flip = step(1);
       tap($(el, '#lb'), () => { SFX.play('click'); UI.leaderboard(); });
-      tap($(el, '#cprev-l'), flip); tap($(el, '#cprev-r'), flip); tap(cv, flip);
+      tap($(el, '#cprev-l'), step(-1)); tap($(el, '#cprev-r'), step(1)); tap(cv, flip);
       const done = mode => {
         const n = nick.value.trim();
+        if (locked(gender)) { UI.toast(SKINS.get(gender).unlock + '，先选别的外观吧'); return; }
         if (!n) { nick.focus(); UI.toast('先输入一个昵称吧'); nick.classList.add('shake'); setTimeout(() => nick.classList.remove('shake'), 400); return; }
         clearInterval(anim); nick.blur(); close(el); res({ mode, nickname: n, gender });
       };
@@ -416,6 +424,22 @@
       el.querySelectorAll('.lb-tabs .btn').forEach(b => tap(b, () => { SFX.play('click'); load(b.dataset.d); }));
       tap($(el, '#lbback'), () => { SFX.play('click'); close(el); res(); });
       load('hard');
+    });
+  };
+
+  // 第一次通关某个难度：展示解锁的新皮肤（背后光芒顺时针转）
+  UI.skinUnlock = function (sk) {
+    return new Promise(res => {
+      if (!sk) return res();
+      const el = screen('dim skinup', `<div class="su-title">获得新皮肤</div><div class="su-name">${esc(sk.name)}</div>
+        <div class="su-stage"><div class="su-rays"></div><div class="su-glow"></div><canvas width="256" height="256"></canvas></div>
+        <div class="su-sub">${esc(sk.unlock.replace('解锁', ''))} · 主页角色框按 ◀ ▶ 就能换上</div>
+        <button class="btn primary" id="suok">收下</button>`);
+      const cv = $(el, 'canvas'), frames = ['idle0', 'idle0', 'idle1', 'idle1', 'idle0', 'blink', 'idle1', 'idle1'];
+      let fi = 0; const paint = () => ART.drawPlayerPreview(cv, sk.id, frames[fi++ % frames.length]); paint();
+      const t = setInterval(paint, 380);
+      SFX.play('unlock'); setTimeout(() => SFX.play('correct'), 250);
+      setTimeout(() => tap($(el, '#suok'), () => { clearInterval(t); SFX.play('click'); close(el); res(); }), 600);
     });
   };
 

@@ -184,3 +184,20 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .lb-table tr.top1 td { color: #f0c850; } .lb-table tr.top2 td { color: #d0d0d8; } .lb-table tr.top3 td { color: #d09060; }
 .lb-msg { text-align: center; color: #8a7a6a; padding: 16px 0; font-size: 14px; }
 .f-rank { margin-top: 6px; color: #f0c850; letter-spacing: 0.1em; font-size: clamp(14px, 4vh, 18px); }
+
+/* 新皮肤解锁画面 */
+.skinup { background: rgba(0, 0, 0, 0.88); flex-direction: column; gap: 4px; text-align: center; }
+.su-title { color: #f0c850; letter-spacing: 0.4em; font-size: clamp(14px, 4vh, 18px); }
+.su-name { color: #fff3d8; font-size: clamp(22px, 8vh, 40px); letter-spacing: 0.15em; text-shadow: 0 0 14px rgba(240, 200, 80, 0.6); }
+.su-stage { position: relative; width: min(58vh, 70vw); height: min(58vh, 70vw); display: flex; align-items: center; justify-content: center; }
+.su-rays { position: absolute; inset: -30%; pointer-events: none; z-index: 0; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, 0.38) 0deg 10deg, rgba(255, 214, 110, 0) 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); animation: suspin 9s linear infinite; }
+.su-glow { position: absolute; inset: 15%; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(255, 220, 140, 0.45), transparent 70%); animation: supulse 2.4s ease-in-out infinite; }
+.su-stage canvas { position: relative; width: 78%; height: 78%; image-rendering: pixelated; animation: supop 0.6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.su-sub { color: #b8a890; font-size: 13px; }
+.skinup .btn { margin-top: 6px; position: relative; z-index: 2; }
+.su-title, .su-name, .su-sub { position: relative; z-index: 2; }
+.char-name.locked { color: #a08a70; font-size: 12px; }
+@keyframes suspin { to { transform: rotate(360deg); } }
+@keyframes supulse { 50% { transform: scale(1.12); opacity: 0.7; } }
+@keyframes supop { from { transform: scale(0.2); opacity: 0; } }

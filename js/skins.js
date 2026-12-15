@@ -331,10 +331,17 @@
     }
   }
 
+  // 解锁记录存在本机：{ easy: true, hard: true }。按难度记，以后换头顶道具也不用重新解锁
+  const KEY = 'tlt_skins';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   window.SKINS = {
+    has: diff => !!load()[diff],
+    unlock: diff => { const u = load(); if (u[diff]) return false; u[diff] = true; try { localStorage.setItem(KEY, JSON.stringify(u)); } catch (e) { } return true; },
+    forDiff: diff => window.SKINS.list.find(s => s.diff === diff),
+    get: id => window.SKINS.list.find(s => s.id === id),
     list: [
-      { id: 'diplomat', name: '外交官', unlock: '简单模式首次通关' },
-      { id: 'king_moose', name: '无法超越的存在', unlock: '困难模式首次通关' },
+      { id: 'diplomat_apple', name: '外交官', diff: 'easy', unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
+      { id: 'king_moose', name: '无法超越的存在', diff: 'hard', unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,
   };

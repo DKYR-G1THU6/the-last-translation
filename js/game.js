@@ -432,7 +432,7 @@
 
       // --- 主角 ---
       const st = cellXY(0); this.spawnXY = { x: st.x, y: st.y }; this.falling = false;
-      this.pkey = 'player_' + (G.gender === 'f' ? 'f' : 'm');
+      this.pkey = 'player_' + (G.gender === 'f' ? 'f' : G.gender && this.textures.exists('player_' + G.gender) ? G.gender : 'm');
       this.player = this.physics.add.sprite(st.x, st.y, this.pkey, 'd0').setDepth(5);
       this.player.body.setSize(14, 12).setOffset(9, 19);
       this.player.setCollideWorldBounds(true);
@@ -1361,7 +1361,7 @@
       this.game = game;
       const lv = parseInt(params.get('level'), 10);
       if (lv >= 1 && lv <= D.levels.length) { resetG('测试', 'm', params.has('easy') ? 'easy' : 'hard'); this.startLevel(lv - 1); return; }
-      if (params.has('final')) { resetG('测试'); this.finalMission(); return; }
+      if (params.has('final')) { resetG('测试', 'm', params.get('skin') === 'easy' ? 'easy' : 'hard'); this.finalMission(); return; }
       if (params.has('truth')) { resetG('测试'); G.clues = G.letters.slice(); this.game.scene.start('Menu'); UI.truthPuzzle(G.clues.slice(), D.truth).then(() => this.finalMission()); return; }
       this.toTitle();
     },
@@ -1426,6 +1426,8 @@
       if (D.leaderboardUrl && !params.has('level') && !params.has('final') && !params.has('truth')) {
         rank = await UI.submitScore(D.leaderboardUrl, { diff: G.difficulty, name: G.nickname, secs: Math.round(G.stats.time), acc: accuracy(), deaths: G.stats.deaths, eggs: G.stats.notes, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
       }
+      // 第一次通关这个难度：展示新皮肤（测试网址开始的不算；?skin=easy / ?skin=hard 可以直接看这个画面）
+      if ((!params.has('level') && !params.has('final') && !params.has('truth') && SKINS.unlock(G.difficulty)) || params.get('skin') === G.difficulty) await UI.skinUnlock(SKINS.forDiff(G.difficulty));
       SFX.play('glitch');
       await UI.finalScreen(D.finalScreen, { rank, diff: G.difficulty, acc: accuracy(), nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: D.truth.word.split(''), answers: G.answers });
       try { localStorage.removeItem('tlt_save'); } catch (e) { }

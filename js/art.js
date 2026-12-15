@@ -228,8 +228,9 @@
     if (!drawPlayerPreview.buf) { drawPlayerPreview.buf = document.createElement('canvas'); drawPlayerPreview.buf.width = 32; drawPlayerPreview.buf.height = 32; }
     const b = drawPlayerPreview.buf, bc = b.getContext('2d');
     bc.clearRect(0, 0, 32, 32);
-    if (frame.startsWith('idle') || frame === 'blink') drawHero(bc, g, frame);
-    else { const t = document.createElement('canvas'); t.width = 16 * S; t.height = 16 * S; drawPlayer(t.getContext('2d'), 0, frame, g); bc.imageSmoothingEnabled = false; bc.drawImage(t, 0, 0, 32, 32); }
+    const skin = g !== 'm' && g !== 'f' && window.SKINS && SKINS.get(g);
+    if (frame.startsWith('idle') || frame === 'blink') { if (skin) SKINS.drawBig(bc, g, frame); else drawHero(bc, g, frame); }
+    else { const t = document.createElement('canvas'); t.width = 16 * S; t.height = 16 * S; if (skin) SKINS.drawSmall(t.getContext('2d'), 0, frame, g); else drawPlayer(t.getContext('2d'), 0, frame, g); bc.imageSmoothingEnabled = false; bc.drawImage(t, 0, 0, 32, 32); }
     c.clearRect(0, 0, canvas.width, canvas.height); c.imageSmoothingEnabled = false;
     c.drawImage(b, 0, 0, 32, 32, 0, 0, canvas.width, canvas.height);
   }
@@ -276,6 +277,7 @@
   function makeCommon(scene) {
     sheet(scene, 'player_m', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'm'));
     sheet(scene, 'player_f', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'f'));
+    if (window.SKINS) SKINS.list.forEach(sk => sheet(scene, 'player_' + sk.id, ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => SKINS.drawSmall(ctx, ox, f, sk.id)));
 
     // 地面摆设
     sheet(scene, 'props', ['desk', 'chair', 'cabinet', 'candle', 'books', 'crate', 'skull', 'pc', 'bed', 'plant', 'chairfall', 'files'], 16, 16, (ctx, ox, f) => {
