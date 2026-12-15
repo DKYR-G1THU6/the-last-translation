@@ -13,6 +13,7 @@
     suit: '#1e2332', suitD: '#121520', suitH: '#323a52',
     shirt: '#f2ede2', tie: '#c4242c', tieD: '#8a1018',
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
+    note: '#5aa05a', noteD: '#2e6a34', noteH: '#8acc84', noteL: '#c8e8b8', coin: '#cfd4da', coinD: '#8a9098', coinH: '#eef2f6',
     ban: '#f6d23a', banS: '#d4a820', banH: '#fff4a0', tip: '#4a3010', stem: '#8a7a2a',
   };
 
@@ -176,7 +177,8 @@
     const dir = f[0], step = f[1] === '1';
     const L1 = step ? 2 : 3, L2 = step ? 3 : 2;
     p(3, 15, 'rgba(0,0,0,0.5)', 10, 1);
-    if (id === 'diplomat') {
+    if (id.startsWith('diplomat')) {
+      const prop = id.split('_')[1] || 'banana';
       const C = DIP;
       // 腿
       p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1);
@@ -215,10 +217,16 @@
         p(9, 6, C.mus, 3, 1); p(12, 6, C.mus); p(13, 5, C.mus);                               // 翘起来的胡子
         p(8, 6, C.blush);
       }
-      // 头顶上的一根香蕉
-      p(4, 1, O, 8, 3); p(9, 0, O, 3, 2);
-      p(5, 2, C.ban, 5, 1); p(9, 1, C.ban, 2, 1); p(6, 2, C.banH, 2, 1);
-      p(5, 2, C.tip); p(10, 1, C.tip);
+      // 头顶上的小道具：香蕉 / 绿色钞票 / 银色硬币
+      if (prop === 'banana') {
+        p(4, 1, O, 8, 3); p(9, 0, O, 3, 2);
+        p(5, 2, C.ban, 5, 1); p(9, 1, C.ban, 2, 1); p(6, 2, C.banH, 2, 1);
+        p(5, 2, C.tip); p(10, 1, C.tip);
+      } else if (prop === 'note') {
+        p(3, 0, O, 10, 4); p(4, 1, C.note, 8, 2); p(4, 1, C.noteD, 1, 2); p(11, 1, C.noteD, 1, 2); p(7, 1, C.noteL, 2, 2); p(5, 1, C.noteH);
+      } else {
+        p(6, 0, O, 4, 4); p(5, 1, O, 6, 2); p(6, 1, C.coin, 4, 2); p(7, 0, C.coin, 2, 1); p(7, 3, C.coinD, 2, 1); p(6, 1, '#ffffff'); p(8, 2, C.coinD);
+      }
     } else {
       drawKingSmall(p, dir, L1, L2, animalOf(id));
     }
@@ -228,7 +236,8 @@
     const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const b = fr === 'idle1' ? 1 : 0, blink = fr === 'blink';
     px(7, 30, 'rgba(0,0,0,0.45)', 18, 2);
-    if (id === 'diplomat') {
+    if (id.startsWith('diplomat')) {
+      const prop = id.split('_')[1] || 'banana';
       const C = DIP;
       // 腿 + 皮鞋
       px(11, 25, O, 4, 5); px(17, 25, O, 4, 5); px(12, 25, C.pants, 2, 3); px(18, 25, C.pants, 2, 3);
@@ -264,14 +273,29 @@
       px(12, 13, C.mus, 8, 2); px(13, 13, C.musH, 2, 1); px(17, 13, C.musH, 2, 1);
       px(10, 14, C.mus, 2, 1); px(20, 14, C.mus, 2, 1); px(9, 13, C.mus, 1, 1); px(22, 13, C.mus, 1, 1); px(9, 12, C.mus); px(22, 12, C.mus);
       px(15, 15, '#a04848', 2, 1);                                        // 小嘴
-      // 头顶上的一根香蕉
+      // 头顶上的小道具：香蕉 / 绿色钞票 / 银色硬币
       px(9, 8, C.hair, 14, 1); px(10, 8, '#8a7a70', 3, 1);
-      // 每根香蕉 = 一条弯弯的粗曲线（二次贝塞尔），先画黑边再填黄色
-      const curve = (a, c1, z, r, col) => { for (let t = 0; t <= 1.0001; t += 0.02) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * c1[0] + t * t * z[0], y = u * u * a[1] + 2 * u * t * c1[1] + t * t * z[1], rr = r * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.15))); px(Math.round(x - rr), Math.round(y - rr), col, Math.max(1, Math.round(rr * 2)), Math.max(1, Math.round(rr * 2))); } };
-      const nanas = [[[12, 7], [20, 8], [21, 1]]];   // 一根弯弯的香蕉
-      nanas.forEach(([a, c1, z]) => curve(a, c1, z, 2.1, O));
-      nanas.forEach(([a, c1, z]) => { curve(a, c1, z, 1.3, C.ban); curve([a[0] + 0.6, a[1]], [c1[0] + 0.6, c1[1]], [z[0] + 0.6, z[1]], 0.5, C.banS); px(Math.round(z[0]), Math.max(0, Math.round(z[1])), C.tip); });
-      px(10, 6, O, 3, 3); px(11, 7, C.tip);
+      if (prop === 'banana') {
+        // 每根香蕉 = 一条弯弯的粗曲线（二次贝塞尔），先画黑边再填黄色
+        const curve = (a, c1, z, r, col) => { for (let t = 0; t <= 1.0001; t += 0.02) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * c1[0] + t * t * z[0], y = u * u * a[1] + 2 * u * t * c1[1] + t * t * z[1], rr = r * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.15))); px(Math.round(x - rr), Math.round(y - rr), col, Math.max(1, Math.round(rr * 2)), Math.max(1, Math.round(rr * 2))); } };
+        const nanas = [[[12, 7], [20, 8], [21, 1]]];   // 一根弯弯的香蕉
+        nanas.forEach(([a, c1, z]) => curve(a, c1, z, 2.1, O));
+        nanas.forEach(([a, c1, z]) => { curve(a, c1, z, 1.3, C.ban); curve([a[0] + 0.6, a[1]], [c1[0] + 0.6, c1[1]], [z[0] + 0.6, z[1]], 0.5, C.banS); px(Math.round(z[0]), Math.max(0, Math.round(z[1])), C.tip); });
+        px(10, 6, O, 3, 3); px(11, 7, C.tip);
+      } else if (prop === 'note') {
+        // 一张绿色钞票，微微弯着盖在头上
+        px(8, 1, O, 17, 8); px(7, 3, O, 1, 5); px(25, 2, O, 1, 5);
+        px(9, 2, C.note, 15, 5); px(8, 4, C.note, 1, 3); px(24, 3, C.note, 1, 3);
+        px(9, 2, C.noteH, 15, 1); px(9, 6, C.noteD, 15, 1);
+        px(10, 3, C.noteD, 1, 3); px(22, 3, C.noteD, 1, 3);                 // 边框花纹
+        px(14, 3, C.noteL, 5, 3); px(15, 2, C.noteL, 3, 5); px(16, 3, C.noteD, 1, 3); px(15, 3, C.noteD); px(17, 5, C.noteD);   // 中间的圆形图案和 $
+        px(11, 3, C.noteL); px(21, 5, C.noteL);
+      } else {
+        // 一枚银色硬币立在头顶
+        for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); const X = 16 + x, Y = 1 + 4 + y * 0.8 | 0; if (d <= 5.6) px(16 + x, 4 + Math.round(y * 0.7), d > 4.6 ? O : d > 3.8 ? C.coinD : C.coin); }
+        px(14, 2, '#ffffff', 2, 1); px(13, 3, '#ffffff'); px(15, 2, C.coinH);
+        px(16, 3, C.coinD, 1, 4); px(15, 3, C.coinD); px(15, 6, C.coinD, 3, 1);   // 硬币上的“1”
+      }
     } else {
       drawKingBig(px, b, blink, animalOf(id));
     }
