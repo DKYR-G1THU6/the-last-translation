@@ -277,7 +277,7 @@
   function makeCommon(scene) {
     sheet(scene, 'player_m', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'm'));
     sheet(scene, 'player_f', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'f'));
-    if (window.SKINS) SKINS.list.forEach(sk => sheet(scene, 'player_' + sk.id, ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => SKINS.drawSmall(ctx, ox, f, sk.id)));
+    if (window.SKINS) SKINS.list.forEach(sk => { for (let st = 0; st < (sk.stages || 1); st++) { const id = sk.id + (st ? '~' + st : ''); sheet(scene, 'player_' + id, ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => SKINS.drawSmall(ctx, ox, f, id)); } });
 
     // 地面摆设
     sheet(scene, 'props', ['desk', 'chair', 'cabinet', 'candle', 'books', 'crate', 'skull', 'pc', 'bed', 'plant', 'chairfall', 'files'], 16, 16, (ctx, ox, f) => {

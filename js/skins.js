@@ -14,7 +14,7 @@
     shirt: '#f2ede2', tie: '#c4242c', tieD: '#8a1018',
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
     note: '#9cc88a', noteD: '#1a5226', noteH: '#c0e0aa', noteL: '#e4f2d4', noteS: '#7aa86a', coin: '#cfd4da', coinD: '#8a9098', coinH: '#eef2f6',
-    apple: '#d8242c', appleD: '#9a1018', appleH: '#ff6a60', stemB: '#5a3a1a', leaf: '#5ab040', leafD: '#2e7a2a',
+    apple: '#d8242c', appleD: '#9a1018', appleH: '#ff6a60', stemB: '#5a3a1a', flesh: '#f6eab8', fleshD: '#d8c488', leaf: '#5ab040', leafD: '#2e7a2a',
     duck: '#ffd83a', duckD: '#e0a820', duckH: '#fff4a0', beak: '#f07818',
     ban: '#f6d23a', banS: '#d4a820', banH: '#fff4a0', tip: '#4a3010', stem: '#8a7a2a',
   };
@@ -187,7 +187,9 @@
     }
   }
 
+  // id 可以带“~阶段”，例如 diplomat_apple~2 = 苹果被咬了两口（跟血量变化）
   function drawSmall(ctx, ox, f, id) {
+    const stage = +(id.split('~')[1] || 0); id = id.split('~')[0];
     const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); };
     const dir = f[0], step = f[1] === '1';
     const L1 = step ? 2 : 3, L2 = step ? 3 : 2;
@@ -240,7 +242,13 @@
       } else if (prop === 'note') {
         wavyNote((x, y, col) => { if (y >= 0 && y < 4) p(x, y, col); }, 8, 1.3, 7, 2.6, 0.5, C, 0.9); p(8, 1, C.noteD);
       } else if (prop === 'apple') {
-        p(5, 0, O, 6, 4); p(6, 1, C.apple, 4, 2); p(7, 3, C.appleD, 2, 1); p(6, 1, C.appleH); p(7, 0, C.stemB); p(8, 0, C.leaf, 2, 1);
+        if (stage <= 2) {
+          p(5, 0, O, 6, 4); p(6, 1, C.apple, 4, 2); p(7, 3, C.appleD, 2, 1); p(6, 1, C.appleH); p(7, 0, C.stemB); p(8, 0, C.leaf, 2, 1);
+          if (stage >= 1) { p(10, 1, O, 1, 2); p(9, 1, C.flesh, 1, 2); }          // 右边被咬一口
+          if (stage >= 2) { p(5, 1, O, 1, 2); p(6, 1, C.flesh, 1, 2); }           // 左边也被咬
+        } else if (stage === 3) {
+          p(6, 0, O, 4, 4); p(7, 1, C.flesh, 2, 2); p(7, 3, C.appleD, 2, 1); p(7, 0, C.stemB); p(8, 2, '#3a2010');   // 苹果核
+        }
       } else if (prop === 'duck') {
         p(4, 0, O, 8, 4); p(5, 2, C.duck, 5, 1); p(7, 1, C.duck, 3, 1); p(10, 1, C.beak); p(8, 1, '#111'); p(6, 2, C.duckD, 2, 1);
       } else {
@@ -252,6 +260,7 @@
   }
 
   function drawBig(c, id, fr) {
+    const stage = +(id.split('~')[1] || 0); id = id.split('~')[0];
     const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const b = fr === 'idle1' ? 1 : 0, blink = fr === 'blink';
     px(7, 30, 'rgba(0,0,0,0.45)', 18, 2);
@@ -306,10 +315,24 @@
         wavyNote((x, y, col) => { if (y >= 0) px(x, y, col); }, 16, 4.4, 8.5, 5.2, 0.45, C, 2.6);
         ['.#.', '##.', '.#.', '.##', '.#.'].forEach((r, y) => { for (let x = 0; x < 3; x++) if (r[x] === '#') px(15 + x, 2 + y, '#0e3a18'); });   // $
       } else if (prop === 'apple') {
-        // 一颗红苹果
-        for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) { const dx = (x - 5) / 5.2, dy = (y - 4.4) / 4.4, d = dx * dx + dy * dy - (y < 2 && Math.abs(x - 5) < 1.2 ? 0.5 : 0); if (d <= 1.25) px(11 + x, y + 0, d > 0.9 ? O : (x > 6 && y > 4) || y > 6 ? C.appleD : C.apple); }
-        px(13, 2, C.appleH, 2, 1); px(13, 3, C.appleH); px(14, 4, '#ff8a80');
-        px(16, 0, O, 2, 2); px(16, 0, C.stemB, 1, 2); px(17, 0, O, 4, 2); px(18, 0, C.leaf, 2, 1); px(17, 1, C.leafD, 2, 1);
+        // 一颗红苹果：血越少，被咬得越多（完整 → 右边一口 → 左右各一口 → 苹果核 → 没了）
+        const bites = stage >= 2 ? [[11.2, 4.2], [-0.2, 3.6]] : stage === 1 ? [[11.2, 4.2]] : [];
+        if (stage <= 2) {
+          for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) {
+            const dx = (x - 5) / 5.2, dy = (y - 4.4) / 4.4, d = dx * dx + dy * dy - (y < 2 && Math.abs(x - 5) < 1.2 ? 0.5 : 0);
+            if (d > 1.25) continue;
+            const bd = Math.min(99, ...bites.map(([bx, by]) => Math.hypot(x - bx, (y - by) * 0.9)));
+            if (bd < 2.9) continue;                                          // 被咬掉的部分
+            px(11 + x, y, bd < 3.9 ? (bd < 3.3 ? C.flesh : C.fleshD) : d > 0.9 ? O : (x > 6 && y > 4) || y > 6 ? C.appleD : C.apple);
+          }
+          px(13, 2, C.appleH, 2, 1); px(13, 3, C.appleH); if (stage < 2) px(14, 4, '#ff8a80');
+          px(16, 0, O, 2, 2); px(16, 0, C.stemB, 1, 2); px(17, 0, O, 4, 2); px(18, 0, C.leaf, 2, 1); px(17, 1, C.leafD, 2, 1);
+        } else if (stage === 3) {
+          // 苹果核：上下两小块红皮，中间细细的果肉和籽
+          px(13, 0, O, 7, 3); px(14, 1, C.apple, 5, 1); px(15, 0, C.stemB, 1, 1);
+          px(14, 2, O, 5, 5); px(15, 3, C.flesh, 3, 3); px(15, 3, C.fleshD, 1, 3); px(16, 4, '#3a2010'); px(17, 3, '#3a2010');
+          px(13, 6, O, 7, 3); px(14, 7, C.appleD, 5, 1); px(15, 6, C.flesh, 3, 1);
+        }
       } else if (prop === 'duck') {
         // 黄色洗澡小鸭（朝右）
         const blob = (cx, cy, rx, ry, col, out) => { for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 1; x <= rx + 1; x++) { const d = (x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2; if (d <= (out ? 1.45 : 1)) px(cx + x, cy + y, col); } };
@@ -338,9 +361,9 @@
     has: diff => !!load()[diff],
     unlock: diff => { const u = load(); if (u[diff]) return false; u[diff] = true; try { localStorage.setItem(KEY, JSON.stringify(u)); } catch (e) { } return true; },
     forDiff: diff => window.SKINS.list.find(s => s.diff === diff),
-    get: id => window.SKINS.list.find(s => s.id === id),
+    get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
-      { id: 'diplomat_apple', name: '外交官', diff: 'easy', unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
+      { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
       { id: 'king_moose', name: '无法超越的存在', diff: 'hard', unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,

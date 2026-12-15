@@ -559,7 +559,22 @@
       } else if (this.pcHint) this.pcHint.setPosition(W / 2, H - 6);
     }
 
+    // 外交官头上的苹果跟着血量变：满血完整，每少 1 格多咬一口，最后只剩苹果核、没有苹果
+    skinStage() {
+      const sk = window.SKINS && SKINS.get(G.gender);
+      if (!sk || !sk.stages || !this.player) return;
+      const st = Phaser.Math.Clamp(D.settings.maxHp - Math.ceil(this.hp), 0, sk.stages - 1);
+      const key = 'player_' + sk.id + (st ? '~' + st : '');
+      if (key === this.pkey || !this.textures.exists(key)) return;
+      this.pkey = key;
+      ['d', 'u', 's'].forEach(d => { const k = key + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key, frame: d + '0' }, { key, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
+      const fr = this.player.frame ? this.player.frame.name : 'd0', playing = this.player.anims.isPlaying;
+      this.player.setTexture(key, fr);
+      if (playing) this.player.anims.play(key + (this.lastDir || 'd'), true);
+    }
+
     updateHud() {
+      this.skinStage();
       this.hearts.forEach((h, i) => h.setFrame(this.hp >= i + 1 ? 'heart' : this.hp > i ? 'heart_half' : 'heart_empty'));
       this.batBar.width = this.barW * Phaser.Math.Clamp(this.battery / 100, 0, 1);
       this.batBar.fillColor = this.battery < 25 ? 0xd04030 : 0xe8d040;
