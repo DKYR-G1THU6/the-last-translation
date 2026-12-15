@@ -74,7 +74,7 @@ window.GAME_DATA = {
 
   levels: [
     {
-      name: 'Station 1 — Context Crisis',
+      name: 'Station 1 · 语境危机 Contextual Translation',
       room: '档案室：被篡改的讯息',
       theme: 'library',
       mazeW: 6, mazeH: 4,        // 迷宫大小（格子数），越大越难
@@ -91,13 +91,13 @@ window.GAME_DATA = {
       clue: 'CULTURE',
       outro: ['档案柜"咔"地一声打开了。里面有一张残缺的纸条……'],
       questions: [
-        { task: 'Task 1：Identify', type: 'choice', question: '【占位】以下哪一句翻译存在语境误解？（等真实翻译案例）', options: ['【占位】译文 A', '【占位】译文 B', '【占位】译文 C', '【占位】译文 D'], answer: 0, explain: '【占位】解释问题所在。' },
-        { task: 'Task 2：Decode', type: 'choice', question: '【占位】根据上下文，句中的 "it" 指的是什么？', options: ['【占位】选项 A', '【占位】选项 B', '【占位】选项 C', '【占位】选项 D'], answer: 1 },
-        { task: 'Task 3：Restore', type: 'choice', question: '【占位】根据上下文，哪一个是这句话最恰当的翻译？\n"(原文)"', options: ['【占位】译文 A', '【占位】译文 B', '【占位】译文 C', '【占位】译文 D'], answer: 2, explain: '【占位】为什么原译文不恰当……' },
+        { task: 'Question 1', type: 'choice', question: "餐厅菜单上的英文词汇 Chips，应该翻译成什么？", options: ["薯片", "薯条", "芯片", "木片"], answer: 1 },
+        { task: 'Question 2', type: 'choice', question: "以下哪一个翻译最能体现语境对词义的影响？\n原文：The restaurant serves light meals.", options: ["这家餐厅供应灯光餐点。", "这家餐厅供应重量轻的餐点。", "这家餐厅供应清淡的餐点。", "这家餐厅供应明亮的餐点。"], answer: 2 },
+        { task: 'Question 3', type: 'choice', question: "翻译员将 Chicken Tender 翻译成「温柔的鸡」。这属于哪一种翻译问题？", options: ["过度意译（Over-translation）", "忽略语境导致的词义误判（Contextual Misinterpretation）", "文化缺失（Cultural Loss）", "语法错误（Grammatical Error）"], answer: 1 },
       ],
     },
     {
-      name: 'Station 2 — Culture Code',
+      name: 'Station 2 · 文化密码 Cultural Translation',
       room: '禁忌室：被遗忘的文化',
       theme: 'culture',
       mazeW: 7, mazeH: 4,
@@ -113,13 +113,13 @@ window.GAME_DATA = {
       clue: 'AUDIENCE',
       outro: ['最后一张照片背后，藏着第二张纸条。'],
       questions: [
-        { task: 'Task 1：Recognise', type: 'choice', question: '【占位】下面哪个是具有文化特色的表达？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 2 },
-        { task: 'Task 2：Interpret', type: 'choice', question: '【占位】这个表达直译能传达原意吗？', options: ['能，直译就够了', '不能，会造成误解'], answer: 1 },
-        { task: 'Task 3：Reconstruct', type: 'choice', question: '【占位】哪一种翻译策略最合适？', options: ['直译', '意译', '音译 + 注释', '省略不译'], answer: 2 },
+        { task: 'Question 4', type: 'choice', question: "为什么 Teh Tarik 不建议只翻译成 Pulled Tea？", options: ["因为 Pulled Tea 是完全错误的英文语法。", "因为 Teh Tarik 不能使用英文翻译。", "因为直译未能充分传达这款饮品的文化身份。", "因为外国顾客无法理解任何马来西亚食品名称。"], answer: 2 },
+        { task: 'Question 5', type: 'choice', question: "外国餐厅菜单需要介绍马来西亚传统食品 Bak Kut Teh。以下哪一种翻译策略最合适？", options: ["Pork Tea", "Bak Kut Teh（Pork Rib Herbal Soup）", "Meat Bone Tea", "Herbal Pork Water"], answer: 1 },
+        { task: 'Question 6', type: 'choice', question: "翻译具有文化特色的食品名称时，为什么有时需要采用「音译加解释」的方式？", options: ["为了让译文看起来更长。", "为了避免使用任何英文单词。", "为了完全改变原文的文化意义。", "为了保留文化特色，同时帮助目标读者理解。"], answer: 3 },
       ],
     },
     {
-      name: 'Station 3 — Audience Switch',
+      name: 'Station 3 · 受众转换 Audience Awareness',
       room: '审讯室：错误的身份',
       theme: 'hospital',
       mazeW: 7, mazeH: 5,
@@ -136,13 +136,13 @@ window.GAME_DATA = {
       clue: 'LIMIT',
       outro: ['审讯室的灯熄灭了。桌面上留下第三张纸条。'],
       questions: [
-        { task: 'Task 1：Identify', type: 'choice', question: '【占位】这段文本的目标读者是谁？', options: ['游客', '儿童', '专业人士', '普通公众'], answer: 3 },
-        { task: 'Task 2：Choose', type: 'choice', question: '【占位】哪一个版本最适合【游客】？', options: ['【占位】版本 A', '【占位】版本 B', '【占位】版本 C'], answer: 0 },
-        { task: 'Task 3：Adapt', type: 'choice', question: '【占位】哪一个改写最适合【游客】阅读？\n"(原文)"', options: ['【占位】改写 A', '【占位】改写 B', '【占位】改写 C', '【占位】改写 D'], answer: 3 },
+        { task: 'Question 7', type: 'choice', question: "原文：Our signature spicy chicken rice is freshly prepared every day.\n如果用于正式餐厅菜单，以下哪一个翻译最恰当？", options: ["本店招牌辣味鸡饭每日新鲜制作。", "超赞辣鸡饭，每天新鲜出炉！", "辣鸡饭天天有，快来吃爆它！", "我们的签名辣鸡饭每天被准备。"], answer: 0 },
+        { task: 'Question 8', type: 'choice', question: "同一段宣传文字需要分别用于正式菜单和 Instagram 宣传贴文。翻译员应该怎么做？", options: ["两个版本都使用完全相同的表达方式。", "只保留原文的英文单词。", "根据目标受众和交际目的调整语气及表达方式。", "为了吸引顾客，可以随意删除原文的重要信息。"], answer: 2 },
+        { task: 'Question 9', type: 'choice', question: "以下哪一个因素最直接影响翻译员选择正式或非正式的语言风格？", options: ["原文的长度。", "目标读者及文本用途。", "翻译员使用的电脑。", "英文单词的数量。"], answer: 1 },
       ],
     },
     {
-      name: 'Station 4 — Constraint Chamber',
+      name: 'Station 4 · 限制密室 Translation Constraints',
       room: '实验室：最后的倒数',
       theme: 'lab',
       mazeW: 8, mazeH: 5,
@@ -161,13 +161,13 @@ window.GAME_DATA = {
       clue: 'MEANING',
       outro: ['倒数停在了 00:01。打印机吐出第四张纸条。'],
       questions: [
-        { task: 'Task 1：Measure', type: 'choice', question: '【占位】哪一个译文超出了 20 字的版面限制？', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 1 },
-        { task: 'Task 2：Reduce', type: 'choice', question: '【占位】哪一个压缩版本保留了全部重要信息？', options: ['【占位】A', '【占位】B', '【占位】C'], answer: 2 },
-        { task: 'Task 3：Deliver', type: 'choice', question: '【占位】哪一个译文在 15 字以内，而且准确自然？\n"(原文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 0 },
+        { task: 'Question 10', type: 'choice', question: "餐厅要求菜单翻译不得超过15个中文字。\n原文：Crispy chicken wings served with special homemade spicy sauce.\n以下哪一个版本最符合要求？", options: ["非常香脆美味的鸡翅搭配本店特别制作的自制辣酱。", "香脆鸡翅佐特制自制辣酱。", "本店独家制作的美味香辣鸡翅与特别酱汁。", "香脆可口的鸡翅搭配辣味酱料，非常适合喜欢吃辣的顾客。"], answer: 1 },
+        { task: 'Question 11', type: 'choice', question: "翻译员为了缩短菜单文字，将原文中的 Homemade 删除。以下哪一项最准确地说明这个决定可能造成的问题？", options: ["译文会变得更加正式。", "译文会自动变得更加准确。", "译文可能失去原文强调的自制特色。", "译文会改变原文的时态。"], answer: 2 },
+        { task: 'Question 12', type: 'choice', question: "当翻译员面对字数限制时，最应该采取哪一种做法？", options: ["删除所有形容词，不考虑信息重要性。", "逐字翻译，确保每个单词都有对应译文。", "随意删减原文内容，让句子越短越好。", "优先保留核心信息，并适当压缩不必要的表达。"], answer: 3 },
       ],
     },
     {
-      name: "Station 5 — Translator's Verdict",
+      name: "Station 5 · 翻译审判室 Theory & Evaluation",
       room: '最终审判室：谁在说谎？',
       theme: 'void',
       mazeW: 9, mazeH: 5,
@@ -184,9 +184,9 @@ window.GAME_DATA = {
       clue: 'TRUTH',
       outro: ['报告的最后一页，夹着第五张纸条。'],
       questions: [
-        { task: 'Task 1：Compare', type: 'choice', question: '【占位】三个版本中，哪一个最符合原文？', options: ['【占位】版本 A', '【占位】版本 B', '【占位】版本 C'], answer: 1 },
-        { task: 'Task 2：Correct', type: 'choice', question: '【占位】哪一个是修改后正确的版本？\n"(问题译文)"', options: ['【占位】A', '【占位】B', '【占位】C', '【占位】D'], answer: 1 },
-        { task: 'Task 3：Justify', type: 'choice', question: '【占位】你选择这个版本最主要的理由是？', options: ['【占位】理由 A', '【占位】理由 B', '【占位】理由 C', '【占位】理由 D'], answer: 2 },
+        { task: 'Question 13', type: 'choice', question: "原文：Signature Black Pepper Beef Steak served with seasonal vegetables.\n以下哪一个版本最适合正式餐厅菜单？", options: ["签名黑胡椒牛肉牛排，服务季节性蔬菜。", "招牌黑胡椒牛排，配时令蔬菜。", "黑胡椒牛肉与季节的菜。", "签署黑胡椒牛排，提供季节性植物。"], answer: 1 },
+        { task: 'Question 14', type: 'choice', question: "根据 Hans J. Vermeer 提出的 Skopos Theory（目的论），翻译时最重要的考虑因素是什么？", options: ["必须完全按照原文的语序翻译。", "必须确保每一个原文单词都有对应的译文。", "翻译必须以目标文本的交际目的为主要考虑。", "必须使用最复杂的词汇来提高译文质量。"], answer: 2 },
+        { task: 'Question 15', type: 'choice', question: "翻译员发现三个中文译本都符合基本语法，但只有其中一个能够准确、自然地传达原文信息，并适合餐厅菜单使用。\n这时，翻译员最应该依据什么作出最终决定？", options: ["哪一个版本的字数最多。", "哪一个版本使用最多与原文相同的字词。", "哪一个版本看起来最复杂。", "哪一个版本最符合目标读者的需求及文本用途。"], answer: 3 },
       ],
     },
   ],
