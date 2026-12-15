@@ -193,7 +193,7 @@
         const CRACKS = EASY() ? 0 : ((D.floorHoles && D.floorHoles.cracked || [0, 0, 4, 8, 14])[this.index] || 0);
         const grid = mz.grid, MW = mz.W, MH = mz.H;
         const startT = [Math.floor(cellXY(0).x / T), Math.floor(cellXY(0).y / T)];
-        const connected = () => {
+        const connected = this._connected = () => {
           const seen = new Uint8Array(MW * MH), q = [startT[1] * MW + startT[0]]; seen[q[0]] = 1; let n = 0;
           while (q.length) { const c = q.pop(); n++; const x = c % MW, y = (c / MW) | 0;
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * MW + nx; if (!seen[k] && grid[ny][nx] === 0) { seen[k] = 1; q.push(k); } } }
@@ -333,6 +333,19 @@
           const f = PROPS[(Math.random() * PROPS.length) | 0];
           const solid = SOLID[f] && !used.has(c) && !cellSolid && (!EASY() || Math.random() < 0.4);   // 简单模式：挡路家具减少约六成
           if (SOLID[f] && !solid) continue;
+          if (solid) {
+            // 挡路家具：不能贴着空洞/碎裂地板，放下后整张图（把碎裂地板当成已经塌掉）必须仍然走得通
+            const [bw, bh, oy] = SOLID[f], zx0 = Math.floor((cx - bw / 2) / T), zx1 = Math.floor((cx + bw / 2 - 1) / T), zy0 = Math.floor((cy + oy - bh / 2) / T), zy1 = Math.floor((cy + oy + bh / 2 - 1) / T);
+            const tl = []; let bad = false;
+            for (let ty = zy0; ty <= zy1; ty++) for (let tx = zx0; tx <= zx1; tx++) {
+              tl.push([tx, ty]);
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = mz.grid[ty + dy] && mz.grid[ty + dy][tx + dx]; if (v === 2 || v === 3) bad = true; }
+            }
+            if (bad) continue;
+            const prev = tl.map(([tx, ty]) => mz.grid[ty][tx]); tl.forEach(([tx, ty]) => { if (mz.grid[ty][tx] === 0) mz.grid[ty][tx] = 1; });
+            const ok = this._connected(); tl.forEach(([tx, ty], i) => mz.grid[ty][tx] = prev[i]);
+            if (!ok) continue;
+          }
           if (solid) cellSolid = true;   // 每格最多一件挡路家具，保证一定走得过去   // 有题目/道具的格子不放会挡路的大家具
           this.add.image(cx, cy, 'props', f).setDepth(1.5).setFlipX(Math.random() < 0.5).setTint(f === 'candle' ? 0xffffff : 0x8a8480);
           if (solid) { const [bw, bh, oy] = SOLID[f]; const z = this.add.zone(cx, cy + oy, bw, bh); this.propBodies.add(z); }
@@ -388,7 +401,7 @@
         const SH = D.shade || {};
         this.shadeOn = ((EASY() ? SH.easy : SH.hard) || []).includes(this.index + 1);
         this.darkSec = SH.darkSeconds || 10;
-        this.darkTime = 0; this.shadeT = 8 + Math.random() * 10; this.shadeAnim = null; this.shadeOcc = null; this.shadeWet = 0; this.footN = 0;
+        this.darkTime = 0; this.shadeT = 8 + Math.random() * 6; this.creepT = 10 + Math.random() * 8; this.flickShadeCD = 0; this.shadeAnim = null; this.shadeOcc = null; this.shadeWet = 0; this.footN = 0;
         if (this.shadeOn) {
           if (!this.anims.exists('m_shade')) this.anims.create({ key: 'm_shade', frames: [{ key: 'mon_shade', frame: '0' }, { key: 'mon_shade', frame: '1' }], frameRate: 12, repeat: -1 });
           this.shade = this.add.sprite(0, 0, 'mon_shade', '0').setDepth(4.5).setVisible(false).setScale(1.15); this.shade.play('m_shade');
@@ -645,7 +658,7 @@
 
       this.updateShade(dt);
       // 手电
-      if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * (EASY() ? 0.5 : 1) * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
+      if (this.lightOn) { this.battery -= (EASY() ? D.settings.batteryDrainPerSec * 0.5 : 100 / (100 / D.settings.batteryDrainPerSec + 3)) * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
 
       // 物品拾取
       for (let i = this.items.length - 1; i >= 0; i--) {
@@ -695,31 +708,85 @@
       const A = this.shadeAnim;
       if (A) {
         A.t += dt;
+        if (A.creep) {   // 摸黑时：慢慢靠近到身边微光的最外圈，停一下，再极快地闪走
+          const pl = this.player, ang = A.ang;
+          let dist, ph = A.t;
+          if (ph < A.inT) dist = 120 - (120 - 58) * (ph / A.inT);
+          else if (ph < A.inT + 0.5) dist = 58;
+          else { this.shade.setVisible(false); this.shadeAnim = null; this.dropShadePrints(pl.x + Math.cos(ang) * 58, pl.y + Math.sin(ang) * 58, A.away); SFX.play('whoosh', 0.7); return this.updateShadeTail(dt, beam); }
+          this.shade.setPosition(pl.x + Math.cos(ang) * dist, pl.y + Math.sin(ang) * dist).setVisible(true).setFlipX(Math.cos(ang) > 0);
+          if (beam) { this.shade.setVisible(false); this.shadeAnim = null; }
+          return this.updateShadeTail(dt, beam);
+        }
         const k = A.t < A.hold ? 0 : Math.min(1, (A.t - A.hold) / A.dur);
         const x = A.from.x + (A.to.x - A.from.x) * k, y = A.from.y + (A.to.y - A.from.y) * k;
         this.shade.setPosition(x, y).setVisible(true).setFlipX(A.to.x < A.from.x);
         this.shadeOcc = A.occ ? { x, y: y - 4, r: 9 } : null;
-        if (k >= 1) { this.shade.setVisible(false); this.shadeAnim = null; this.shadeOcc = null; }
+        if (A.vanish) { if (A.t > A.dur) { this.shade.setVisible(false); this.shadeAnim = null; this.shadeOcc = null; } }
+        else if (k >= 1) { this.shade.setVisible(false); this.shadeAnim = null; this.shadeOcc = null; if (A.prints !== false) this.dropShadePrints(A.to.x, A.to.y, Math.atan2(A.to.y - A.from.y, A.to.x - A.from.x)); }
       }
-      if (!beam) { this.darkTime += dt; return; }
+      return this.updateShadeTail(dt, beam);
+    }
+    updateShadeTail(dt, beam) {
+      if (!beam) {
+        this.darkTime += dt;
+        this.creepT -= dt;
+        if (this.creepT <= 0 && !this.shadeAnim && this.darkTime > 3) {
+          this.creepT = 14 + Math.random() * 10;
+          const pl = this.player; let ang = 0, best = -1;
+          for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, d = this.castRay(pl.x, pl.y, a, 130, 0); if (d > best) { best = d; ang = a; } }
+          if (best >= 100) this.shadeAnim = { t: 0, creep: true, ang, inT: 2.6, away: ang + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2 };
+        }
+        return;
+      }
       const e = this.eye(), a = this.facing, R = this.lightRange(), ray = this.castRay(e.x, e.y, a, R, 0);
       const at = d => ({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d + 4 });
       const perp = (p, s) => ({ x: p.x + Math.cos(a + Math.PI / 2) * s, y: p.y + Math.sin(a + Math.PI / 2) * s });
       if (this.darkTime >= this.darkSec && !this.shadeAnim && ray > 60) {
-        const c = at(Math.min(R * 0.45, ray * 0.7)), side = Math.random() < 0.5 ? -1 : 1;
+        const c = at(Math.min(R * 0.65, ray * 0.8)), side = Math.random() < 0.5 ? -1 : 1;
         this.shadeAnim = { t: 0, hold: 0.3, dur: 0.14, from: c, to: perp(c, 110 * side), occ: true };
         SFX.play('whoosh', 1);
       }
       this.darkTime = 0;
+      this.flickShadeCD -= dt;
       this.shadeT -= dt;
       if (this.shadeT <= 0 && !this.shadeAnim) {
-        this.shadeT = 12 + Math.random() * 14;
+        this.shadeT = 12 + Math.random() * 6;
         const far = Math.random() < 0.6, dist = far ? Math.min(R * 0.85, ray * 0.9) : 40 + Math.random() * 25;
         if (dist < 34) return;
         const c = at(dist), half = far ? 70 : 45, side = Math.random() < 0.5 ? -1 : 1;
         this.shadeAnim = { t: 0, hold: 0, dur: far ? 0.2 : 0.16, from: perp(c, -half * side), to: perp(c, half * side), occ: !far };
         SFX.play('whoosh', far ? 0.4 : 0.8);
       }
+    }
+
+    // 谧影逃跑后留下 4 个脚印，3 秒内慢慢消失
+    dropShadePrints(x, y, ang) {
+      for (let i = 0; i < 4; i++) {
+        const d = -i * 14, side = (i % 2 ? 1 : -1) * 4;
+        const fx = x + Math.cos(ang) * d + Math.cos(ang + Math.PI / 2) * side, fy = y + 6 + Math.sin(ang) * d + Math.sin(ang + Math.PI / 2) * side;
+        if (this.solid(Math.floor(fx / T), Math.floor(fy / T))) continue;
+        const f = this.add.image(fx, fy, 'footprint').setDepth(1.15).setRotation(ang + Math.PI / 2).setTint(0x0a0a10).setAlpha(0.85 - i * 0.15).setScale(1.4, 1.6);
+        this.tweens.add({ targets: f, alpha: 0, duration: 3000, onComplete: () => f.destroy() });
+      }
+    }
+    // 谧影突然出现在主角旁边，然后跑掉（答对题后 12.5% 机会）
+    shadeBeside() {
+      if (!this.shadeOn || this.shadeAnim) return;
+      const pl = this.player; let ang = 0, best = -1;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, d = this.castRay(pl.x, pl.y, a, 60, 0); if (d > best && !this.solid(Math.floor((pl.x + Math.cos(a) * 30) / T), Math.floor((pl.y + Math.sin(a) * 30) / T))) { best = d; ang = a; } }
+      const c = { x: pl.x + Math.cos(ang) * 30, y: pl.y + Math.sin(ang) * 30 };
+      this.shadeAnim = { t: 0, hold: 0.45, dur: 0.18, from: c, to: { x: c.x + Math.cos(ang) * 140, y: c.y + Math.sin(ang) * 140 }, occ: false };
+      SFX.play('whoosh', 1);
+    }
+    // 手电闪烁的一瞬间：谧影出现在光里，然后原地消失（不跑）
+    shadeFlicker() {
+      if (!this.shadeOn || this.shadeAnim || this.flickShadeCD > 0 || Math.random() > 0.35) return;
+      this.flickShadeCD = 6;
+      const e = this.eye(), a = this.facing, R = this.lightRange(), ray = this.castRay(e.x, e.y, a, R, 0);
+      if (ray < 60) return;
+      const d = Math.min(R * 0.6, ray * 0.75), c = { x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d + 4 };
+      this.shadeAnim = { t: 0, vanish: true, dur: (this.flickT || 0.1) + 0.12, hold: 99, from: c, to: c, occ: false };
     }
 
     // 走进空洞：往下掉、慢慢消失，画面变黑，回到起点
@@ -882,7 +949,7 @@
         else if (this.battery < th) {
           const f = 1 - this.battery / th;                 // 0（刚到门槛）→ 1（快没电）
           const perSec = EASY() ? 0.04 + 0.5 * f * f : 0.1 + 1.2 * Math.pow(f, 1.5);   // 困难：60% 时约 10 秒一次，20% 时约 1.3 秒一次
-          if (Math.random() < perSec * fdt) this.flickT = 0.07 + Math.random() * (0.08 + f * 0.15);
+          if (Math.random() < perSec * fdt) { this.flickT = 0.07 + Math.random() * (0.08 + f * 0.15); this.shadeFlicker(); }
         }
         if (this.flickT > 0) R *= 0.05;
         const half = 0.52;
@@ -1115,6 +1182,7 @@
       const r = await UI.question(q, { header: `${this.L.name} · 文件 ${qi + 1}/3`, hints: q._hints || this.L.hints, wrongCount: this.wrong[qi] });
       if (r.result === 'correct') {
         this.solved++; t.done = true;
+        if (Math.random() < 0.125) this.time.delayedCall(250, () => this.shadeBeside());
         this.tweens.add({ targets: [t.img, t.glow], alpha: 0, scale: 2, duration: 500, onComplete: () => { t.img.destroy(); t.glow.destroy(); } });
         if (q.secret) {   // 文件里藏着的秘密（彩蛋）
           SFX.play('glitch'); await UI.note(q.secret.title, q.secret.text);
