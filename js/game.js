@@ -101,7 +101,7 @@
   // ---------------- 场景：关卡 ----------------
   class Level extends Phaser.Scene {
     constructor() { super('Level'); }
-    init(data) { this.retry = !!data.retry; this.index = data.index || 0; this.L = D.levels[this.index]; this.Qs = levelQuestions(this.index); }
+    init(data) { this.decalAt = {}; this.retry = !!data.retry; this.index = data.index || 0; this.L = D.levels[this.index]; this.Qs = levelQuestions(this.index); }
 
     create() {
       const L = this.L, S = D.settings;
@@ -127,7 +127,7 @@
       // 地面装饰
       const decal = ['paper', 'crack', 'steps', 'blood', 'smear', 'bones', 'pool'];
       for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
-        if (!mz.grid[y][x] && Math.random() < 0.07) this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.55).setTint(0x9a9090).setDepth(1).setFlipX(Math.random() < 0.5);
+        if (!mz.grid[y][x] && Math.random() < 0.07) (this.decalAt || (this.decalAt = {}))[y * mz.W + x] = this.add.image(x * T + 16, y * T + 16, 'decals', decal[(Math.random() * (Math.random() < 0.5 ? 2 : 4)) | 0]).setAlpha(0.55).setTint(0x9a9090).setDepth(1).setFlipX(Math.random() < 0.5);
       }
 
       // --- 放置物品 ---
@@ -185,6 +185,64 @@
       addItem('battery', (L.items && L.items.battery) || 0);
       addItem('medkit', (L.items && L.items.medkit) || 0);
 
+      // --- 地板空洞 / 碎裂地板 ---
+      // 只放在没有题目、道具、家具的格子里；不放在格子正中；每格最多 2 块；每条通道口至少留 2 格宽；放完检查整张图仍然连通
+      const holeCells = new Set();
+      {
+        const HOLES = (D.floorHoles && D.floorHoles.holes || [3, 3, 4, 5, 6])[this.index] || 0;
+        const CRACKS = EASY() ? 0 : ((D.floorHoles && D.floorHoles.cracked || [0, 0, 3, 6, 9])[this.index] || 0);
+        const grid = mz.grid, MW = mz.W, MH = mz.H;
+        const startT = [Math.floor(cellXY(0).x / T), Math.floor(cellXY(0).y / T)];
+        const connected = () => {
+          const seen = new Uint8Array(MW * MH), q = [startT[1] * MW + startT[0]]; seen[q[0]] = 1; let n = 0;
+          while (q.length) { const c = q.pop(); n++; const x = c % MW, y = (c / MW) | 0;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * MW + nx; if (!seen[k] && grid[ny][nx] === 0) { seen[k] = 1; q.push(k); } } }
+          let tot = 0; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (grid[y][x] === 0) tot++;
+          return n === tot;
+        };
+        const edgesOk = c => {
+          const bx = (c % mz.cw) * CS + 1, by = ((c / mz.cw) | 0) * CS + 1;
+          for (const nb of mz.adj[c]) {
+            const dx = (nb % mz.cw) - (c % mz.cw), dy = ((nb / mz.cw) | 0) - ((c / mz.cw) | 0);
+            let open = 0;
+            for (let i = 0; i < FL; i++) {
+              const x = dx > 0 ? bx + FL - 1 : dx < 0 ? bx : bx + i, y = dy > 0 ? by + FL - 1 : dy < 0 ? by : by + i;
+              if (grid[y][x] === 0) open++;
+            }
+            if (open < 2) return false;
+          }
+          return true;
+        };
+        const place = (val, size) => {
+          const pool = cells.filter(c => c !== 0 && c !== exitCell && !used.has(c) && !holeCells.has(c));
+          for (let tries = 0; tries < 40 && pool.length; tries++) {
+            const c = pool[(Math.random() * pool.length) | 0];
+            const bx = (c % mz.cw) * CS + 1, by = ((c / mz.cw) | 0) * CS + 1, mid = [bx + 1, by + 1];
+            const isMid = (x, y) => x === mid[0] && y === mid[1];
+            let x0, y0; do { x0 = bx + ((Math.random() * FL) | 0); y0 = by + ((Math.random() * FL) | 0); } while (isMid(x0, y0));
+            const tiles = [[x0, y0]];
+            if (size === 2) {
+              const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x0 + dx, y0 + dy]).filter(([x, y]) => x >= bx && x < bx + FL && y >= by && y < by + FL && !isMid(x, y));
+              if (nb.length) tiles.push(nb[(Math.random() * nb.length) | 0]);
+            }
+            tiles.forEach(([x, y]) => grid[y][x] = 2);   // 连通检查时碎裂地板也当成空洞（塌了以后也要走得通）
+            if (edgesOk(c) && connected()) { tiles.forEach(([x, y]) => grid[y][x] = val); holeCells.add(c); return tiles.length; }
+            tiles.forEach(([x, y]) => grid[y][x] = 0);
+          }
+          return 0;
+        };
+        for (let i = 0; i < HOLES; i++) place(2, Math.random() < 0.5 ? 1 : 2);
+        for (let left = CRACKS, guard = 0; left > 0 && guard < 20; guard++) left -= place(3, left >= 2 && Math.random() < 0.6 ? 2 : 1);
+        for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+          if (grid[y][x] === 2 || grid[y][x] === 3) {
+            this.layer.putTileAt(grid[y][x] === 2 ? 8 : 9, x, y);
+            const dcl = this.decalAt[y * MW + x]; if (dcl) { dcl.destroy(); delete this.decalAt[y * MW + x]; }
+          }
+        }
+        this.layer.setCollision([3, 4, 5, 6, 7, 8]);
+        this.crackTile = null; this.crackPending = [];
+      }
+
       // 地面摆设（不挡路，只是装饰）
       const PROPS = { library: ['books', 'desk', 'chair', 'candle', 'cabinet', 'files', 'books'], culture: ['candle', 'crate', 'skull', 'chair', 'desk', 'candle', 'plant'], hospital: ['bed', 'chair', 'cabinet', 'chairfall', 'files', 'bed'], lab: ['pc', 'pc', 'chair', 'cabinet', 'files', 'crate'], school: ['desk', 'chair', 'chairfall', 'books', 'plant'], forest: ['skull', 'crate', 'candle', 'plant'], void: ['candle', 'skull', 'books', 'files', 'candle', 'chairfall'] }[L.theme] || ['crate', 'chair'];
       this.candles = [];
@@ -193,7 +251,7 @@
       this.darkA = EASY() ? 0.93 : 0.985; this.lightK = EASY() ? 1.3 : 1;
       const SOLID = { desk: [26, 10, 3], pc: [26, 10, 3], cabinet: [18, 10, 8], bed: [24, 14, 4], crate: [20, 12, 6], books: [18, 6, 10] };
       cells.forEach(c => {
-        if (c === 0 || Math.random() > 0.7) return;
+        if (c === 0 || holeCells.has(c) || Math.random() > 0.7) return;
         const n = Math.random() < 0.3 ? 2 : 1;
         let cellSolid = false;
         for (let k = 0; k < n; k++) {
@@ -509,6 +567,8 @@
         }
       }
 
+      this.updateCracks();
+
       // 怪物
       let nearest = 9999;
       this.monsters.forEach(m => { this.updateMonster(m, dt); nearest = Math.min(nearest, Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y)); });
@@ -537,7 +597,31 @@
     }
 
     // ---------------- 视线与光照 ----------------
-    solid(tx, ty) { return tx < 0 || ty < 0 || tx >= this.MW || ty >= this.MH || this.grid[ty][tx] === 1; }
+    // 碎裂地板：主角踩上去会咔嚓响，离开后（主角和怪物都不在上面时）塌成空洞。怪物踩不会塌
+    updateCracks() {
+      if (!this.crackPending) return;
+      const MW = this.MW, pc = this.player.body.center, tx = Math.floor(pc.x / T), ty = Math.floor(pc.y / T), pk = ty * MW + tx;
+      if (this.crackTile != null && this.crackTile !== pk) { this.crackPending.push(this.crackTile); this.crackTile = null; }
+      if (this.grid[ty] && this.grid[ty][tx] === 3 && this.crackTile !== pk && !this.crackPending.includes(pk)) {
+        this.crackTile = pk; SFX.play('crack'); this.cameras.main.shake(120, 0.004);
+      }
+      if (!this.crackPending.length) return;
+      const bodies = [this.player.body, ...this.monsters.map(m => m.body)];
+      this.crackPending = this.crackPending.filter(k => {
+        const x = k % MW, y = (k / MW) | 0, x0 = x * T, y0 = y * T;
+        if (bodies.some(b => b.right > x0 && b.x < x0 + T && b.bottom > y0 && b.y < y0 + T)) return true;
+        this.grid[y][x] = 2; this.layer.putTileAt(8, x, y);
+        SFX.play('crumble');
+        for (let i = 0; i < 4; i++) { const d = this.add.image(x0 + 16 + (Math.random() - 0.5) * 20, y0 + 16 + (Math.random() - 0.5) * 20, 'decals', 'crack').setDepth(1.4).setTint(0x6a5a48).setScale(0.5); this.tweens.add({ targets: d, alpha: 0, scale: 0.1, y: d.y + 6, duration: 600, onComplete: () => d.destroy() }); }
+        this.buildGuide();
+        this.monsters.forEach(m => { m.path = []; m.repath = 0; });
+        return false;
+      });
+    }
+
+    // 1 = 墙，2 = 空洞（挡人挡怪，但不挡光），3 = 碎裂地板（能走）
+    solid(tx, ty) { if (tx < 0 || ty < 0 || tx >= this.MW || ty >= this.MH) return true; const v = this.grid[ty][tx]; return v === 1 || v === 2; }
+    wall(tx, ty) { return tx < 0 || ty < 0 || tx >= this.MW || ty >= this.MH || this.grid[ty][tx] === 1; }
     castRay(ox, oy, ang, maxR, ext) {
       const dx = Math.cos(ang), dy = Math.sin(ang);
       let mx = Math.floor(ox / T), my = Math.floor(oy / T);
@@ -551,10 +635,12 @@
         let d;
         if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; } else { d = sdy; sdy += ddy; my += sy; }
         if (d > maxT) return maxR;
-        if (this.solid(mx, my)) return Math.min(maxR, d * T + (ext || 0));
+        if (this.wall(mx, my)) return Math.min(maxR, d * T + (ext || 0));
       }
       return maxR;
     }
+    // 两点之间直线上没有墙和空洞（怪物才能直接冲过来）
+    walkLine(ax, ay, bx, by) { const n = Math.ceil(Phaser.Math.Distance.Between(ax, ay, bx, by) / 8); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n; if (this.solid(Math.floor(x / T), Math.floor(y / T))) return false; } return true; }
     hasLOS(ax, ay, bx, by) { const d = Phaser.Math.Distance.Between(ax, ay, bx, by); return this.castRay(ax, ay, Math.atan2(by - ay, bx - ax), d, 0) >= d - 1; }
     // 困难：每关开始电量 = 上一关剩下的 + 45%（重试本关用同样的起始电量）。简单：每关 100%
     startBattery() {
@@ -565,8 +651,9 @@
     // 手电范围：困难随电量一路缩小；简单只轻微变小
     lightRange() { const b = Phaser.Math.Clamp(this.battery / 100, 0, 1); return 215 * (EASY() ? 0.9 + 0.1 * b : 0.4 + 0.6 * b); }
     eye() { const c = this.player.body.center; return { x: c.x, y: c.y - 4 }; }
-    isLit(m) {
+    isLit(m, ignoreFlicker) {
       if (!this.lightOn) return false;
+      if (!ignoreFlicker && this.flickT > 0) return false;   // 闪烁暗下去的一瞬间，凝视者会动一下
       const { x: px, y: py } = this.eye();
       const mc = m.body.center; const ang = Math.atan2(mc.y - py, mc.x - px);
       if (Math.abs(Phaser.Math.Angle.Wrap(ang - this.facing)) > 0.55) return false;
@@ -606,9 +693,14 @@
         let R = this.lightRange();
         // 低电量闪烁：困难 60% 以下、简单 15% 以下开始，电越少闪得越频繁
         const th = EASY() ? 15 : 60;
-        if (this.flickT > 0) this.flickT -= this.game.loop.delta / 1000;
-        else if (this.battery < th && Math.random() < (1 - this.battery / th) * 0.09 + 0.004) this.flickT = 0.04 + Math.random() * (0.08 + (1 - this.battery / th) * 0.25);
-        if (this.flickT > 0) R *= this.flickT > 0.12 ? 0.05 : 0.35;
+        const fdt = this.game.loop.delta / 1000;
+        if (this.flickT > 0) this.flickT -= fdt;
+        else if (this.battery < th) {
+          const f = 1 - this.battery / th;                 // 0（刚到门槛）→ 1（快没电）
+          const perSec = 0.04 + 0.5 * f * f;               // 刚开始约 25 秒闪一次，快没电时约每 2 秒闪一次
+          if (Math.random() < perSec * fdt) this.flickT = 0.07 + Math.random() * (0.08 + f * 0.15);
+        }
+        if (this.flickT > 0) R *= 0.05;
         const half = 0.52;
         fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8);
       }
@@ -646,7 +738,8 @@
       g.lineStyle(1, 0x6a4a30, 0.8); g.strokeRect(ox - 2, oy - 2, this.MW * cs + 4, this.MH * cs + 4);
       for (let y = 0; y < this.MH; y++) for (let x = 0; x < this.MW; x++) {
         if (!this.seen[y * this.MW + x]) continue;
-        g.fillStyle(this.grid[y][x] ? 0x4a3a30 : 0x8a8478, this.grid[y][x] ? 0.9 : 0.55);
+        const gv = this.grid[y][x];
+        g.fillStyle(gv === 1 ? 0x4a3a30 : gv === 2 ? 0x000000 : gv === 3 ? 0x8a5a48 : 0x8a8478, gv === 1 || gv === 2 ? 0.9 : 0.55);
         g.fillRect(ox + x * cs, oy + y * cs, cs, cs);
       }
       const mark = (wx, wy, col, r) => { const x = Math.floor(wx / T), y = Math.floor(wy / T); if (this.seen[y * this.MW + x]) { g.fillStyle(col, 1); g.fillCircle(ox + (wx / T) * cs, oy + (wy / T) * cs, r); } };
@@ -744,7 +837,7 @@
       if (speed === 0) { m.setVelocity(0, 0); return; }
 
       let goal;
-      if (m.state === 'chase' && los && d < 160) {
+      if (m.state === 'chase' && los && d < 160 && this.walkLine(m.x, m.y, pl.x, pl.y)) {
         goal = { x: pl.x, y: pl.y }; m.path = [];
       } else {
         m.repath -= dt;
@@ -766,7 +859,8 @@
 
     touchMonster(m) {
       if (this.paused || this.invuln > 0 || m.stun > 0 || GOD) return;
-      if (m.type === 'statue' && m.lit) return;
+      // 凝视者：手电开着并照着它（或贴在一起）就不会受伤；只有没电/没照到它才会受伤
+      if (m.type === 'statue' && this.lightOn && (this.isLit(m, true) || Phaser.Math.Distance.Between(m.x, m.y, this.player.x, this.player.y) < 40)) return;
       m.stun = 1.6; m.state = 'wander'; m.path = []; m.target = null;
       const a = Math.atan2(this.player.y - m.y, this.player.x - m.x);
       this.knock = { x: Math.cos(a) * 260, y: Math.sin(a) * 260 };
@@ -791,7 +885,7 @@
       let px = this.player.x, py = this.player.y;
       for (const off of [0, 0.8, -0.8, 1.6, -1.6, Math.PI]) {
         const a = back + off, d = this.castRay(px, py, a, 40, 0);
-        if (d >= 36) { px += Math.cos(a) * 34; py += Math.sin(a) * 34; break; }
+        if (d >= 36 && !this.solid(Math.floor((px + Math.cos(a) * 34) / T), Math.floor((py + Math.sin(a) * 34) / T))) { px += Math.cos(a) * 34; py += Math.sin(a) * 34; break; }
       }
       m.body.reset(px, py); m.state = 'chase'; m.met = true; m.stun = 0.9; m.path = []; m.target = { x: this.player.x, y: this.player.y };
       this.invuln = Math.max(this.invuln, 1.5);
