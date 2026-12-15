@@ -175,6 +175,8 @@
       const PROPS = { library: ['books', 'desk', 'chair', 'candle', 'cabinet', 'files', 'books'], culture: ['candle', 'crate', 'skull', 'chair', 'desk', 'candle', 'plant'], hospital: ['bed', 'chair', 'cabinet', 'chairfall', 'files', 'bed'], lab: ['pc', 'pc', 'chair', 'cabinet', 'files', 'crate'], school: ['desk', 'chair', 'chairfall', 'books', 'plant'], forest: ['skull', 'crate', 'candle', 'plant'], void: ['candle', 'skull', 'books', 'files', 'candle', 'chairfall'] }[L.theme] || ['crate', 'chair'];
       this.candles = [];
       this.propBodies = this.physics.add.staticGroup();
+      // 简单模式画面亮 30%：整体黑暗变淡，光照也更亮
+      this.darkA = EASY() ? 0.93 : 0.985; this.lightK = EASY() ? 1.3 : 1;
       const SOLID = { desk: [26, 10, 3], pc: [26, 10, 3], cabinet: [18, 10, 8], bed: [24, 14, 4], crate: [20, 12, 6], books: [18, 6, 10] };
       cells.forEach(c => {
         if (c === 0 || Math.random() > 0.7) return;
@@ -183,7 +185,7 @@
         for (let k = 0; k < n; k++) {
           const cp = cellXY(c), cx = cp.x + (Math.random() < 0.5 ? -1 : 1) * 18, cy = cp.y + (Math.random() < 0.5 ? -1 : 1) * 16;
           const f = PROPS[(Math.random() * PROPS.length) | 0];
-          const solid = SOLID[f] && !used.has(c) && !cellSolid;
+          const solid = SOLID[f] && !used.has(c) && !cellSolid && (!EASY() || Math.random() < 0.4);   // 简单模式：挡路家具减少约六成
           if (SOLID[f] && !solid) continue;
           if (solid) cellSolid = true;   // 每格最多一件挡路家具，保证一定走得过去   // 有题目/道具的格子不放会挡路的大家具
           this.add.image(cx, cy, 'props', f).setDepth(1.5).setFlipX(Math.random() < 0.5).setTint(f === 'candle' ? 0xffffff : 0x8a8480);
@@ -566,7 +568,7 @@
         layers.forEach(([f, alpha]) => {
           const pts = [o];
           for (let i = 0; i <= n; i++) { const d = Math.min(ds[i], R * f); pts.push({ x: o.x + Math.cos(as[i]) * d, y: o.y + Math.sin(as[i]) * d }); }
-          g.fillStyle(0xffffff, alpha); g.fillPoints(pts, true);
+          g.fillStyle(0xffffff, Math.min(1, alpha * this.lightK)); g.fillPoints(pts, true);
         });
       };
       // 身边一小圈微光
@@ -578,7 +580,7 @@
         fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8);
       }
       this.dark.clear();
-      this.dark.fill(0x000000, 0.985);
+      this.dark.fill(0x000000, this.darkA);
       this.dark.erase(g);
 
       // 怪物眼睛
@@ -867,7 +869,7 @@
     boot(game) {
       this.game = game;
       const lv = parseInt(params.get('level'), 10);
-      if (lv >= 1 && lv <= D.levels.length) { resetG('测试'); this.startLevel(lv - 1); return; }
+      if (lv >= 1 && lv <= D.levels.length) { resetG('测试', 'm', params.has('easy') ? 'easy' : 'hard'); this.startLevel(lv - 1); return; }
       if (params.has('final')) { resetG('测试'); this.finalMission(); return; }
       this.toTitle();
     },
