@@ -232,7 +232,41 @@
           return 0;
         };
         for (let i = 0; i < HOLES; i++) place(2, Math.random() < 0.5 ? 1 : 2);
-        for (let left = CRACKS, guard = 0; left > 0 && guard < 40; guard++) left -= place(3, left >= 2 && Math.random() < 0.6 ? 2 : 1);
+        // 分散的碎裂地板：也会出现在路中间（包括格子中心和通道里），尽量不贴墙，彼此不挤在一起
+        const blockedNear = (x, y, own) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = grid[y + dy] && grid[y + dy][x + dx]; if ((v === 2 || v === 3) && !own.some(([ox, oy]) => ox === x + dx && oy === y + dy)) return true; } return false; };
+        const nearWall = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid[y + dy][x + dx] === 1);
+        const cellOfTile = (x, y) => { const cx = Math.floor((x - 0.5) / CS), cy = Math.floor((y - 0.5) / CS); return cy * mz.cw + cx; };
+        const forbidden = new Set([0, exitCell, ...used]);
+        const floorTiles = []; for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) if (grid[y][x] === 0 && !forbidden.has(cellOfTile(x, y))) floorTiles.push([x, y]);
+        const placeCrack = size => {
+          for (let tries = 0; tries < 60; tries++) {
+            const [x0, y0] = floorTiles[(Math.random() * floorTiles.length) | 0];
+            if (grid[y0][x0] !== 0 || (nearWall(x0, y0) && Math.random() < 0.75)) continue;
+            const tiles = [[x0, y0]];
+            if (size === 2) { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x0 + dx, y0 + dy]).filter(([x, y]) => grid[y][x] === 0 && !forbidden.has(cellOfTile(x, y))); if (nb.length) tiles.push(nb[(Math.random() * nb.length) | 0]); }
+            if (tiles.some(([x, y]) => blockedNear(x, y, tiles))) continue;
+            tiles.forEach(([x, y]) => grid[y][x] = 3);
+            if (connected()) { tiles.forEach(([x, y]) => holeCells.add(cellOfTile(x, y))); return tiles.length; }
+            tiles.forEach(([x, y]) => grid[y][x] = 0);
+          }
+          return 0;
+        };
+        for (let left = CRACKS, guard = 0; left > 0 && guard < 40; guard++) left -= placeCrack(left >= 2 && Math.random() < 0.5 ? 2 : 1);
+        // 密集区：在一格及相邻通道/格子里尽量多放（最多 9 格），每放一块都检查仍有路可走，自然形成弯弯曲曲的小路
+        const ZONES = EASY() ? 0 : ((D.crackZones || [0, 0, 1, 1, 2])[this.index] || 0);
+        for (let z = 0; z < ZONES; z++) {
+          const pool = cells.filter(c => !forbidden.has(c) && !holeCells.has(c) && mz.adj[c].some(n => !forbidden.has(n) && !holeCells.has(n)));
+          if (!pool.length) break;
+          const c = pool[(Math.random() * pool.length) | 0], n2 = mz.adj[c].filter(n => !forbidden.has(n) && !holeCells.has(n))[0];
+          const zone = [];
+          [c, n2].forEach(cc => { const bx = (cc % mz.cw) * CS + 1, by = ((cc / mz.cw) | 0) * CS + 1; for (let y = by; y < by + FL; y++) for (let x = bx; x < bx + FL; x++) zone.push([x, y]); });
+          const ax = c % mz.cw, ay = (c / mz.cw) | 0, bx2 = n2 % mz.cw, by2 = (n2 / mz.cw) | 0;
+          for (let i = 0; i < FL; i++) zone.push(ax !== bx2 ? [Math.max(ax, bx2) * CS, ay * CS + 1 + i] : [ax * CS + 1 + i, Math.max(ay, by2) * CS]);
+          Phaser.Utils.Array.Shuffle(zone);
+          let n = 0;
+          for (const [x, y] of zone) { if (n >= 9) break; if (grid[y][x] !== 0) continue; grid[y][x] = 3; if (connected()) n++; else grid[y][x] = 0; }
+          holeCells.add(c); holeCells.add(n2);
+        }
         for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
           if (grid[y][x] === 2 || grid[y][x] === 3) {
             const tl = this.layer.putTileAt(grid[y][x] === 2 ? 8 : 9, x, y); tl.rotation = ((Math.random() * 4) | 0) * Math.PI / 2; tl.flipX = Math.random() < 0.5;
@@ -308,12 +342,12 @@
       this.time.addEvent({ delay: 90, loop: true, callback: () => this.candles.forEach(g => g.setAlpha(0.14 + Math.random() * 0.1)) });
 
       // --- 主角 ---
-      const st = cellXY(0);
+      const st = cellXY(0); this.spawnXY = { x: st.x, y: st.y }; this.falling = false;
       this.pkey = 'player_' + (G.gender === 'f' ? 'f' : 'm');
       this.player = this.physics.add.sprite(st.x, st.y, this.pkey, 'd0').setDepth(5);
       this.player.body.setSize(14, 12).setOffset(9, 19);
       this.player.setCollideWorldBounds(true);
-      this.physics.add.collider(this.player, this.layer);
+      this.physics.add.collider(this.player, this.layer, null, (pl, tile) => tile.index !== 8);   // 空洞不挡主角：走进去会掉下去
       this.physics.add.collider(this.player, this.door);
       this.physics.add.collider(this.player, this.propBodies);
       ['d', 'u', 's'].forEach(d => { const k = this.pkey + d; if (!this.anims.exists(k)) this.anims.create({ key: k, frames: [{ key: this.pkey, frame: d + '0' }, { key: this.pkey, frame: d + '1' }], frameRate: 7, repeat: -1 }); });
@@ -348,6 +382,18 @@
           this.monsters.push(m);
         }
       });
+
+      // --- 谧影：不伤人、不靠近，只在手电光里一闪而过 ---
+      {
+        const SH = D.shade || {};
+        this.shadeOn = ((EASY() ? SH.easy : SH.hard) || []).includes(this.index + 1);
+        this.darkSec = SH.darkSeconds || 10;
+        this.darkTime = 0; this.shadeT = 8 + Math.random() * 10; this.shadeAnim = null; this.shadeOcc = null; this.shadeWet = 0; this.footN = 0;
+        if (this.shadeOn) {
+          if (!this.anims.exists('m_shade')) this.anims.create({ key: 'm_shade', frames: [{ key: 'mon_shade', frame: '0' }, { key: 'mon_shade', frame: '1' }], frameRate: 12, repeat: -1 });
+          this.shade = this.add.sprite(0, 0, 'mon_shade', '0').setDepth(4.5).setVisible(false).setScale(1.15); this.shade.play('m_shade');
+        }
+      }
       this.physics.add.overlap(this.player, this.monsters, (pl, m) => this.touchMonster(m));
 
       // --- 黑暗与光 ---
@@ -567,6 +613,7 @@
       let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
       let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
       if (vx || vy) { const l = Math.hypot(vx, vy); vx /= l; vy /= l; } else { vx = this.joy.vx; vy = this.joy.vy; }
+      if (this.falling) { vx = 0; vy = 0; this.knock = null; }
       const moving = Math.hypot(vx, vy) > 0.05;
       const wantRun = (k.SHIFT.isDown || this.sprintMode) && moving;
       if (this.stamina <= 0) this.exhausted = true;
@@ -577,6 +624,7 @@
       let bx = vx * speed, by = vy * speed;
       if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
       this.player.setVelocity(bx, by);
+      if (!this.falling) { const pc = this.player.body.center, gt = this.grid[Math.floor(pc.y / T)]; if (gt && gt[Math.floor(pc.x / T)] === 2) this.fallIntoHole(); }
 
       let aimAngle = null;
       if (this.aim && this.aim.angle !== null) aimAngle = this.aim.angle;
@@ -595,6 +643,7 @@
         if (this.stepT <= 0) { SFX.play('step', this.sprinting ? 1.3 : 0.8); this.stepT = this.sprinting ? 0.24 : 0.36; }
       } else { this.player.anims.stop(); }
 
+      this.updateShade(dt);
       // 手电
       if (this.lightOn) { this.battery -= D.settings.batteryDrainPerSec * (EASY() ? 0.5 : 1) * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
 
@@ -638,12 +687,72 @@
     }
 
     // ---------------- 视线与光照 ----------------
+    // 谧影：①开着手电时偶尔从光的最远处或手电前面极快地闪过（从前面闪过会挡住光）
+    //       ②很久没开手电（没开或没电）后，再亮起的一瞬间，它就站在光的中间，然后一下子闪走
+    updateShade(dt) {
+      if (!this.shadeOn) return;
+      const beam = this.lightOn && this.battery > 0;
+      const A = this.shadeAnim;
+      if (A) {
+        A.t += dt;
+        const k = A.t < A.hold ? 0 : Math.min(1, (A.t - A.hold) / A.dur);
+        const x = A.from.x + (A.to.x - A.from.x) * k, y = A.from.y + (A.to.y - A.from.y) * k;
+        this.shade.setPosition(x, y).setVisible(true).setFlipX(A.to.x < A.from.x);
+        this.shadeOcc = A.occ ? { x, y: y - 4, r: 9 } : null;
+        if (k >= 1) { this.shade.setVisible(false); this.shadeAnim = null; this.shadeOcc = null; }
+      }
+      if (!beam) { this.darkTime += dt; return; }
+      const e = this.eye(), a = this.facing, R = this.lightRange(), ray = this.castRay(e.x, e.y, a, R, 0);
+      const at = d => ({ x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d + 4 });
+      const perp = (p, s) => ({ x: p.x + Math.cos(a + Math.PI / 2) * s, y: p.y + Math.sin(a + Math.PI / 2) * s });
+      if (this.darkTime >= this.darkSec && !this.shadeAnim && ray > 60) {
+        const c = at(Math.min(R * 0.45, ray * 0.7)), side = Math.random() < 0.5 ? -1 : 1;
+        this.shadeAnim = { t: 0, hold: 0.3, dur: 0.14, from: c, to: perp(c, 110 * side), occ: true };
+        SFX.play('whoosh', 1);
+      }
+      this.darkTime = 0;
+      this.shadeT -= dt;
+      if (this.shadeT <= 0 && !this.shadeAnim) {
+        this.shadeT = 12 + Math.random() * 14;
+        const far = Math.random() < 0.6, dist = far ? Math.min(R * 0.85, ray * 0.9) : 40 + Math.random() * 25;
+        if (dist < 34) return;
+        const c = at(dist), half = far ? 70 : 45, side = Math.random() < 0.5 ? -1 : 1;
+        this.shadeAnim = { t: 0, hold: 0, dur: far ? 0.2 : 0.16, from: perp(c, -half * side), to: perp(c, half * side), occ: !far };
+        SFX.play('whoosh', far ? 0.4 : 0.8);
+      }
+    }
+
+    // 走进空洞：往下掉、慢慢消失，画面变黑，回到起点
+    fallIntoHole() {
+      this.falling = true; this.player.setVelocity(0, 0); this.player.body.enable = false; this.player.anims.stop();
+      SFX.play('fall');
+      const pc = this.player.body.center, hx = Math.floor(pc.x / T) * T + 16, hy = Math.floor(pc.y / T) * T + 16;
+      this.tweens.add({ targets: this.player, x: hx, y: hy - 6, scale: 0.15, alpha: 0, angle: 200, duration: 900, ease: 'Quad.easeIn' });
+      this.time.delayedCall(700, () => {
+        this.cameras.main.fadeOut(500, 0, 0, 0);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          const st = this.spawnXY;
+          this.player.setPosition(st.x, st.y).setScale(1).setAlpha(1).setAngle(0);
+          this.player.body.enable = true; this.player.body.reset(st.x, st.y);
+          this.wet = null; this.crackTile = null;
+          this.invuln = Math.max(this.invuln, 1.5);
+          this.cameras.main.scrollX = st.x - this.scale.width / 2; this.cameras.main.scrollY = st.y - this.scale.height / 2;
+          this.cameras.main.fadeIn(600, 0, 0, 0);
+          this.falling = false;
+          UI.toast('你掉进了空洞……回到了起点', 2000);
+        });
+      });
+    }
+
     // 踩过水潭/血潭后留下 4~5 格逐渐变淡的脚印
     updateFootprints(dt) {
       if (!this.puddles) return;
       const pc = this.player.body.center;
       const inP = this.puddles.find(p => p.rect.contains(pc.x, pc.y));
-      if (inP) this.wet = { kind: inP.kind, left: (4 + Math.random()) * T, total: 4.5 * T };
+      if (inP) {
+        this.wet = { kind: inP.kind, left: (4 + Math.random()) * T, total: 4.5 * T };
+        if (this.shadeOn && this.darkTime >= this.darkSec && !this.shadeWet) this.shadeWet = 4;   // 一直摸黑走：谧影也跟着踩了过去
+      }
       if (!this.wet) return;
       const v = this.player.body.velocity, sp = Math.hypot(v.x, v.y);
       this.footDist += sp * dt;
@@ -656,6 +765,15 @@
       const f = this.add.image(fx, fy, 'footprint').setDepth(1.15).setRotation(a + Math.PI / 2).setTint(this.wet.kind === 'water' ? 0x4a6a78 : 0x9a1812).setAlpha(0.15 + 0.75 * k).setScale(1.15);
       this.footprints.push(f);
       if (this.footprints.length > 160) this.footprints.shift().destroy();
+      // 谧影的脚印：比主角少（最多 4 个）、更大、更快变淡，在主角脚印旁边稍后的位置
+      this.footN++;
+      if (this.shadeWet > 0 && this.footN % 2 === 0) {
+        const side2 = (this.shadeWet % 2 ? 1 : -1) * 13, back = -10;
+        const sx = pc.x + Math.cos(a) * back + Math.cos(a + Math.PI / 2) * side2, sy = pc.y + 4 + Math.sin(a) * back + Math.sin(a + Math.PI / 2) * side2;
+        const sf = this.add.image(sx, sy, 'footprint').setDepth(1.15).setRotation(a + Math.PI / 2 + (Math.random() - 0.5) * 0.4).setTint(this.wet.kind === 'water' ? 0x1a2a30 : 0x4a0604).setAlpha(0.7 * this.shadeWet / 4).setScale(1.5, 1.7);
+        this.tweens.add({ targets: sf, alpha: 0, duration: 9000, ease: 'Quad.easeIn', onComplete: () => sf.destroy() });
+        this.shadeWet--;
+      }
     }
 
     // 碎裂地板：主角踩上去会咔嚓响，离开后（主角和怪物都不在上面时）塌成空洞。怪物踩不会塌
@@ -739,9 +857,14 @@
       const o = { x: px - sx, y: py - sy };
 
       const g = this.lightG; g.clear();
-      const fan = (a0, a1, n, R, layers, ext) => {
+      const fan = (a0, a1, n, R, layers, ext, occ) => {
         const ds = [], as = [];
-        for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; as.push(a); ds.push(this.castRay(px, py, a, R, ext)); }
+        const oc = occ ? this.shadeOcc : null;
+        for (let i = 0; i <= n; i++) {
+          const a = a0 + (a1 - a0) * i / n; as.push(a); let dd = this.castRay(px, py, a, R, ext);
+          if (oc) { const vx = oc.x - px, vy = oc.y - py, t = vx * Math.cos(a) + vy * Math.sin(a), p2 = vx * vx + vy * vy - t * t; if (t > 0 && p2 < oc.r * oc.r) dd = Math.min(dd, Math.max(0, t - Math.sqrt(oc.r * oc.r - p2))); }
+          ds.push(dd);
+        }
         layers.forEach(([f, alpha]) => {
           const pts = [o];
           for (let i = 0; i <= n; i++) { const d = Math.min(ds[i], R * f); pts.push({ x: o.x + Math.cos(as[i]) * d, y: o.y + Math.sin(as[i]) * d }); }
@@ -758,12 +881,12 @@
         if (this.flickT > 0) this.flickT -= fdt;
         else if (this.battery < th) {
           const f = 1 - this.battery / th;                 // 0（刚到门槛）→ 1（快没电）
-          const perSec = 0.04 + 0.5 * f * f;               // 刚开始约 25 秒闪一次，快没电时约每 2 秒闪一次
+          const perSec = EASY() ? 0.04 + 0.5 * f * f : 0.1 + 1.2 * Math.pow(f, 1.5);   // 困难：60% 时约 10 秒一次，20% 时约 1.3 秒一次
           if (Math.random() < perSec * fdt) this.flickT = 0.07 + Math.random() * (0.08 + f * 0.15);
         }
         if (this.flickT > 0) R *= 0.05;
         const half = 0.52;
-        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8);
+        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8, true);
       }
       this.dark.clear();
       this.dark.fill(0x000000, this.darkA);

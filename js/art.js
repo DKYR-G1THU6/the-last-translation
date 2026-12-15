@@ -249,6 +249,13 @@
       p(3, 6 + fr, b, 10, 8 - fr); p(4, 5 + fr, b, 8, 1); p(5, 4 + fr, d, 6, 1);
       p(2, 9, d, 1, 5); p(13, 9, d, 1, 5); p(4, 14, d, 2, 1); p(10, 14, d, 2, 1);
       p(5, 8 + fr, e, 1, 1); p(8, 7 + fr, e, 1, 1); p(10, 9 + fr, e, 1, 1); p(6, 11, '#3a1010', 4, 1);
+    } else if (type === 'shade') {
+      // 谧影：细长的黑影，边缘像烟一样，只有两点白色的眼睛
+      const b = '#030305', s2 = '#0c0c12';
+      p(6, 1, b, 4, 4); p(7, 0, b, 2, 1); p(5, 5, b, 6, 3); p(6, 8, b, 4, 3); p(6, 11, s2, 4, 2); p(7, 13, s2, 2, 2);
+      p(4, 6, b, 1, 4 + fr); p(11, 6, b, 1, 4 + (1 - fr)); p(3, 9 + fr, s2, 1, 3); p(12, 10 - fr, s2, 1, 3);
+      if (fr) { p(5, 12, s2, 1, 1); p(10, 13, s2, 1, 1); p(8, 15, s2, 1, 1); } else { p(10, 12, s2, 1, 1); p(5, 14, s2, 1, 1); }
+      p(7, 2, '#e8e8f0', 1, 1); p(9, 2, '#e8e8f0', 1, 1);
     } else {
       const w = '#c8c4b8', d = '#8a867a', e = '#000000';
       p(5, 1, w, 6, 6); p(5, 6, d, 6, 1); p(6, 3, e, 1, 2); p(9, 3, e, 1, 2); p(7, 5, e, 2, 1);
@@ -289,7 +296,7 @@
       if (f === 'files') { p(2, 6, '#8a7a50', 7, 5); p(3, 7, '#d8ccaa', 5, 3); p(7, 9, '#a08a60', 7, 5); p(8, 10, '#d8ccaa', 5, 3); p(9, 11, '#c03030', 3, 1); p(4, 8, '#6a5a3a', 3, 1); }
     });
 
-    ['stalker', 'wanderer', 'statue'].forEach(t => sheet(scene, 'mon_' + t, ['0', '1'], 16, 16, (ctx, ox, f, i) => drawMonster(ctx, ox, t, i)));
+    ['stalker', 'wanderer', 'statue', 'shade'].forEach(t => sheet(scene, 'mon_' + t, ['0', '1'], 16, 16, (ctx, ox, f, i) => drawMonster(ctx, ox, t, i)));
 
     sheet(scene, 'items', ['page', 'battery', 'medkit', 'note', 'door', 'door_open', 'key', 'heart', 'heart_empty', 'eyes', 'heart_half'], 16, 16, (ctx, ox, f) => {
       const p = (x, y, c, w, h) => P(ctx, ox, 0, x, y, c, w, h);
@@ -342,5 +349,82 @@
     t2.context.fillStyle = g2; t2.context.fillRect(0, 0, w, h); t2.refresh();
   }
 
-  window.ART = { THEMES, makeTileset, makeCommon, makeVignette, mulberry, drawPlayerPreview };
+  // ---------- 结局闪过的怪物上半身（48×48 精细像素画）----------
+  function drawPortrait(type, seed) {
+    const N = 48, c = document.createElement('canvas'); c.width = N; c.height = N;
+    const ctx = c.getContext('2d'), G = []; for (let y = 0; y < N; y++) G.push(new Array(N).fill(null));
+    const r = mulberry(seed || type.length * 131 + 7);
+    const px = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < N && y < N) G[y][x] = col; };
+    const rect = (x, y, w, h, col) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, col); };
+    const ell = (cx, cy, rx, ry, col, shade) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d <= 1) px(x, y, shade && (x - cx) / rx + (y - cy) / ry > 0.7 ? shade : col); } };
+    const line = (x0, y0, x1, y1, col, w) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0 || 1; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; rect(Math.round(x), Math.round(y), w || 1, w || 1, col); } };
+    let outline = '#000000', rim = null;
+    if (type === 'stalker') {         // 失语者：嘴被缝住、眼睛发红的瘦长黑影，细长的手指举在脸边
+      const b = '#0b0b10', h = '#1c1c26', d = '#050507';
+      ell(24, 42, 18, 10, b, d); rect(21, 24, 6, 8, b);
+      ell(24, 15, 8, 11, b, d); ell(24, 22, 6, 4, b, d);
+      for (const s of [-1, 1]) {
+        line(24 + s * 15, 47, 24 + s * 13, 30, b, 2); line(24 + s * 13, 30, 24 + s * 11, 22, b, 2);
+        for (let f = 0; f < 4; f++) line(24 + s * 11, 22, 24 + s * (9 + f * 1.3), 10 + f * 2.2, d, 1);
+      }
+      for (let y = 6; y < 26; y++) px(17 + (y > 18 ? 1 : 0), y, h);   // 左侧轮廓光
+      line(9, 47, 11, 32, h); line(30, 34, 40, 38, h);
+      rect(19, 12, 3, 2, '#ff2020'); rect(27, 12, 3, 2, '#ff2020'); px(20, 12, '#ffc0c0'); px(28, 12, '#ffc0c0');
+      [[18, 12], [22, 13], [26, 12], [30, 13], [20, 14], [28, 14]].forEach(([x, y]) => px(x, y, '#701010'));
+      line(19, 21, 29, 21, '#2a2a30');
+      for (let x = 19; x <= 29; x += 2) { px(x, 20, '#b8b0a0'); px(x, 22, '#b8b0a0'); px(x + 1, 21, '#8a8478'); }
+      rect(23, 22, 1, 4, '#7a0a0a'); px(26, 23, '#7a0a0a'); px(23, 26, '#4a0606');
+      for (let i = 0; i < 18; i++) px(14 + r() * 20, 30 + r() * 16, '#16161e');
+      rim = '#2a0a0a';
+    } else if (type === 'wanderer') { // 误译体：鼓胀的一团，长满黄色眼睛，身上贴着写错字的纸片
+      const b = '#232a1e', d = '#141a10', h = '#323c2a';
+      ell(24, 31, 21, 17, b, d); ell(17, 16, 8, 6, b); ell(31, 15, 9, 7, b); ell(24, 12, 7, 5, b);
+      for (let i = 0; i < 40; i++) px(6 + r() * 36, 16 + r() * 28, r() < 0.5 ? h : d);
+      for (let x = 10; x < 38; x++) px(x, 14 + Math.round(Math.sin(x / 3) * 1.5), h);
+      [[15, 18, 2], [30, 16, 3], [23, 24, 2], [36, 26, 2], [11, 28, 2], [20, 12, 1], [33, 33, 1]].forEach(([x, y, s]) => {
+        ell(x, y, s + 1, s * 0.7 + 0.8, '#0a0c08'); ell(x, y, s, s * 0.55 + 0.4, '#e0c040'); px(x, y, '#000'); px(x - 1, y - 1, '#fff2a0');
+      });
+      ell(24, 38, 9, 3, '#2a0808'); for (let x = 16; x <= 32; x += 2) { px(x, 36, '#c8c0a0'); px(x + 1, 40, '#c8c0a0'); }
+      line(26, 41, 26, 46, '#3a4a2a'); px(26, 47, '#3a4a2a');
+      [[6, 20, 7, 5], [34, 37, 8, 6], [13, 34, 6, 5]].forEach(([x, y, w, hh]) => {
+        rect(x, y, w, hh, '#c8c0a8'); rect(x, y + hh - 1, w, 1, '#8a8270');
+        for (let j = 1; j < hh - 1; j += 2) for (let i = 1; i < w - 1; i++) if (r() < 0.6) px(x + i, y + j, '#2a2420');
+        px(x + 1, y + 1, '#a02020');
+      });
+      rim = '#1a2a10';
+    } else if (type === 'statue') {   // 凝视者：裂开的石头面具，空洞的眼睛里一点红光，披着暗色兜帽
+      const w = '#c8c4b8', s = '#a8a498', d = '#8a867a', hood = '#2a2626';
+      ell(24, 42, 20, 10, hood, '#1a1616'); ell(24, 18, 13, 15, hood, '#1a1616');
+      ell(24, 17, 9, 12, w, s); for (let y = 17; y < 29; y++) for (let x = 15; x < 34; x++) if (G[y][x] === w && y > 24) G[y][x] = s;
+      for (let y = 5; y < 29; y++) for (let x = 28; x < 34; x++) if (G[y][x] === w || G[y][x] === s) G[y][x] = d;
+      rect(19, 13, 3, 4, '#000'); rect(27, 13, 3, 4, '#000'); px(20, 15, '#c01010'); px(28, 15, '#c01010');
+      line(24, 15, 24, 20, d); px(23, 20, d); px(25, 20, d); line(21, 24, 27, 24, '#3a3630');
+      line(22, 5, 21, 9, '#5a564e'); line(21, 9, 23, 12, '#5a564e'); line(29, 18, 31, 24, '#5a564e'); line(18, 19, 17, 23, '#5a564e');
+      for (let i = 0; i < 25; i++) { const x = 15 + r() * 18, y = 6 + r() * 22; if (G[y | 0][x | 0] === w || G[y | 0][x | 0] === s) px(x, y, r() < 0.5 ? '#b8b4a8' : '#d8d4c8'); }
+      [[16, 24], [17, 25], [31, 9], [32, 10]].forEach(([x, y]) => px(x, y, '#4a5a3a'));   // 苔痕
+      rect(23, 17, 1, 1, '#000'); line(20, 17, 19, 22, '#6a1010'); line(28, 17, 29, 21, '#6a1010');   // 从眼睛流下的痕
+      rim = '#3a1010';
+    } else {                          // 谧影：几乎全黑的细长剪影，边缘像烟雾，两点白色的眼睛
+      const b = '#040406', s = '#0e0e14';
+      ell(24, 12, 6, 8, b); ell(24, 30, 9, 13, b); ell(24, 45, 15, 6, b);
+      for (const k of [-1, 1]) { line(24 + k * 8, 22, 24 + k * 16, 40, b, 2); line(24 + k * 16, 40, 24 + k * 18, 47, s, 1); }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (G[y][x]) { if (r() < 0.06) G[y][x] = null; }
+        else { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => G[y + dy] && G[y + dy][x + dx] && G[y + dy][x + dx] !== 'smoke'); if (nb && r() < 0.35) G[y][x] = 'smoke'; }
+      }
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (G[y][x] === 'smoke') G[y][x] = 'rgba(14,14,20,0.55)';
+      px(22, 11, '#f0f0ff'); px(26, 11, '#f0f0ff'); px(22, 10, 'rgba(240,240,255,0.35)'); px(26, 10, 'rgba(240,240,255,0.35)');
+      outline = null; rim = null;
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (G[y][x]) { ctx.fillStyle = G[y][x]; ctx.fillRect(x, y, 1, 1); }
+      else if (outline) {
+        const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => G[y + dy] && G[y + dy][x + dx]);
+        if (nb) { ctx.fillStyle = rim && y < 30 && x < 24 ? rim : outline; ctx.fillRect(x, y, 1, 1); }
+      }
+    }
+    return c;
+  }
+
+  window.ART = { THEMES, drawPortrait, makeTileset, makeCommon, makeVignette, mulberry, drawPlayerPreview };
 })();

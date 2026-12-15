@@ -347,7 +347,7 @@
 
   UI.finalScreen = function (text, info) {
     return new Promise(res => {
-      const el = screen('final', `<div class="scroll"><div class="big"></div>
+      const el = screen('final', `<div class="fportraits"></div><div class="fscroll"><div class="big"></div>
         <div class="stats">
           译者：<b>${esc(info.nickname)}</b><br>
           总用时：${esc(info.time)} ｜ 答错次数：${info.wrong} ｜ 倒下次数：${info.deaths} ｜ 找到彩蛋：${info.notes}
@@ -356,9 +356,23 @@
         ${info.answers.length ? `<div class="answers"><div style="color:#c04040">你的翻译记录</div>${info.answers.map(a => `<div><i>${esc(a.q)}</i><br>${esc(a.a)}</div>`).join('')}</div>` : ''}
         <div class="row"><button class="btn" id="again">重新开始</button></div>
         <div class="hint-line">可以截图留念</div></div>`);
+      // 怪物的上半身在背景里一闪而过（和标题页的眼睛一样，但更清楚）
+      const fp = $(el, '.fportraits'), urls = ['stalker', 'wanderer', 'statue', 'shade'].map(k => ART.drawPortrait(k).toDataURL());
+      let ft = null, last = -1;
+      const flash = () => {
+        let k; do { k = (Math.random() * urls.length) | 0; } while (k === last); last = k;
+        const img = document.createElement('img'); img.src = urls[k]; img.className = 'fport';
+        const h = 45 + Math.random() * 25; img.style.height = h + 'vh';
+        img.style.left = (Math.random() < 0.5 ? 2 + Math.random() * 18 : 62 + Math.random() * 18) + 'vw'; img.style.top = (Math.random() * (100 - h)) + 'vh';
+        if (Math.random() < 0.5) img.style.transform = 'scaleX(-1)';
+        fp.appendChild(img); SFX.play('glitch');
+        setTimeout(() => img.remove(), 1400);
+        ft = setTimeout(flash, 2500 + Math.random() * 3500);
+      };
+      ft = setTimeout(flash, 1800);
       const big = $(el, '.big'); let i = 0;
       const t = setInterval(() => { i++; big.textContent = text.slice(0, i); if (i % 2) SFX.play('glitch'); if (i >= text.length) clearInterval(t); }, 70);
-      tap($(el, '#again'), () => { clearInterval(t); close(el); res(); });
+      tap($(el, '#again'), () => { clearInterval(t); clearTimeout(ft); close(el); res(); });
     });
   };
 

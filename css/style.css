@@ -101,7 +101,7 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .stats { margin: 14px auto; font-size: 14px; color: #a09080; line-height: 1.8; }
 .answers { text-align: left; max-width: 640px; margin: 8px auto; font-size: 13px; color: #c0b0a0; background: #0e0b0a; border: 1px solid #3a2a2a; padding: 8px 12px; }
 .answers div { margin: 6px 0; } .answers i { color: #8a6a5a; }
-.final .scroll { max-height: 100%; overflow: auto; width: 100%; }
+.final .fscroll { max-height: 100%; overflow: auto; width: 100%; position: relative; z-index: 1; }
 
 #toast { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); background: rgba(10, 6, 6, 0.9); border: 1px solid #6a3030; padding: 8px 16px; font-size: 14px; z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: pre-wrap; text-align: center; }
 #toast.show { opacity: 1; }
@@ -153,3 +153,8 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .tp-tip { font-size: 12px; color: #8a7a68; margin: -4px 0 8px; }
 
 .over-reason { margin: 4px 0 18px; color: #e0c0b0; font-size: clamp(18px, 6vh, 28px); letter-spacing: 0.15em; line-height: 1.5; }
+
+/* 结局：怪物上半身闪过 */
+.final .fportraits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.fport { position: absolute; image-rendering: pixelated; opacity: 0; animation: fport 1.3s ease-out forwards; filter: drop-shadow(0 0 14px rgba(150, 0, 0, 0.45)); }
+@keyframes fport { 0% { opacity: 0; } 10% { opacity: 0.85; } 18% { opacity: 0.2; } 26% { opacity: 0.8; margin-left: 4px; } 34% { margin-left: 0; } 65% { opacity: 0.55; } 100% { opacity: 0; } }

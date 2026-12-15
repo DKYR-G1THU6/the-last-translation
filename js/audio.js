@@ -99,6 +99,8 @@
       case 'door': tone('sawtooth', 70, t, 0.1, 1.2, 0.15, null, 45); noise(t, 1.0, 0.12, 'lowpass', 400); tone('triangle', 880, t + 0.3, 0.01, 0.8, 0.08); break;
       case 'unlock': [392, 523, 784].forEach((f, i) => tone('sine', f, t + i * 0.12, 0.01, 0.6, 0.12)); break;
       case 'click': noise(t, 0.03, 0.25, 'highpass', 2000); break;
+      case 'whoosh': { const v = opt || 1; noise(t, 0.22, 0.12 * v, 'bandpass', 900, 1.5); noise(t + 0.03, 0.18, 0.08 * v, 'highpass', 2500, 1); break; }
+      case 'fall': tone('sine', 520, t, 0.02, 1.2, 0.18, null, 60); noise(t, 1.0, 0.15, 'lowpass', 900, 1); tone('sawtooth', 180, t + 0.1, 0.05, 1.0, 0.06, null, 40); break;
       case 'crack': noise(t, 0.05, 0.35, 'highpass', 1800, 2); noise(t + 0.07, 0.04, 0.25, 'highpass', 2400, 2); noise(t + 0.12, 0.08, 0.2, 'bandpass', 900, 3); break;
       case 'crumble': noise(t, 0.6, 0.4, 'lowpass', 700, 1); for (let i = 0; i < 5; i++) noise(t + 0.05 + i * 0.08 + Math.random() * 0.04, 0.05, 0.25, 'bandpass', 600 + Math.random() * 900, 4); tone('sine', 70, t, 0.01, 0.5, 0.2, null, 40); break;
       case 'growl': {
