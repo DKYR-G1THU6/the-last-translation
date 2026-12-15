@@ -263,7 +263,7 @@
   UI.truthPuzzle = function (letters, T) {
     return new Promise(res => {
       const el = screen('dim truth', `<div class="tp">
-        <div class="tp-intro">${esc(T.intro)}</div>
+        <div class="tp-intro">${esc(T.intro)}</div><div class="tp-tip">按住纸条拖进上面的空格</div>
         <div class="tp-slots">${letters.map((_, i) => `<div class="tp-slot" data-s="${i}"></div>`).join('')}</div>
         <div class="tp-pool">${letters.map((w, i) => `<div class="slip tp-l" data-i="${i}">${esc(w)}</div>`).join('')}</div>
         <div class="tp-msg"></div>
@@ -283,13 +283,34 @@
           placed.forEach((li, s) => { pool.appendChild(el.querySelector(`.tp-l[data-i="${li}"]`)); placed[s] = null; });
         }, 600);
       };
-      el.querySelectorAll('.tp-l').forEach(b => tap(b, () => {
-        if (locked) return;
-        const li = +b.dataset.i, at = placed.indexOf(li);
-        SFX.play('click');
-        if (at >= 0) { placed[at] = null; pool.appendChild(b); return; }
-        const s = placed.indexOf(null); placed[s] = li; slots[s].appendChild(b); check();
-      }));
+      // 拖动纸条放进空格（手机和电脑都用拖动）
+      const slotOf = b => slots.findIndex(s => s.contains(b));
+      el.querySelectorAll('.tp-l').forEach(b => {
+        b.addEventListener('pointerdown', e => {
+          if (locked) return;
+          e.preventDefault(); b.setPointerCapture(e.pointerId);
+          const r = b.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+          b.classList.add('dragging'); b.style.width = r.width + 'px'; b.style.height = r.height + 'px';
+          b.style.left = r.left + 'px'; b.style.top = r.top + 'px';
+          SFX.play('click');
+          const move = ev => { b.style.left = (ev.clientX - ox) + 'px'; b.style.top = (ev.clientY - oy) + 'px';
+            slots.forEach(s => s.classList.toggle('hover', hit(s, ev))); };
+          const hit = (s, ev) => { const q = s.getBoundingClientRect(), pad = 14; return ev.clientX > q.left - pad && ev.clientX < q.right + pad && ev.clientY > q.top - pad && ev.clientY < q.bottom + pad; };
+          const up = ev => {
+            b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up);
+            b.classList.remove('dragging'); ['width', 'height', 'left', 'top'].forEach(k => b.style[k] = '');
+            slots.forEach(s => s.classList.remove('hover'));
+            const from = slotOf(b), to = slots.findIndex(s => hit(s, ev));
+            if (from >= 0) placed[from] = null;
+            if (to >= 0) {
+              const other = placed[to];
+              if (other != null) { const ob = el.querySelector(`.tp-l[data-i="${other}"]`); if (from >= 0) { slots[from].appendChild(ob); placed[from] = other; } else pool.appendChild(ob); }
+              slots[to].appendChild(b); placed[to] = +b.dataset.i; SFX.play('page', 0.6); check();
+            } else pool.appendChild(b);
+          };
+          b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+        });
+      });
       function reveal() {
         msg.textContent = '';
         $(el, '.tp-intro').style.opacity = 0; pool.style.display = 'none';

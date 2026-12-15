@@ -77,8 +77,8 @@ window.GAME_DATA = {
       name: 'Station 1 · 语境危机 Contextual Translation',
       room: '档案室：被篡改的讯息',
       theme: 'library',
-      mazeW: 6, mazeH: 4,        // 迷宫大小（格子数），越大越难
-      timeLimit: 310,            // 限时（秒）
+      mazeW: 8, mazeH: 6,        // 迷宫大小（格子数），越大越难
+      timeLimit: 400,            // 限时（秒）
       guide: true,               // 是否显示指向目标的小箭头
       monsters: [{ type: 'wanderer', count: 1 }],
       items: { battery: 1, medkit: 1 },
@@ -99,8 +99,8 @@ window.GAME_DATA = {
       name: 'Station 2 · 文化密码 Cultural Translation',
       room: '禁忌室：被遗忘的文化',
       theme: 'culture',
-      mazeW: 7, mazeH: 4,
-      timeLimit: 310,
+      mazeW: 9, mazeH: 6,
+      timeLimit: 420,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }],
       items: { battery: 2, medkit: 1 },
@@ -120,8 +120,8 @@ window.GAME_DATA = {
       name: 'Station 3 · 受众转换 Audience Awareness',
       room: '审讯室：错误的身份',
       theme: 'hospital',
-      mazeW: 7, mazeH: 5,
-      timeLimit: 310,
+      mazeW: 9, mazeH: 7,
+      timeLimit: 450,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'wanderer', count: 1 }],
       items: { battery: 2, medkit: 1 },
@@ -142,8 +142,8 @@ window.GAME_DATA = {
       name: 'Station 4 · 限制密室 Translation Constraints',
       room: '实验室：最后的倒数',
       theme: 'lab',
-      mazeW: 8, mazeH: 5,
-      timeLimit: 235,            // 这一关时间更紧
+      mazeW: 10, mazeH: 7,
+      timeLimit: 340,            // 这一关时间更紧
       // 惊吓：答对第 afterQuestion 题后，如果血量 ≥ minHp 且还没遇见过该怪物，它会突然出现在主角身边
       jumpscare: { afterQuestion: 1, monster: 'statue', minHp: 3 },
       guide: true,
@@ -166,8 +166,8 @@ window.GAME_DATA = {
       name: "Station 5 · 翻译审判室 Theory & Evaluation",
       room: '最终审判室：谁在说谎？',
       theme: 'void',
-      mazeW: 9, mazeH: 5,
-      timeLimit: 390,
+      mazeW: 11, mazeH: 7,
+      timeLimit: 520,
       guide: true,
       monsters: [{ type: 'stalker', count: 1 }, { type: 'statue', count: 3 }, { type: 'wanderer', count: 1 }],
       items: { battery: 3, medkit: 2 },
@@ -195,6 +195,8 @@ window.GAME_DATA = {
     hint: '提示：失踪的翻译官一直在寻找的东西。',
     outro: '这就是翻译的真相。',
   },
+  // 迷宫环路比例：越小死路越多、越像迷宫；越大越容易绕开怪物
+  mazeBraid: 0.18,
   // 15 题每次游戏随机打乱，平均分到 5 个关卡（false = 按原顺序）
   shuffleQuestions: true,
 

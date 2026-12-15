@@ -111,7 +111,7 @@
       this.events.once('shutdown', () => { this.events.off('postupdate', this.lateUpdate, this); SFX.stopDread(); });
 
       // --- 地图 ---
-      const mz = genMaze(L.mazeW, L.mazeH, 0.3);
+      const mz = genMaze(L.mazeW, L.mazeH, D.mazeBraid != null ? D.mazeBraid : 0.18);
       this.mz = mz; this.grid = mz.grid; this.MW = mz.W; this.MH = mz.H;
       const data = mz.grid.map((row, y) => row.map((v, x) => {
         if (v) return (y + 1 < mz.H && !mz.grid[y + 1][x]) ? (Math.random() < 0.8 ? 4 : 5 + ((Math.random() * 3) | 0)) : 3;
@@ -944,7 +944,7 @@
       SFX.stopBgm(); SFX.play('sting');
       await UI.dialog(D.ending);
       SFX.play('glitch');
-      await UI.finalScreen(D.finalScreen, { nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: G.clues.filter(Boolean), answers: G.answers });
+      await UI.finalScreen(D.finalScreen, { nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: D.truth.word.split(''), answers: G.answers });
       try { localStorage.removeItem('tlt_save'); } catch (e) { }
       this.toTitle();
     },
