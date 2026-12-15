@@ -186,8 +186,7 @@ window.GAME_DATA = {
       questions: [
         { task: 'Question 13', type: 'choice', question: "原文：Signature Black Pepper Beef Steak served with seasonal vegetables.\n以下哪一个版本最适合正式餐厅菜单？", options: ["签名黑胡椒牛肉牛排，服务季节性蔬菜。", "招牌黑胡椒牛排，配时令蔬菜。", "黑胡椒牛肉与季节的菜。", "签署黑胡椒牛排，提供季节性植物。"], answer: 1 },
         { task: 'Question 14', type: 'choice', question: "根据 Hans J. Vermeer 提出的 Skopos Theory（目的论），翻译时最重要的考虑因素是什么？", options: ["必须完全按照原文的语序翻译。", "必须确保每一个原文单词都有对应的译文。", "翻译必须以目标文本的交际目的为主要考虑。", "必须使用最复杂的词汇来提高译文质量。"], answer: 2 },
-        { task: 'Question 15', type: 'choice', question: "翻译员发现三个中文译本都符合基本语法，但只有其中一个能够准确、自然地传达原文信息，并适合餐厅菜单使用。\n这时，翻译员最应该依据什么作出最终决定？", options: ["哪一个版本的字数最多。", "哪一个版本使用最多与原文相同的字词。", "哪一个版本看起来最复杂。", "哪一个版本最符合目标读者的需求及文本用途。"], answer: 3,
-          secret: { title: 'The Missing Translator', text: "Story Secret\n\n**\"I was not correcting the translations. I was correcting the system.\"**\n\n这句话暗示失踪翻译员早已发现，实验室的问题不只是翻译错误，而是整个翻译系统过度依赖字面翻译，忽略了语境、文化及目标受众。\n\n他并不是单纯想完成一份翻译文件，而是想证明：\n**\"Translation is more than replacing words.\"**" } },
+        { task: 'Question 15', type: 'choice', question: "翻译员发现三个中文译本都符合基本语法，但只有其中一个能够准确、自然地传达原文信息，并适合餐厅菜单使用。\n这时，翻译员最应该依据什么作出最终决定？", options: ["哪一个版本的字数最多。", "哪一个版本使用最多与原文相同的字词。", "哪一个版本看起来最复杂。", "哪一个版本最符合目标读者的需求及文本用途。"], answer: 3 },
       ],
     },
   ],
@@ -219,5 +218,6 @@ window.GAME_DATA = {
   easterEggs: [
     { level: 2, title: '一封没写完的信', text: '读到这封信时，你应该已经进来了。我写下我看到的，能活多久看你自己。\n\n**红眼**惧光。光源越强，锁定越远。黑暗有时是掩护。\n\n**黄眼**视力极差，听觉极敏。仓促的脚步声，隔着很远就会被捕捉。\n\n至于**那个不会动的东西**……只要你的光还照着它、眼睛还盯着它，它就只是个摆设。千万别转头，也别让光偏开。\n\n最后一条，也是最要命的：一旦答错，整栋楼都会听见。' },
     { level: 3, title: 'Lost in Translation?', text: "Translation Theory\n\n**\"A word has no meaning without its context.\"**\n\n翻译学中有一个重要概念叫 Contextual Meaning（语境意义）。同一个词语在不同情境下可能拥有完全不同的意思。例如：\n· Light a candle. → 点燃蜡烛。\n· Turn on the light. → 打开灯。\n· A light meal. → 清淡的一餐。\n\nThe meaning is not always in the dictionary. Sometimes, it is hidden in the sentence." },
+    { level: 5, title: 'The Missing Translator', text: "Story Secret\n\n**\"I was not correcting the translations. I was correcting the system.\"**\n\n这句话暗示失踪翻译员早已发现，实验室的问题不只是翻译错误，而是整个翻译系统过度依赖字面翻译，忽略了语境、文化及目标受众。\n\n他并不是单纯想完成一份翻译文件，而是想证明：\n**\"Translation is more than replacing words.\"**" },
   ],
 };
