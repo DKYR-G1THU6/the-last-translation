@@ -33,7 +33,7 @@
   };
   const animalOf = id => (id && id.startsWith('king_') && ANIMALS[id.slice(5)]) ? id.slice(5) : 'moose';
 
-  function drawKingSmall(p, dir, L1, L2, an) {
+  function drawKingSmall(p, dir, L1, L2, an, stage) {
     const A = ANIMALS[an], K = KING;
     p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1);
     p(5, 12, A.limb, 2, L1); p(9, 12, A.limb, 2, L2);
@@ -91,9 +91,28 @@
     // 皇冠
     p(5, 0, O, 6, 3); p(6, 1, K.gold, 4, 1); p(6, 2, K.goldS, 4, 1);
     p(5, 0, K.gold); p(7, 0, K.gold); p(8, 0, K.gold); p(10, 0, K.gold); p(7, 1, K.ruby, 2, 1);
+    if (an === 'moose' && stage) mooseSmall(p, dir, A, stage);
   }
 
-  function drawKingBig(px, b, blink, an) {
+  // 麋鹿：血越少越强壮（1 皱眉 → 2 肌肉 → 3 红眼喷气 → 4 金角 + 怒气）
+  function mooseSmall(p, dir, A, st) {
+    const D = '#2a1a10', M = '#5a3a22', RED = '#ff3a2a', STEAM = '#d8d8d8', FIRE = ['#ff5a20', '#ffb030'];
+    if (st >= 4) { const G = KING.gold;
+      if (dir === 's') { p(4, 1, G, 3, 1); p(4, 0, G); p(6, 0, G); } else { p(1, 1, G, 3, 1); p(1, 0, G); p(3, 0, G); p(12, 1, G, 3, 1); p(12, 0, G); p(14, 0, G); } }
+    if (dir === 'd') {
+      if (st >= 1) { p(5, 3, D, 2, 1); p(9, 3, D, 2, 1); }
+      if (st >= 2) { p(1, 8, O, 2, 4); p(13, 8, O, 2, 4); p(2, 8, A.limb, 1, 3); p(13, 8, A.limb, 1, 3); p(2, 8, A.limbH); p(13, 8, A.limbH);
+        p(4, 9, M, 3, 1); p(9, 9, M, 3, 1); p(7, 8, M, 2, 1); }
+      if (st >= 3) { p(5, 4, RED); p(10, 4, RED); p(4, 7, STEAM); p(11, 7, STEAM); }
+    } else if (dir === 's') {
+      if (st >= 1) p(8, 3, D, 2, 1);
+      if (st >= 2) { p(7, 8, O, 4, 3); p(8, 9, A.limb, 2, 1); p(8, 8, A.limbH, 2, 1); }
+      if (st >= 3) { p(8, 4, RED); p(14, 6, STEAM); }
+    } else if (st >= 2) { p(1, 8, O, 2, 4); p(13, 8, O, 2, 4); p(2, 8, A.limb, 1, 3); p(13, 8, A.limb, 1, 3); }
+    if (st >= 4) [[0, 6], [15, 5], [0, 11], [15, 10], [1, 14], [14, 14]].forEach(([x, y], i) => p(x, y, FIRE[i % 2]));
+  }
+
+  function drawKingBig(px, b, blink, an, stage) {
     const A = ANIMALS[an], K = KING;
     // 披风
     px(4, 16 + b, O, 24, 14 - b); px(5, 17 + b, K.cape, 22, 12 - b); px(5, 17 + b, K.capeH, 2, 11 - b); px(25, 17 + b, K.capeD, 2, 12 - b);
@@ -172,6 +191,28 @@
     px(10, 2, K.gold, 12, 3); px(10, 4, K.goldS, 12, 1); px(10, 2, K.goldH, 12, 1);
     px(10, 0, K.gold, 2, 2); px(15, 0, K.gold, 2, 2); px(20, 0, K.gold, 2, 2); px(10, 0, K.goldH); px(15, 0, K.goldH); px(20, 0, K.goldH);
     px(12, 3, K.sapph); px(15, 3, K.ruby, 2, 1); px(19, 3, K.sapph);
+    if (an === 'moose' && stage) mooseBig(px, b, blink, A, stage);
+  }
+
+  function mooseBig(px, b, blink, A, st) {
+    const D = '#2a1a10', M = '#5a3a22', RED = '#ff3a2a', STEAM = '#e0e0e0';
+    if (st >= 4) {   // 金色鹿角 + 身边冒出怒火
+      const G = KING.gold, GH = KING.goldH;
+      [false, true].forEach(m => { const X = (x, w) => m ? 32 - x - w : x; px(X(1, 7), 3, G, 7, 3); px(X(1, 1), 1, G, 1, 2); px(X(3, 1), 1, G, 1, 2); px(X(5, 1), 1, G, 1, 2); px(X(1, 7), 3, GH, 7, 1); px(X(6, 2), 6, G, 2, 1); });
+      [[1, 22, 3], [2, 18, 2], [29, 21, 3], [28, 17, 2], [3, 26, 2], [27, 26, 2]].forEach(([x, y, h], i) => { px(x, y, '#ff5a20', 2, h); px(x, y, '#ffd040', 1, 1); });
+    }
+    if (st >= 2) {   // 肌肉：手臂变粗、胸肌、腹肌
+      px(4, 18 + b, O, 6, 8); px(5, 19 + b, A.limb, 4, 6); px(5, 19 + b, A.limbH, 2, 3);
+      px(22, 18 + b, O, 6, 8); px(23, 19 + b, A.limb, 4, 6); px(25, 19 + b, A.limbH, 2, 3);
+      px(11, 19 + b, M, 4, 1); px(17, 19 + b, M, 4, 1); px(15, 18 + b, M, 2, 4);
+      px(13, 21, M, 2, 1); px(17, 21, M, 2, 1);
+      px(23, 25, O, 4, 5); px(24, 26, '#8a8a92', 2, 3); px(24, 26, '#b0b0b8', 1, 2); px(23, 29, '#ffe080', 4, 1);
+    }
+    if (st >= 1) { px(9, 7, D, 3, 1); px(11, 8, D, 2, 1); px(20, 7, D, 3, 1); px(19, 8, D, 2, 1); }   // 皱眉
+    if (st >= 3) {
+      if (!blink) { px(10, 9, RED, 2, 2); px(20, 9, RED, 2, 2); px(10, 9, '#ffd0a0'); px(20, 9, '#ffd0a0'); }
+      px(10, 17, STEAM, 2, 1); px(8, 16, STEAM, 2, 1); px(7, 15, STEAM); px(20, 17, STEAM, 2, 1); px(22, 16, STEAM, 2, 1); px(24, 15, STEAM);
+    }
   }
 
   // 斜 45° 带波浪的钞票：沿钞票的长(u)宽(v)取样，再转到屏幕上
@@ -255,7 +296,7 @@
         p(6, 0, O, 4, 4); p(5, 1, O, 6, 2); p(6, 1, C.coin, 4, 2); p(7, 0, C.coin, 2, 1); p(7, 3, C.coinD, 2, 1); p(6, 1, '#ffffff'); p(8, 2, C.coinD);
       }
     } else {
-      drawKingSmall(p, dir, L1, L2, animalOf(id));
+      drawKingSmall(p, dir, L1, L2, animalOf(id), stage);
     }
   }
 
@@ -350,7 +391,7 @@
         px(16, 3, C.coinD, 1, 4); px(15, 3, C.coinD); px(15, 6, C.coinD, 3, 1);   // 硬币上的“1”
       }
     } else {
-      drawKingBig(px, b, blink, animalOf(id));
+      drawKingBig(px, b, blink, animalOf(id), stage);
     }
   }
 
@@ -364,7 +405,7 @@
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
       { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
-      { id: 'king_moose', name: '无法超越的存在', diff: 'hard', unlock: '困难模式首次通关解锁' },
+      { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,
   };
