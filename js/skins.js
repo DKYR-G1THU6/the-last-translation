@@ -13,7 +13,7 @@
     suit: '#1e2332', suitD: '#121520', suitH: '#323a52',
     shirt: '#f2ede2', tie: '#c4242c', tieD: '#8a1018',
     pants: '#1a1c26', shoe: '#08080a', shoeH: '#5a5a66', gold: '#e8c050',
-    brain: '#c9a6e4', brainD: '#8e68b4', brainH: '#eedcff',
+    ban: '#f6d23a', banS: '#d4a820', banH: '#fff4a0', tip: '#4a3010', stem: '#8a7a2a',
   };
 
   // ---------- 无法超越的存在：动物国王（白内裤 + 皇冠 + 红披风），动物可换 ----------
@@ -23,6 +23,9 @@
     tapir: { name: '马来貘', head: '#26242c', headS: '#16151a', headH: '#3e3c48', limb: '#26242c', limbH: '#3e3c48', belly: '#ecebe6', bellyH: '#ffffff', foot: '#0e0d10' },
     cat:   { name: '橘猫', head: '#ec9a42', headS: '#c87a2a', headH: '#ffbe70', limb: '#ec9a42', limbH: '#ffbe70', belly: '#fff0d8', bellyH: '#ffffff', foot: '#fff0d8' },
     panda: { name: '熊猫', head: '#f6f4f0', headS: '#d6d2ca', headH: '#ffffff', limb: '#1c1c22', limbH: '#34343c', belly: '#f6f4f0', bellyH: '#ffffff', foot: '#0e0e12' },
+    snowman: { name: '雪人', head: '#f4f6fa', headS: '#c8d0dc', headH: '#ffffff', limb: '#e6eaf0', limbH: '#ffffff', belly: '#f4f6fa', bellyH: '#ffffff', foot: '#b8c2d0' },
+    alien: { name: '灰色外星人', head: '#9aa0aa', headS: '#747a86', headH: '#c0c6d0', limb: '#9aa0aa', limbH: '#c0c6d0', belly: '#b8bec8', bellyH: '#d8dce4', foot: '#646a76' },
+    moose: { name: '麋鹿', head: '#6e4c30', headS: '#4e341e', headH: '#8e6a48', limb: '#6e4c30', limbH: '#8e6a48', belly: '#a08060', bellyH: '#bca080', foot: '#2a1a10' },
     shiba: { name: '柴犬', head: '#e2914a', headS: '#bc7032', headH: '#f4b070', limb: '#e2914a', limbH: '#f4b070', belly: '#fbe8cc', bellyH: '#ffffff', foot: '#fbe8cc' },
   };
   const animalOf = id => (id && id.startsWith('king_') && ANIMALS[id.slice(5)]) ? id.slice(5) : 'tapir';
@@ -63,6 +66,20 @@
       if (dir === 'd') { p(3, 1, O, 3, 3); p(10, 1, O, 3, 3); p(5, 4, '#16161a', 2, 2); p(9, 4, '#16161a', 2, 2); p(5, 4, '#fff'); p(10, 4, '#fff'); p(7, 5, '#16161a', 2, 1); p(4, 6, pinkC); p(11, 6, pinkC); }
       else if (dir === 'u') { p(3, 1, O, 3, 3); p(10, 1, O, 3, 3); }
       else { p(5, 1, O, 3, 3); p(9, 4, '#16161a', 2, 2); p(10, 4, '#fff'); p(12, 5, O, 1, 1); p(8, 6, pinkC); }
+    } else if (an === 'snowman') {
+      if (dir === 'd') { p(5, 4, '#111'); p(10, 4, '#111'); p(7, 5, '#f08020', 2, 1); p(6, 6, '#333'); p(9, 6, '#333'); p(4, 5, pinkC); p(11, 5, pinkC); }
+      else if (dir === 'u') { p(5, 3, A.headH, 2, 1); }
+      else { p(9, 4, '#111'); p(11, 5, '#f08020', 2, 1); p(13, 5, '#f08020'); p(9, 6, '#333'); }
+    } else if (an === 'alien') {
+      if (dir === 'd') { p(4, 4, '#0a0a10', 3, 2); p(9, 4, '#0a0a10', 3, 2); p(5, 4, '#fff'); p(10, 4, '#fff'); p(7, 6, A.headS, 2, 1); }
+      else if (dir === 'u') { p(5, 3, A.headH, 2, 1); }
+      else { p(9, 4, '#0a0a10', 3, 2); p(10, 4, '#fff'); p(11, 6, A.headS); }
+    } else if (an === 'moose') {
+      const AN = '#dcc8a0';
+      const ant = () => { p(0, 0, O, 4, 3); p(12, 0, O, 4, 3); p(1, 1, AN, 3, 1); p(1, 0, AN); p(3, 0, AN); p(12, 1, AN, 3, 1); p(12, 0, AN); p(14, 0, AN); };
+      if (dir === 'd') { ant(); p(5, 4, '#111'); p(10, 4, '#111'); p(5, 5, '#9a7656', 6, 2); p(6, 6, '#2a1a10'); p(9, 6, '#2a1a10'); }
+      else if (dir === 'u') { ant(); p(5, 3, A.headH, 2, 1); }
+      else { p(3, 0, O, 5, 3); p(4, 1, AN, 3, 1); p(4, 0, AN); p(6, 0, AN); p(8, 4, '#111'); p(12, 4, O, 2, 4); p(10, 5, '#9a7656', 3, 2); p(12, 6, '#2a1a10'); }
     } else {
       if (dir === 'd') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, '#fbe8cc', 1, 2); p(11, 1, '#fbe8cc', 1, 2); p(5, 3, '#fbe8cc'); p(10, 3, '#fbe8cc'); p(5, 4, '#111'); p(10, 4, '#111'); p(4, 5, '#fbe8cc', 8, 2); p(7, 5, '#111', 2, 1); }
       else if (dir === 'u') { p(3, 0, O, 3, 3); p(10, 0, O, 3, 3); p(4, 1, A.headS, 1, 2); p(11, 1, A.headS, 1, 2); p(4, 6, '#fbe8cc', 8, 1); }
@@ -98,6 +115,14 @@
     if (an === 'tapir') { px(7, 4, O, 5, 5); px(20, 4, O, 5, 5); px(8, 5, A.head, 3, 3); px(21, 5, A.head, 3, 3); px(8, 5, '#e8e8e8', 3, 1); px(21, 5, '#e8e8e8', 3, 1); }
     if (an === 'cat') { tri(8, 2, '#f0a0a8'); tri(20, 2, '#f0a0a8'); }
     if (an === 'shiba') { tri(8, 2, '#fbe8cc'); tri(20, 2, '#fbe8cc'); }
+    if (an === 'moose') {
+      const AN = '#dcc8a0', AS = '#b8a078';
+      const side = (m) => { const X = (x, w) => m ? 32 - x - w : x;
+        px(X(0, 9), 0, O, 9, 8); px(X(1, 7), 3, AN, 7, 3); px(X(1, 1), 1, AN, 1, 2); px(X(3, 1), 1, AN, 1, 2); px(X(5, 1), 1, AN, 1, 2); px(X(1, 7), 5, AS, 7, 1); px(X(6, 2), 6, AN, 2, 1); };
+      side(false); side(true);
+      px(7, 7, O, 3, 3); px(22, 7, O, 3, 3); px(8, 8, A.head); px(23, 8, A.head);
+    }
+    if (an === 'snowman') { px(11, 4, O, 10, 3); px(12, 5, '#c8d0dc', 8, 1); }
     if (an === 'panda') { px(7, 3, O, 6, 6); px(19, 3, O, 6, 6); px(8, 4, '#16161a', 4, 4); px(20, 4, '#16161a', 4, 4); px(8, 4, '#34343c'); px(20, 4, '#34343c'); }
     // 大圆脑袋
     px(8, 5, O, 16, 12); px(7, 7, O, 18, 8);
@@ -119,6 +144,20 @@
       if (blink) { px(11, 10, '#fff', 2, 1); px(19, 10, '#fff', 2, 1); } else { px(12, 9, '#fff', 1, 2); px(19, 9, '#fff', 1, 2); }
       px(15, 12, '#16161a', 2, 2); px(14, 14, '#16161a'); px(17, 14, '#16161a');
       blush(13);
+    } else if (an === 'snowman') {
+      eyes(11, 18, 9, '#1a1a1e');
+      px(14, 11, O, 6, 3); px(15, 12, '#f08020', 3, 1); px(18, 12, '#e06010', 1, 1); px(15, 11, '#ffa040', 2, 1);   // 胡萝卜鼻子
+      [12, 14, 17, 19].forEach((x, k) => px(x, 14 + (k === 1 || k === 2 ? 1 : 0), '#2a2a30'));   // 煤块笑脸
+      blush(12);
+    } else if (an === 'alien') {
+      if (blink) { px(10, 10, '#0a0a10', 4, 1); px(18, 10, '#0a0a10', 4, 1); }
+      else { px(10, 8, '#0a0a10', 4, 3); px(11, 11, '#0a0a10', 3, 1); px(9, 9, '#0a0a10', 1, 1); px(18, 8, '#0a0a10', 4, 3); px(18, 11, '#0a0a10', 3, 1); px(22, 9, '#0a0a10'); px(11, 8, '#fff'); px(19, 8, '#fff'); px(12, 9, '#3a3a50'); px(20, 9, '#3a3a50'); }
+      px(15, 12, A.headS); px(16, 12, A.headS); px(15, 14, '#5a5e68', 2, 1);
+    } else if (an === 'moose') {
+      eyes(10, 19, 9, '#111');
+      px(11, 11, O, 10, 6); px(12, 11, '#9a7656', 8, 5); px(12, 11, '#b08a68', 8, 1);   // 大鼻子
+      px(13, 13, '#2a1a10', 2, 1); px(17, 13, '#2a1a10', 2, 1); px(15, 15, '#4a2a18', 2, 1);
+      blush(12);
     } else {
       px(9, 12, '#fbe8cc', 14, 4); px(11, 11, '#fbe8cc', 10, 1); px(11, 8, '#fbe8cc', 2, 1); px(19, 8, '#fbe8cc', 2, 1);   // 白脸颊 + 豆豆眉
       eyes(11, 18, 9, '#111');
@@ -176,10 +215,10 @@
         p(9, 6, C.mus, 3, 1); p(12, 6, C.mus); p(13, 5, C.mus);                               // 翘起来的胡子
         p(8, 6, C.blush);
       }
-      // 头顶的脑子
-      p(5, 0, O, 6, 1); p(4, 1, O, 8, 3);
-      p(5, 1, C.brain, 6, 2); p(5, 1, C.brainH); p(6, 2, C.brainD); p(8, 1, C.brainD); p(9, 2, C.brainD); p(10, 1, C.brainH);
-      if (dir !== 's') p(8, 1, C.brainD, 1, 2);
+      // 头顶上的 3 根香蕉
+      p(4, 0, O, 3, 4); p(6, 0, O, 4, 4); p(9, 0, O, 3, 4);
+      p(5, 1, C.ban, 1, 2); p(7, 1, C.ban, 2, 2); p(10, 1, C.ban, 1, 2); p(8, 1, C.banS, 1, 2);
+      p(5, 0, C.tip); p(7, 0, C.tip); p(10, 0, C.tip); p(5, 3, C.stem, 6, 1);
     } else {
       drawKingSmall(p, dir, L1, L2, animalOf(id));
     }
@@ -225,12 +264,14 @@
       px(12, 13, C.mus, 8, 2); px(13, 13, C.musH, 2, 1); px(17, 13, C.musH, 2, 1);
       px(10, 14, C.mus, 2, 1); px(20, 14, C.mus, 2, 1); px(9, 13, C.mus, 1, 1); px(22, 13, C.mus, 1, 1); px(9, 12, C.mus); px(22, 12, C.mus);
       px(15, 15, '#a04848', 2, 1);                                        // 小嘴
-      // 头顶上的一小颗脑子（坐在头发上）
+      // 头顶上的 3 根香蕉
       px(9, 8, C.hair, 14, 1); px(10, 8, '#8a7a70', 3, 1);
-      px(13, 2, O, 7, 1); px(12, 3, O, 9, 4); px(13, 7, O, 7, 1);
-      px(13, 3, C.brain, 7, 4); px(16, 3, C.brainD, 1, 4);
-      px(14, 4, C.brainD); px(13, 5, C.brainD); px(18, 4, C.brainD); px(19, 5, C.brainD); px(14, 6, C.brainD, 2, 1);
-      px(13, 3, C.brainH, 2, 1); px(17, 3, C.brainH, 2, 1);
+      // 每根香蕉 = 一条弯弯的粗曲线（二次贝塞尔），先画黑边再填黄色
+      const curve = (a, c1, z, r, col) => { for (let t = 0; t <= 1.0001; t += 0.02) { const u = 1 - t, x = u * u * a[0] + 2 * u * t * c1[0] + t * t * z[0], y = u * u * a[1] + 2 * u * t * c1[1] + t * t * z[1], rr = r * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.15))); px(Math.round(x - rr), Math.round(y - rr), col, Math.max(1, Math.round(rr * 2)), Math.max(1, Math.round(rr * 2))); } };
+      const nanas = [[[15, 8], [8, 5], [10, 0]], [[16, 8], [24, 5], [22, 0]], [[16, 8], [13, 3], [16, -0.5]]];
+      nanas.forEach(([a, c1, z]) => curve(a, c1, z, 2.1, O));
+      nanas.forEach(([a, c1, z]) => { curve(a, c1, z, 1.3, C.ban); curve([a[0] + 0.6, a[1]], [c1[0] + 0.6, c1[1]], [z[0] + 0.6, z[1]], 0.5, C.banS); px(Math.round(z[0]), Math.max(0, Math.round(z[1])), C.tip); });
+      px(14, 7, O, 4, 2); px(15, 7, C.stem, 2, 1);
     } else {
       drawKingBig(px, b, blink, animalOf(id));
     }
