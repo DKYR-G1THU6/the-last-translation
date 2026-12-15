@@ -106,6 +106,15 @@
       case 'door': tone('sawtooth', 70, t, 0.1, 1.2, 0.15, null, 45); noise(t, 1.0, 0.12, 'lowpass', 400); tone('triangle', 880, t + 0.3, 0.01, 0.8, 0.08); break;
       case 'unlock': [392, 523, 784].forEach((f, i) => tone('sine', f, t + i * 0.12, 0.01, 0.6, 0.12)); break;
       case 'click': noise(t, 0.03, 0.25, 'highpass', 2000); break;
+      case 'reward': {   // 获得新皮肤：上扬的风声 + 一记低鼓 + 明亮的琶音和弦 + 闪光
+        noise(t, 0.5, 0.18, 'bandpass', 1200, 1.2); tone('sine', 220, t, 0.4, 0.2, 0.12, null, 880);
+        const h = t + 0.45;
+        tone('sine', 110, h, 0.005, 0.6, 0.45, null, 55); noise(h, 0.25, 0.3, 'lowpass', 600);
+        [523, 659, 784, 1046, 1318].forEach((f, i) => { tone('triangle', f, h + i * 0.07, 0.005, 1.1, 0.2); tone('sine', f * 2, h + i * 0.07, 0.005, 0.5, 0.05); });
+        [523, 659, 784].forEach(f => tone('sawtooth', f / 2, h + 0.35, 0.05, 1.6, 0.05));
+        for (let i = 0; i < 8; i++) tone('sine', 2000 + Math.random() * 2200, h + 0.4 + i * 0.09, 0.003, 0.25, 0.05);
+        break;
+      }
       case 'whoosh': { const v = opt || 1; noise(t, 0.22, 0.12 * v, 'bandpass', 900, 1.5); noise(t + 0.03, 0.18, 0.08 * v, 'highpass', 2500, 1); break; }
       case 'fall': tone('sine', 520, t, 0.02, 1.2, 0.18, null, 60); noise(t, 1.0, 0.15, 'lowpass', 900, 1); tone('sawtooth', 180, t + 0.1, 0.05, 1.0, 0.06, null, 40); break;
       case 'crack': noise(t, 0.05, 0.35, 'highpass', 1800, 2); noise(t + 0.07, 0.04, 0.25, 'highpass', 2400, 2); noise(t + 0.12, 0.08, 0.2, 'bandpass', 900, 3); break;

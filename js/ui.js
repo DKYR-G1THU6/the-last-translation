@@ -438,7 +438,7 @@
       const cv = $(el, 'canvas'), frames = ['idle0', 'idle0', 'idle1', 'idle1', 'idle0', 'blink', 'idle1', 'idle1'];
       let fi = 0; const paint = () => ART.drawPlayerPreview(cv, sk.id, frames[fi++ % frames.length]); paint();
       const t = setInterval(paint, 380);
-      SFX.play('unlock'); setTimeout(() => SFX.play('correct'), 250);
+      SFX.unlock(); SFX.play('reward');
       setTimeout(() => tap($(el, '#suok'), () => { clearInterval(t); SFX.play('click'); close(el); res(); }), 600);
     });
   };
