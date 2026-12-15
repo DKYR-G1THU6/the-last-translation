@@ -39,6 +39,7 @@
             <div class="row"><button class="btn small" id="set">⚙ 设置</button></div>
             <div class="hint-line">建议戴耳机 · 横屏游玩${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<br>iPhone 想要全屏：点 Safari 的「分享」→「添加到主屏幕」，再从桌面图标打开' : ''}</div>
           </div>
+          <button class="lb-btn" id="lb"><span class="lb-ico">🏆</span><span>排行榜</span></button>
           <div class="char-box">
             <div class="char-name" id="cname"></div>
             <canvas id="cprev" width="256" height="256"></canvas>
@@ -61,6 +62,7 @@
       paint();
       nick.addEventListener('input', paint);
       const flip = () => { gender = gender === 'f' ? 'm' : 'f'; SFX.play('click'); fi = 0; paint(); };
+      tap($(el, '#lb'), () => { SFX.play('click'); UI.leaderboard(); });
       tap($(el, '#cprev-l'), flip); tap($(el, '#cprev-r'), flip); tap(cv, flip);
       const done = mode => {
         const n = nick.value.trim();
@@ -350,7 +352,8 @@
       const el = screen('final', `<div class="fportraits"></div><div class="fscroll"><div class="big"></div>
         <div class="stats">
           译者：<b>${esc(info.nickname)}</b><br>
-          总用时：${esc(info.time)} ｜ 答错次数：${info.wrong} ｜ 倒下次数：${info.deaths} ｜ 找到彩蛋：${info.notes}
+          总用时：${esc(info.time)} ｜ 准确率：${info.acc != null ? info.acc + '%' : '-'} ｜ 倒下次数：${info.deaths} ｜ 找到彩蛋：${info.notes}
+          ${info.rank ? `<div class="f-rank">${info.diff === 'easy' ? '简单' : '困难'}榜 第 <b>${info.rank.rank}</b> 名 / 共 ${info.rank.total} 人</div>` : ''}
         </div>
         <div class="slips">${info.clues.map(w => `<div class="slip">${esc(w)}</div>`).join('')}</div>
         ${info.answers.length ? `<div class="answers"><div style="color:#c04040">你的翻译记录</div>${info.answers.map(a => `<div><i>${esc(a.q)}</i><br>${esc(a.a)}</div>`).join('')}</div>` : ''}
@@ -373,6 +376,38 @@
       const big = $(el, '.big'); let i = 0;
       const t = setInterval(() => { i++; big.textContent = text.slice(0, i); if (i % 2) SFX.play('glitch'); if (i >= text.length) clearInterval(t); }, 70);
       tap($(el, '#again'), () => { clearInterval(t); clearTimeout(ft); close(el); res(); });
+    });
+  };
+
+  // ---------- 排行榜 ----------
+  const fmtSecs = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  UI.submitScore = function (url, rec) {
+    const timeout = new Promise(r => setTimeout(() => r(null), 8000));
+    const req = fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) })
+      .then(r => r.json()).then(j => j && j.ok ? { rank: j.rank, total: j.total } : null).catch(() => null);
+    return Promise.race([req, timeout]);
+  };
+  UI.leaderboard = function () {
+    return new Promise(res => {
+      const url = GAME_DATA.leaderboardUrl;
+      const el = screen('dim lb', `<div class="panel lb-panel"><h2>排行榜</h2>
+        <div class="lb-tabs"><button class="btn small" data-d="easy">简单</button><button class="btn small" data-d="hard">困难</button></div>
+        <div class="lb-body"></div>
+        <div class="row"><button class="btn" id="lbback">返回</button></div></div>`);
+      const body = $(el, '.lb-body');
+      const load = d => {
+        el.querySelectorAll('.lb-tabs .btn').forEach(b => b.classList.toggle('primary', b.dataset.d === d));
+        if (!url) { body.innerHTML = '<div class="lb-msg">排行榜还没有开启</div>'; return; }
+        body.innerHTML = '<div class="lb-msg">读取中…</div>';
+        fetch(url + '?d=' + d).then(r => r.json()).then(j => {
+          if (!j || !j.ok) throw 0;
+          if (!j.rows.length) { body.innerHTML = '<div class="lb-msg">还没有人通关，成为第一个吧</div>'; return; }
+          body.innerHTML = `<table class="lb-table"><tr><th>排名</th><th>名字</th><th>通关时间</th><th>准确率</th><th>死亡</th><th>彩蛋</th></tr>${j.rows.map((r, i) => `<tr class="${i < 3 ? 'top' + (i + 1) : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${fmtSecs(r.secs)}</td><td>${r.acc}%</td><td>${r.deaths}</td><td>${r.eggs}</td></tr>`).join('')}</table>${j.total > j.rows.length ? `<div class="lb-msg">共 ${j.total} 人，显示前 ${j.rows.length} 名</div>` : ''}`;
+        }).catch(() => { body.innerHTML = '<div class="lb-msg">读取失败，请检查网络后再试</div>'; });
+      };
+      el.querySelectorAll('.lb-tabs .btn').forEach(b => tap(b, () => { SFX.play('click'); load(b.dataset.d); }));
+      tap($(el, '#lbback'), () => { SFX.play('click'); close(el); res(); });
+      load('hard');
     });
   };
 

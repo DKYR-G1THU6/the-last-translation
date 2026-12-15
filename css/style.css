@@ -159,3 +159,19 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .fport { position: absolute; image-rendering: pixelated; opacity: 0; animation: fport 1.3s ease-out forwards; filter: drop-shadow(0 0 14px rgba(150, 0, 0, 0.45)); }
 @keyframes fport { 0% { opacity: 0; } 10% { opacity: 0.85; } 18% { opacity: 0.2; } 26% { opacity: 0.8; margin-left: 4px; } 34% { margin-left: 0; } 65% { opacity: 0.55; } 100% { opacity: 0; } }
 .fport { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,0.35) 70%, transparent 92%); mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0,0,0,0.35) 70%, transparent 92%); }
+
+/* 排行榜 */
+.lb-btn { position: absolute; left: max(4%, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 16px; background: rgba(20, 12, 12, 0.6); border: 1px solid #5a3a22; color: #e8d8b0; font: inherit; font-size: 14px; letter-spacing: 0.2em; cursor: pointer; }
+.lb-btn .lb-ico { font-size: 28px; filter: drop-shadow(0 0 6px rgba(232, 180, 60, 0.5)); }
+.lb-btn:active { transform: translateY(-50%) scale(0.96); }
+@media (max-width: 1000px) { .lb-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); transform: none; flex-direction: row; padding: 6px 12px; font-size: 13px; } .lb-btn .lb-ico { font-size: 18px; } .lb-btn:active { transform: scale(0.96); } }
+.lb-panel { width: min(680px, 100%); max-height: 94vh; display: flex; flex-direction: column; }
+.lb-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 8px; }
+.lb-body { overflow-y: auto; min-height: 80px; }
+.lb-table { width: 100%; border-collapse: collapse; font-size: clamp(12px, 3.6vh, 15px); }
+.lb-table th { color: #c04040; font-weight: normal; letter-spacing: 0.1em; padding: 4px 6px; border-bottom: 1px solid #4a2a2a; position: sticky; top: 0; background: #120a0a; }
+.lb-table td { padding: 4px 6px; text-align: center; border-bottom: 1px solid #2a1818; color: #d8c8b0; }
+.lb-table td:nth-child(2) { text-align: left; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-table tr.top1 td { color: #f0c850; } .lb-table tr.top2 td { color: #d0d0d8; } .lb-table tr.top3 td { color: #d09060; }
+.lb-msg { text-align: center; color: #8a7a6a; padding: 16px 0; font-size: 14px; }
+.f-rank { margin-top: 6px; color: #f0c850; letter-spacing: 0.1em; font-size: clamp(14px, 4vh, 18px); }

@@ -205,6 +205,8 @@ window.GAME_DATA = {
   crackZones: [0, 0, 1, 1, 2],
   // 谧影：不伤人、不靠近，只会在手电光里一闪而过。easy / hard = 出现在哪几关
   shade: { name: '谧影', easy: [4], hard: [1, 2, 3, 4, 5], darkSeconds: 10 },
+  // 排行榜：Google 表格 Apps Script 网页应用的网址（以 /exec 结尾）。留空 = 不开启排行榜
+  leaderboardUrl: '',
   // 迷宫环路比例：越小死路越多、越像迷宫；越大越容易绕开怪物
   mazeBraid: 0.18,
   // 15 题每次游戏随机打乱，平均分到 5 个关卡（false = 按原顺序）

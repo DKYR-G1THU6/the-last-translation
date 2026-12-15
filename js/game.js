@@ -27,9 +27,12 @@
     ensureRun();
     return G.qorder.slice(i * 3, i * 3 + 3).map(([l, q], k) => Object.assign({}, D.levels[l].questions[q], { task: 'Question ' + (i * 3 + k + 1), _hints: D.levels[l].hints }));
   }
+  // 记录每道题第一次作答是否答对（重试关卡不会重复计算）
+  function markFirst(key, ok) { G.qFirst = G.qFirst || {}; if (!(key in G.qFirst)) G.qFirst[key] = !!ok; }
+  function accuracy() { const total = D.levels.reduce((n, L) => n + L.questions.length, 0) + D.finalMission.questions.length; const ok = Object.values(G.qFirst || {}).filter(Boolean).length; return Math.round(ok / total * 100); }
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null }); ensureRun(); }
+  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null, qFirst: {} }); ensureRun(); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -1185,6 +1188,8 @@
       this.setPaused(true); SFX.play('page');
       const qi = this.solved, q = this.Qs[qi];
       const r = await UI.question(q, { header: `${this.L.name} · 文件 ${qi + 1}/3`, hints: q._hints || this.L.hints, wrongCount: this.wrong[qi] });
+      const qkey = 'L' + this.index + '_' + qi;
+      if (r.result === 'correct' || r.result === 'wrong') markFirst(qkey, r.result === 'correct');
       if (r.result === 'correct') {
         this.solved++; t.done = true;
         if (Math.random() < 0.125) this.time.delayedCall(250, () => this.shadeBeside());
@@ -1307,6 +1312,7 @@
         const q = F.questions[i]; let wrong = 0;
         for (;;) {
           const r = await UI.question(q, { header: `FINAL MISSION · Advanced Translation Theory · ${i + 1}/${F.questions.length}`, hints, wrongCount: wrong, noLeave: true });
+          if (r.result === 'correct' || r.result === 'wrong') markFirst('F' + i, r.result === 'correct');
           if (r.result === 'correct') { if (q.type !== 'choice') G.answers.push({ q: 'Final Mission ' + (q.task || ''), a: r.answer }); break; }
           if (r.result === 'wrong') { wrong++; G.stats.wrong++; }
         }
@@ -1314,8 +1320,13 @@
       persist();
       SFX.stopBgm(); SFX.play('sting');
       await UI.dialog(D.ending);
+      // 上传排行榜（测试网址 ?level / ?final 开始的不上传）
+      let rank = null;
+      if (D.leaderboardUrl && !params.has('level') && !params.has('final') && !params.has('truth')) {
+        rank = await UI.submitScore(D.leaderboardUrl, { diff: G.difficulty, name: G.nickname, secs: Math.round(G.stats.time), acc: accuracy(), deaths: G.stats.deaths, eggs: G.stats.notes, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+      }
       SFX.play('glitch');
-      await UI.finalScreen(D.finalScreen, { nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: D.truth.word.split(''), answers: G.answers });
+      await UI.finalScreen(D.finalScreen, { rank, diff: G.difficulty, acc: accuracy(), nickname: G.nickname, time: fmtTime(G.stats.time), wrong: G.stats.wrong, deaths: G.stats.deaths, notes: G.stats.notes, clues: D.truth.word.split(''), answers: G.answers });
       try { localStorage.removeItem('tlt_save'); } catch (e) { }
       this.toTitle();
     },
