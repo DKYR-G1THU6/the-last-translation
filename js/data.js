@@ -33,7 +33,7 @@ window.GAME_DATA = {
   settings: {
     devMode: false,         // 测试模式：true = 任何答案都算对。正式版为 false；在设置里输入测试兑换码可以在本机开启
     maxHp: 5,               // 最大血量
-    wrongAnswerDamage: 1,   // 答错扣几滴血
+    wrongAnswerDamage: 0.5, // 答错扣几滴血（半颗心），译稿会飞到地图另一个地方
     monsterDamage: 1,       // 被怪物碰到扣几滴血
     invulnSeconds: 3,       // 受伤后几秒内无敌（角色闪烁）
     batteryDrainPerSec: 5,  // 手电每秒耗电（满电 100 → 一直开着大约 20 秒用完）

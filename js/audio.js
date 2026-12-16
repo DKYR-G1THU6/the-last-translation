@@ -110,6 +110,13 @@
       case 'stamp': noise(t, 0.12, 0.5, 'lowpass', 500, 1); tone('sine', 90, t, 0.005, 0.25, 0.35, null, 45); noise(t + 0.02, 0.05, 0.2, 'bandpass', 1500, 2); break;
       case 'drawer': noise(t, 0.5, 0.18, 'bandpass', 700, 3); tone('sawtooth', 60, t, 0.05, 0.45, 0.05, null, 50); noise(t + 0.52, 0.06, 0.45, 'lowpass', 900, 1); tone('sine', 120, t + 0.52, 0.005, 0.2, 0.25, null, 60); break;
       case 'creak': tone('sawtooth', 180, t, 0.15, 1.3, 0.06, null, 110); tone('square', 240, t + 0.2, 0.1, 0.9, 0.025, null, 160); noise(t, 1.2, 0.05, 'bandpass', 600, 6); break;
+      case 'paperfly':   // 答错：纸张被一阵阴风卷走（哗啦啦翻飞 + 呼的一声远去 + 远处轻轻落地）
+        for (let i = 0; i < 10; i++) noise(t + i * 0.045 + Math.random() * 0.02, 0.05, 0.11 - i * 0.007, 'bandpass', 1800 + i * 260, 2.5);
+        noise(t, 0.9, 0.09, 'bandpass', 700, 1.2);
+        tone('sine', 520, t + 0.05, 0.08, 0.8, 0.05, undefined, 140);
+        tone('triangle', 330, t + 0.1, 0.1, 0.9, 0.03, undefined, 90);
+        for (let i = 0; i < 3; i++) noise(t + 1.0 + i * 0.07, 0.05, 0.035 - i * 0.01, 'bandpass', 2600, 3);
+        break;
       case 'scrawl': for (let i = 0; i < 7; i++) noise(t + i * 0.09 + Math.random() * 0.03, 0.07, 0.09, 'bandpass', 2500 + Math.random() * 1500, 3); break;
       case 'lampoff': tone('sawtooth', 120, t, 0.01, 0.5, 0.05, null, 100); noise(t + 0.5, 0.04, 0.35, 'highpass', 1500); tone('sine', 60, t + 0.5, 0.005, 0.3, 0.2, null, 30); break;
       case 'static': {   // 广播的沙沙杂音 + 噼啪声

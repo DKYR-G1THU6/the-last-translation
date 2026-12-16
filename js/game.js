@@ -244,8 +244,17 @@
         this.tweens.add({ targets: img, y: p.y - 3, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
         const glow = this.add.image(p.x, p.y, 'glow').setTint(0xffc070).setBlendMode('ADD').setDepth(101).setScale(1.2);
         this.tweens.add({ targets: glow, alpha: { from: 0.12, to: 0.32 }, yoyo: true, repeat: -1, duration: 1100 });
-        return { kind: 'page', x: p.x, y: p.y, img, glow, done: false };
+        return { kind: 'page', x: p.x, y: p.y, img, glow, done: false, cell: c };
       });
+      // 答错后：译稿飞到地图另一个地方（远离玩家的空格子）
+      this.pageSpot = (pg) => {
+        const pl = this.player, free = cells.filter(c => !used.has(c) && mz.dist[c] >= 1);
+        if (!free.length) return null;
+        const far = free.map(c => { const q = cellXY(c); return { c, q, d: Math.hypot(q.x - pl.x, q.y - pl.y) }; }).sort((a, b) => b.d - a.d);
+        const pick = far[(Math.random() * Math.max(1, Math.ceil(far.length * 0.4))) | 0];
+        used.delete(pg.cell); used.add(pick.c); pg.cell = pick.c;
+        return pick.q;
+      };
 
       const ex = cellXY(exitCell);
       this.door = this.physics.add.staticImage(ex.x, ex.y, 'items', 'door').setDepth(2);
@@ -1411,7 +1420,7 @@
     // ---------------- 互动 ----------------
     nearestInteract() {
       const p = this.player; let best = null, bd = 46;
-      const cand = [...this.pages.filter(x => !x.done), ...this.notes];
+      const cand = [...this.pages.filter(x => !x.done && !x.moving), ...this.notes];
       if (!this.doorOpen) cand.push({ kind: 'door', x: this.door.x, y: this.door.y });
       cand.forEach(c => { const d = Phaser.Math.Distance.Between(c.x, c.y, p.x, p.y); if (d < bd) { bd = d; best = c; } });
       return best;
@@ -1458,10 +1467,39 @@
         this.setPaused(false);
         if (D.settings.wrongAnswerAlertsMonsters) { this.alertT = 6; this.monsters.forEach(m => { if (m.stun <= 0) { m.state = 'chase'; m.target = { x: this.player.x, y: this.player.y }; m.path = []; m.repath = 0; m.lostT = 0; } }); SFX.play('growl', 0.8); }
         if (!GOD) this.hurt(D.settings.wrongAnswerDamage, '错误的翻译吞噬了你');
+        if (this.hp > 0) this.movePage(t);
       } else {
         this.setPaused(false);
       }
       persist();
+    }
+
+    // 答错：纸张打着旋被卷走，在地图另一处重新出现
+    movePage(pg) {
+      const to = this.pageSpot && this.pageSpot(pg);
+      if (!to) return;
+      SFX.play('paperfly');
+      UI.toast('译稿被一阵阴风卷走了……\n它落到了别的地方', 2400);
+      pg.moving = true;
+      [pg.img, pg.glow].forEach(o => this.tweens.killTweensOf(o));
+      this.tweens.add({ targets: pg.img, y: pg.y - 26, angle: 540, scale: 0.2, alpha: 0, duration: 700, ease: 'Quad.in' });
+      this.tweens.add({ targets: pg.glow, alpha: 0, scale: 0.3, duration: 500 });
+      for (let i = 0; i < 6; i++) {   // 几片碎纸屑飞散
+        const s = this.add.rectangle(pg.x, pg.y, 3, 2, 0xe8dcb8).setDepth(3).setAngle(Math.random() * 360);
+        this.tweens.add({ targets: s, x: pg.x + (Math.random() - 0.5) * 60, y: pg.y - 10 - Math.random() * 36, angle: '+=' + (200 + Math.random() * 300), alpha: 0, duration: 600 + Math.random() * 400, onComplete: () => s.destroy() });
+      }
+      this.time.delayedCall(900, () => {
+        if (pg.done || !pg.img.active) return;
+        pg.x = to.x; pg.y = to.y;
+        pg.img.setPosition(to.x, to.y - 30).setAngle(-200).setScale(0.4).setAlpha(0);
+        pg.glow.setPosition(to.x, to.y).setScale(0.3).setAlpha(0);
+        this.tweens.add({ targets: pg.img, y: to.y, angle: 0, scale: 1, alpha: 1, duration: 650, ease: 'Quad.out', onComplete: () => {
+          pg.moving = false;
+          this.tweens.add({ targets: pg.img, y: to.y - 3, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
+        } });
+        this.tweens.add({ targets: pg.glow, scale: 1.2, alpha: 0.32, duration: 650, onComplete: () => this.tweens.add({ targets: pg.glow, alpha: { from: 0.12, to: 0.32 }, yoyo: true, repeat: -1, duration: 1100 }) });
+        this.buildGuide();
+      });
     }
 
     unlockDoor() {
