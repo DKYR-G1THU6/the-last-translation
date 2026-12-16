@@ -1073,11 +1073,18 @@
       let sdx = dx < 0 ? (px - mx) * ddx : (mx + 1 - px) * ddx;
       let sdy = dy < 0 ? (py - my) * ddy : (my + 1 - py) * ddy;
       const maxT = maxR / T;
+      this.rayHit = null;
       for (let i = 0; i < 64; i++) {
         let d;
-        if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; } else { d = sdy; sdy += ddy; my += sy; }
+        let ySide = false;
+        if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; } else { d = sdy; sdy += ddy; my += sy; ySide = true; }
         if (d > maxT) return maxR;
-        if (this.wall(mx, my)) return Math.min(maxR, ext === 'cell' ? Math.min(sdx, sdy) * T : d * T + (ext || 0));   // 'cell'：光照亮整块被照到的墙，而不只是墙边
+        if (this.wall(mx, my)) {
+          // 从下往上照到的墙（墙的正面）：记下来，之后整块墙一起照亮，不用斜斜的三角形影子
+          const up = ySide && sy < 0 && !this.wall(mx, my + 1);
+          this.rayHit = up ? { tx: mx, ty: my, d: d * T } : null;
+          return Math.min(maxR, up ? d * T : d * T + (ext || 0));
+        }
       }
       return maxR;
     }
@@ -1123,8 +1130,10 @@
       const fan = (a0, a1, n, R, layers, ext, occ) => {
         const ds = [], as = [];
         const oc = occ ? this.shadeOcc : null;
+        const upWalls = this._upWalls || (this._upWalls = new Map());
         for (let i = 0; i <= n; i++) {
           const a = a0 + (a1 - a0) * i / n; as.push(a); let dd = this.castRay(px, py, a, R, ext);
+          if (this.rayHit) { const h = this.rayHit, k = h.tx + ',' + h.ty; if (!upWalls.has(k) || upWalls.get(k).d > h.d) upWalls.set(k, h); }
           if (oc) { const vx = oc.x - px, vy = oc.y - py, t = vx * Math.cos(a) + vy * Math.sin(a), p2 = vx * vx + vy * vy - t * t; if (t > 0 && p2 < oc.r * oc.r) dd = Math.min(dd, Math.max(0, t - Math.sqrt(oc.r * oc.r - p2))); }
           ds.push(dd);
         }
@@ -1133,9 +1142,12 @@
           for (let i = 0; i <= n; i++) { const d = Math.min(ds[i], R * f); pts.push({ x: o.x + Math.cos(as[i]) * d, y: o.y + Math.sin(as[i]) * d }); }
           g.fillStyle(0xffffff, Math.min(1, alpha * this.lightK)); g.fillPoints(pts, true);
         });
+        // 照到的上方墙壁：整块墙按距离的亮度一起亮
+        upWalls.forEach(h => { let keep = 1; layers.forEach(([f, alpha]) => { if (h.d <= R * f + 2) keep *= 1 - Math.min(1, alpha * this.lightK); }); if (keep < 1) { g.fillStyle(0xffffff, 1 - keep); g.fillRect(h.tx * T - sx, h.ty * T - sy, T, T); } });
+        upWalls.clear();
       };
       // 身边一小圈微光
-      fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 'cell');
+      fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 4);
       if (this.lightOn) {
         let R = this.lightRange();
         // 低电量闪烁：困难 60% 以下、简单 15% 以下开始，电越少闪得越频繁
@@ -1149,7 +1161,7 @@
         }
         if (this.flickT > 0) R *= 0.05;
         const half = 0.52;
-        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 'cell', true);
+        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8, true);
       }
       this.dark.clear();
       this.dark.fill(0x000000, this.darkA);
