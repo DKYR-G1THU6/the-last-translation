@@ -255,7 +255,7 @@
 
       // 道具
       this.items = [];
-      const addItem = (frame, n) => { for (let i = 0; i < n; i++) { const c = randomFree(); if (c == null) return; const p = cellXY(c); p.x += (Math.random() - 0.5) * 24; p.y += (Math.random() - 0.5) * 24; this.items.push({ frame, img: this.add.image(p.x, p.y, 'items', frame).setDepth(2), x: p.x, y: p.y }); } };
+      const addItem = (frame, n) => { for (let i = 0; i < n; i++) { const c = randomFree(); if (c == null) return; const p = cellXY(c); p.x += (Math.random() - 0.5) * 24; p.y += (Math.random() - 0.5) * 24; const food = this.foodSkin(); this.items.push({ frame, img: (food ? this.add.image(p.x, p.y, 'food', frame === 'battery' ? 'star' : 'burger') : this.add.image(p.x, p.y, 'items', frame)).setDepth(2), x: p.x, y: p.y }); } };
       addItem('battery', (L.items && L.items.battery) || 0);
       addItem('medkit', (L.items && L.items.medkit) || 0);
 
@@ -527,7 +527,7 @@
       this.add.rectangle(3, 3, 96 * k, 45 * k, 0x140e0c, 0.72).setOrigin(0).setStrokeStyle(1, 0x6a4a30, 0.8).setScrollFactor(0).setDepth(D2 - 1);
       this.hearts = [];
       for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image((14 + i * 18) * k, 14 * k, 'items', 'heart').setScale(0.6 * k).setScrollFactor(0).setDepth(D2));
-      this.add.image(12 * k, 34 * k, 'items', 'battery').setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
+      (this.foodSkin() ? this.add.image(12 * k, 34 * k, 'food', 'star') : this.add.image(12 * k, 34 * k, 'items', 'battery')).setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
       this.barW = 62 * k;
       this.batBg = this.add.rectangle(22 * k, 31 * k, this.barW + 2, 6 * k, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D2).setStrokeStyle(1, 0x555555);
       this.batBar = this.add.rectangle(22 * k + 1, 31 * k + 1, this.barW, 6 * k - 2, 0xe8d040).setOrigin(0).setScrollFactor(0).setDepth(D2);
@@ -558,6 +558,8 @@
         this.buildTouchUI();
       } else if (this.pcHint) this.pcHint.setPosition(W / 2, H - 6);
     }
+
+    foodSkin() { const sk = window.SKINS && SKINS.get(G.gender); return !!(sk && sk.foodItems && this.textures.exists('food')); }
 
     // 外交官头上的苹果跟着血量变：满血完整，每少 1 格多咬一口，最后只剩苹果核、没有苹果
     skinStage() {
@@ -597,6 +599,29 @@
           this.apple.setVisible(pl.visible).setAlpha(pl.alpha).setScale(pl.scaleX, sc).setFlipX(pl.flipX)
             .setPosition(pl.x - Math.sin(r) * top, pl.y + Math.cos(r) * top).setAngle(pl.angle + ang);
           if (h && h.spin) this.apple.setOrigin(0.5, 0.5).setPosition(this.apple.x, this.apple.y + 4 * sc); else this.apple.setOrigin(0.5, 0);
+        }
+      }
+      if (G.gender === 'qianying' && this.textures.exists('qy_wand')) {   // 星星魔杖 = 手电：照明时往前指着发光，没电就不亮
+        if (!this.wand) { this.wand = this.add.image(0, 0, 'qy_wand', 'dim').setOrigin(1.5 / 16, 8.5 / 16); this.wandGlow = this.add.image(0, 0, 'glow').setTint(0xffe890).setBlendMode('ADD').setDepth(101).setScale(0.35); this.wandA = -1.3; }
+        const beam = this.lightOn && this.battery > 0, dir = this.lastDir || 'd', sx = pl.flipX ? -1 : 1, sc = pl.scaleY;
+        const th = 1 - 0.06 * (this.skinSt || 0), hx = (dir === 's' ? sx * 3 : dir === 'u' ? -5 : 5) * th, hy = dir === 'u' ? 1 : 3;
+        const want = beam ? this.facing : dir === 's' ? (sx > 0 ? -1.2 : -1.94) : dir === 'u' ? -1.9 : -1.25;
+        this.wandA = Phaser.Math.Angle.RotateTo(this.wandA, want, 14 * dt);
+        this.wand.setFrame(beam ? 'lit' : this.battery <= 0 ? 'dead' : 'dim').setPosition(pl.x + hx * sc, pl.y + hy * sc).setRotation(this.wandA)
+          .setScale(0.65 * Math.abs(pl.scaleX), 0.65 * sc).setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir === 'u' && !beam ? 4.95 : 5.06);
+        const tip = 11 * 0.65 * sc;
+        this.wandGlow.setVisible(beam && pl.visible).setPosition(this.wand.x + Math.cos(this.wandA) * tip, this.wand.y + Math.sin(this.wandA) * tip).setAlpha((0.35 + 0.12 * Math.sin(this.time.now / 120)) * pl.alpha);
+        // 3 格以下：眼泪一颗颗飞出来
+        if (this.skinSt >= 2 && pl.visible && pl.alpha > 0.5 && dir !== 'u') {
+          this.tearT = (this.tearT || 0) - dt;
+          while (this.tearT <= 0) {
+            this.tearT += this.skinSt >= 4 ? 0.09 : this.skinSt >= 3 ? 0.22 : 0.6;
+            const side = dir === 's' ? sx : Math.random() < 0.5 ? -1 : 1, ex = dir === 's' ? sx * 4 : side * 3;
+            const d = this.add.rectangle(pl.x + ex, pl.y - 5, 2, 2, Math.random() < 0.3 ? 0xc8ecff : 0x6ab8f0).setDepth(5.2);
+            const fly = (this.skinSt >= 4 ? 10 + Math.random() * 10 : 3 + Math.random() * 5) * side;
+            this.tweens.add({ targets: d, x: d.x + fly, duration: 450, ease: 'Quad.easeOut' });
+            this.tweens.add({ targets: d, y: d.y + 10 + Math.random() * 6, alpha: 0, duration: 450, ease: 'Quad.easeIn', onComplete: () => d.destroy() });
+          }
         }
       }
       if (G.gender === 'king_moose' && this.skinSt >= 3 && pl.visible && pl.alpha > 0.5) {
@@ -802,8 +827,8 @@
       for (let i = this.items.length - 1; i >= 0; i--) {
         const it = this.items[i];
         if (Phaser.Math.Distance.Between(it.x, it.y, this.player.x, this.player.y + 6) < 20) {
-          if (it.frame === 'battery') { this.battery = Math.min(100, this.battery + 45); UI.toast('电池 +45%'); }
-          if (it.frame === 'medkit') { if (this.hp >= D.settings.maxHp) continue; this.hp = Math.min(D.settings.maxHp, this.hp + 1); UI.toast('血量 +1'); }
+          if (it.frame === 'battery') { this.battery = Math.min(100, this.battery + 45); UI.toast(this.foodSkin() ? '星星能量 +45%' : '电池 +45%'); }
+          if (it.frame === 'medkit') { if (this.hp >= D.settings.maxHp) continue; this.hp = Math.min(D.settings.maxHp, this.hp + 1); UI.toast(this.foodSkin() ? '吃了汉堡包 血量 +1' : '血量 +1'); }
           SFX.play('pickup'); it.img.destroy(); this.items.splice(i, 1);
         }
       }
