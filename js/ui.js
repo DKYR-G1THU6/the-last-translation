@@ -26,9 +26,10 @@
   UI.title = function (opts) {
     return new Promise(res => {
       // 可选外观：男、女 + 通关解锁的皮肤（没解锁的显示成黑影和解锁条件）
-      const looks = ['m', 'f', ...(window.SKINS ? SKINS.list.map(s => s.id) : [])];
-      const locked = g => { const sk = window.SKINS && SKINS.get(g); return !!sk && !SKINS.has(sk.diff); };
-      let gender = looks.includes(opts.gender) && !locked(opts.gender) ? opts.gender : 'm';
+      // 专属皮肤（兑换码）没解锁前完全不显示
+      const allLooks = () => ['m', 'f', ...(window.SKINS ? SKINS.list.filter(s => !s.secret || SKINS.has(SKINS.keyOf(s))).map(s => s.id) : [])];
+      const locked = g => { const sk = window.SKINS && SKINS.get(g); return !!sk && !SKINS.has(SKINS.keyOf(sk)); };
+      let gender = allLooks().includes(opts.gender) && !locked(opts.gender) ? opts.gender : 'm';
       const el = screen('', `
         <div class="title-wrap">
           <div class="title-box">
@@ -67,7 +68,7 @@
       const anim = setInterval(() => { fi++; paint(); }, 380);
       paint();
       nick.addEventListener('input', paint);
-      const step = d => () => { gender = looks[(looks.indexOf(gender) + d + looks.length) % looks.length]; SFX.play('click'); fi = 0; paint(); };
+      const step = d => () => { const looks = allLooks(); gender = looks[(looks.indexOf(gender) + d + looks.length) % looks.length]; SFX.play('click'); fi = 0; paint(); };
       const flip = step(1);
       tap($(el, '#lb'), () => { SFX.play('click'); UI.leaderboard(); });
       tap($(el, '#cprev-l'), step(-1)); tap($(el, '#cprev-r'), step(1)); tap(cv, flip);
@@ -79,7 +80,7 @@
       };
       tap($(el, '#go'), () => done('new'));
       if (opts.canContinue) tap($(el, '#cont'), () => done('continue'));
-      tap($(el, '#set'), () => UI.settings(false));
+      tap($(el, '#set'), () => UI.settings(false).then(() => { if (UI.redeemed) { gender = UI.redeemed; UI.redeemed = null; fi = 0; paint(); } }));
       nick.addEventListener('keydown', e => { if (e.key === 'Enter') done(opts.canContinue ? 'continue' : 'new'); });
     });
   };
@@ -106,6 +107,7 @@
           <div class="toggle vol"><span>音效</span><input type="range" min="0" max="100" step="1" id="sfx"><b id="sfxv"></b></div>
           <div class="toggle"><span>小地图（显示走过的地方）</span><button class="btn small" id="map"></button></div>
           <div class="toggle"><span>指引箭头</span><button class="btn small" id="guide"></button></div>
+          ${inGame ? '' : '<div class="toggle redeem"><span>兑换码</span><input class="field" id="code" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入兑换码"><button class="btn small" id="redeem">兑换</button></div>'}
           <div class="row">
             <button class="btn primary" id="back">${inGame ? '继续游戏' : '返回'}</button>
             ${inGame ? '<button class="btn" id="quit">返回标题</button>' : ''}
@@ -114,6 +116,18 @@
       const fill = r => r.style.setProperty('--p', r.value + '%');
       const paint = () => { ['bgm', 'sfx'].forEach(k => { const r = $(el, '#' + k); r.value = s[k + 'Vol']; fill(r); $(el, '#' + k + 'v').textContent = s[k + 'Vol']; }); $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; };
       paint();
+      if ($(el, '#redeem')) {
+        const go = async () => {
+          const inp = $(el, '#code'), sk = SKINS.redeem(inp.value);
+          if (!sk) { SFX.play('wrong'); UI.toast('兑换码不正确'); inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); return; }
+          inp.blur(); inp.value = '';
+          if (!SKINS.unlock(SKINS.keyOf(sk))) { UI.toast('「' + sk.name + '」已经解锁过了'); UI.redeemed = sk.id; return; }
+          UI.redeemed = sk.id;
+          await UI.skinUnlock(sk);
+        };
+        tap($(el, '#redeem'), go);
+        $(el, '#code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      }
       let lastClick = 0;
       ['bgm', 'sfx'].forEach(k => {
         const r = $(el, '#' + k);
@@ -433,7 +447,7 @@
       if (!sk) return res();
       const el = screen('dim skinup', `<div class="su-title">获得新皮肤</div><div class="su-name">${esc(sk.name)}</div>
         <div class="su-stage"><div class="su-rays"></div><div class="su-glow"></div><canvas width="256" height="256"></canvas></div>
-        <div class="su-sub">${esc(sk.unlock.replace('解锁', ''))} · 主页角色框按 ◀ ▶ 就能换上</div>
+        <div class="su-sub">${esc(sk.unlock.replace('解锁', ''))} · ${sk.secret ? '已经帮你换上了' : '主页角色框按 ◀ ▶ 就能换上'}</div>
         <button class="btn primary" id="suok">收下</button>`);
       const cv = $(el, 'canvas'), frames = ['idle0', 'idle0', 'idle1', 'idle1', 'idle0', 'blink', 'idle1', 'idle1'];
       let fi = 0; const paint = () => ART.drawPlayerPreview(cv, sk.id, frames[fi++ % frames.length]); paint();

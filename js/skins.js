@@ -227,6 +227,74 @@
     }
   }
 
+  // ---------- 芊颖专属：流口水的白猫猫，歪掉的皇冠，粉色蓬蓬裙，星星魔杖 ----------
+  const QY = { fur: '#f7f3ec', furS: '#dcd4c8', furH: '#ffffff', pink: '#f6a8c4', pinkD: '#d87498', pinkH: '#ffd6e6', nose: '#f08aa8',
+    drool: '#9fd6f2', droolH: '#e4f6ff', star: '#ffd84a', starD: '#e0a820', stick: '#c89a60', blush: '#ffb0c4' };
+  function qySmall(p, dir, L1, L2) {
+    const C = QY, K = KING;
+    // 小脚
+    p(5, 12, O, 2, L1 + 1); p(9, 12, O, 2, L2 + 1); p(5, 12, C.fur, 2, L1); p(9, 12, C.fur, 2, L2);
+    // 圆锥形的白身体
+    p(5, 2, O, 6, 1); p(4, 3, O, 8, 3); p(3, 5, O, 10, 6); p(2, 8, O, 12, 3);
+    p(5, 3, C.fur, 6, 2); p(4, 5, C.fur, 8, 3); p(3, 8, C.fur, 10, 2); p(4, 9, C.furS, 8, 1);
+    // 猫耳
+    p(4, 1, O, 2, 2); p(10, 1, O, 2, 2); p(4, 2, C.fur); p(11, 2, C.fur);
+    if (dir === 'd') {
+      p(6, 5, '#111'); p(9, 5, '#111');                    // 眼睛
+      p(7, 6, C.nose, 2, 1);                               // 粉鼻子
+      p(5, 6, C.blush); p(10, 6, C.blush);
+      p(8, 7, C.drool); p(8, 8, C.droolH);                 // 口水
+    } else if (dir === 's') {
+      p(10, 5, '#111'); p(12, 6, C.nose); p(11, 7, C.drool); p(11, 8, C.droolH); p(9, 6, C.blush);
+    } else { p(5, 4, C.furH, 2, 1); }
+    // 粉色蓬蓬裙（下摆一波一波）
+    p(2, 9, O, 12, 3); p(3, 9, C.pink, 10, 2); p(3, 9, C.pinkH, 10, 1);
+    for (let x = 3; x < 13; x += 2) p(x, 11, C.pinkD);
+    // 星星魔杖（背面看不到）
+    if (dir === 'd') { p(12, 6, O, 2, 6); p(12, 7, C.stick, 1, 5); p(12, 3, O, 3, 3); p(12, 4, C.star, 3, 1); p(13, 3, C.star, 1, 3); }
+    else if (dir === 's') { p(13, 6, O, 2, 6); p(13, 7, C.stick, 1, 5); p(12, 3, O, 3, 3); p(12, 4, C.star, 3, 1); p(13, 3, C.star, 1, 3); }
+    // 歪掉的皇冠（掉在左边耳朵上）
+    p(4, 0, O, 5, 2); p(3, 1, O, 2, 2); p(4, 1, K.gold, 4, 1); p(4, 0, K.gold); p(6, 0, K.gold); p(3, 2, K.goldS); p(5, 1, K.ruby);
+  }
+  function qyBig(px, b, blink) {
+    const C = QY, K = KING;
+    // 小脚
+    px(10, 26, O, 5, 4); px(17, 26, O, 5, 4); px(11, 27, C.fur, 3, 2); px(18, 27, C.fur, 3, 2);
+    // 圆锥形身体（像软软的饭团）
+    const rows = [[13, 6], [12, 8], [11, 10], [10, 12], [9, 14], [9, 14], [8, 16], [8, 16], [7, 18], [7, 18], [6, 20], [6, 20], [6, 20], [5, 22], [5, 22], [5, 22], [5, 22], [6, 20]];
+    rows.forEach(([x, w], i) => { const y = 6 + i + (i > 9 ? b : 0); px(x - 1, y, O, w + 2, 1); });
+    px(12, 5, O, 8, 1);
+    rows.forEach(([x, w], i) => { const y = 6 + i + (i > 9 ? b : 0); px(x, y, C.fur, w, 1); px(x + w - 2, y, C.furS, 2, 1); });
+    px(13, 7, C.furH, 3, 1); px(12, 8, C.furH, 2, 1);
+    // 猫耳
+    px(10, 4, O, 4, 5); px(19, 3, O, 4, 5); px(11, 5, C.fur, 2, 3); px(20, 4, C.fur, 2, 3); px(11, 6, C.pinkH, 1, 2); px(21, 5, C.pinkH, 1, 2);
+    // 脸：小黑眼、粉鼻子、ω 嘴、一大滴口水
+    if (blink) { px(11, 13, '#1a1214', 3, 1); px(18, 13, '#1a1214', 3, 1); }
+    else { px(12, 12, '#1a1214', 2, 2); px(19, 12, '#1a1214', 2, 2); px(12, 12, '#fff'); px(19, 12, '#fff'); }
+    px(10, 15, C.blush, 2, 1); px(21, 15, C.blush, 2, 1);
+    px(15, 14, C.nose, 3, 1); px(16, 15, C.nose);
+    px(14, 16, '#7a5058'); px(15, 17, '#7a5058'); px(16, 16, '#7a5058'); px(17, 17, '#7a5058'); px(18, 16, '#7a5058');
+    px(17, 18, O, 3, 4); px(18, 18, C.drool, 1, 3); px(18, 18, C.droolH); px(17, 21, C.drool, 3, 1);   // 口水
+    // 粉色蓬蓬裙
+    px(3, 20 + b, O, 26, 6); px(4, 21 + b, C.pink, 24, 4); px(4, 21 + b, C.pinkH, 24, 1);
+    for (let x = 4; x < 28; x += 3) { px(x, 25 + b, O, 3, 1); px(x + 1, 25 + b, C.pink, 1, 1); px(x, 23 + b, C.pinkD, 1, 2); }
+    px(4, 20 + b, C.pinkH, 24, 1);
+    // 小手 + 星星魔杖
+    px(5, 17 + b, O, 3, 3); px(6, 18 + b, C.fur);
+    px(25, 16 + b, O, 3, 3); px(26, 17 + b, C.fur);
+    px(26, 8, O, 3, 13); px(27, 9, C.stick, 1, 11); px(27, 9, '#e8c890', 1, 4);
+    const star = [[3, 0], [2, 1], [3, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [2, 4], [3, 4], [4, 4], [1, 5], [2, 5], [4, 5], [5, 5], [1, 6], [5, 6]];
+    star.forEach(([x, y]) => px(24 + x - 1, 2 + y - 1, O, 3, 3));
+    star.forEach(([x, y]) => px(24 + x, 2 + y, (x + y) % 3 ? C.star : C.starD));
+    px(27, 3, '#fffbe0'); px(26, 4, '#fffbe0');
+    // 歪掉的皇冠：往左边斜着挂在耳朵旁
+    const crown = [[0, 3, 7], [1, 2, 7], [2, 1, 7], [3, 0, 7]];   // [行偏移, x 起点, 宽]，越上面越往右，看起来是斜的
+    [[6, 5], [8, 4], [10, 3], [12, 2]].forEach(([x, y], i) => { px(x - 1, y - 1, O, 3, 4); });
+    [[6, 5], [8, 4], [10, 3], [12, 2]].forEach(([x, y], i) => { px(x, y, K.gold, 2, 2); px(x, y + 2, K.goldS, 2, 1); px(x, y, K.goldH); });
+    px(5, 2, O, 3, 3); px(6, 3, K.gold); px(9, 1, O, 3, 3); px(10, 2, K.gold); px(13, 0, O, 3, 3); px(14, 1, K.gold);   // 皇冠的尖
+    px(9, 5, K.ruby); px(11, 4, K.sapph);
+  }
+
   function appleSmall(p, stage) {
     const C = DIP;
     if (stage <= 2) {
@@ -241,6 +309,7 @@
   // id 可以带“~阶段”，例如 diplomat_apple~2 = 苹果被咬了两口（跟血量变化）
   function drawSmall(ctx, ox, f, id) {
     const stage = +(id.split('~')[1] || 0); id = id.split('~')[0];
+    if (id === 'qianying') { const L1 = f[1] === '1' ? 2 : 3, L2 = f[1] === '1' ? 3 : 2; const pp = (x, y, cc, w = 1, h = 1) => { ctx.fillStyle = cc; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; pp(3, 15, 'rgba(0,0,0,0.5)', 10, 1); return qySmall(pp, f[0], L1, L2); }
     const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); };
     const dir = f[0], step = f[1] === '1';
     const L1 = step ? 2 : 3, L2 = step ? 3 : 2;
@@ -306,6 +375,7 @@
 
   function drawBig(c, id, fr) {
     const stage = +(id.split('~')[1] || 0); id = id.split('~')[0];
+    if (id === 'qianying') { const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); }; px(7, 30, 'rgba(0,0,0,0.45)', 18, 2); return qyBig(px, fr === 'idle1' ? 1 : 0, fr === 'blink'); }
     const px = (x, y, col, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const b = fr === 'idle1' ? 1 : 0, blink = fr === 'blink';
     px(7, 30, 'rgba(0,0,0,0.45)', 18, 2);
@@ -404,6 +474,9 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   window.SKINS = {
     has: diff => !!load()[diff],
+    // 专属兑换码（只存哈希，公开的代码里看不到原文）
+    redeem: code => { let x = 0x811c9dc5; for (const ch of String(code).trim().toLowerCase()) { x ^= ch.codePointAt(0); x = Math.imul(x, 0x01000193) >>> 0; } const sk = window.SKINS.list.find(s => s.codeHash === x.toString(36)); return sk || null; },
+    keyOf: sk => sk.diff || sk.id,
     unlock: diff => { const u = load(); if (u[diff]) return false; u[diff] = true; try { localStorage.setItem(KEY, JSON.stringify(u)); } catch (e) { } return true; },
     forDiff: diff => window.SKINS.list.find(s => s.diff === diff),
     // 游戏里的苹果是单独的小图（才能跳起来）：16×4 格，阶段 0~3
@@ -411,6 +484,7 @@
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
       { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, hopProp: true, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
+      { id: 'qianying', name: '芊颖专属', codeHash: '1cskxbd', secret: true, unlock: '输入专属兑换码解锁' },
       { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,
