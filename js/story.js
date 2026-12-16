@@ -242,7 +242,7 @@
   const CARDS = {
     // 第一关
     stamp(c, t, o) {
-      const { p } = c; desk(c); paper(c, 60, 8, 72, 94); c.text('TRANSLATION', 96, 12, '#5a5040', 6, 'center');
+      const { p } = c; desk(c); paper(c, 60, 8, 72, 94); c.text('翻译稿', 96, 11, '#5a5040', 8, 'center');
       const k = ease(o.age / 0.25), sc = 2.2 - 1.2 * k, g = c.ctx;
       g.save(); g.translate(98, 56); g.rotate(-0.22); g.scale(sc, sc); g.globalAlpha = Math.min(1, o.age * 5);
       g.strokeStyle = '#c01818'; g.lineWidth = 2; g.strokeRect(-30, -9, 60, 18); c.text('ERROR', 0, -6, '#c01818', 12, 'center'); g.restore();
@@ -277,7 +277,7 @@
       const ph = [[12, 10, -0.1, '#6a5a48'], [44, 6, 0.08, '#4a5a5a'], [150, 12, 0.12, '#5a4a3a'], [20, 58, 0.05, '#5a4a50'], [150, 60, -0.08, '#4a4a3a'], [124, 34, 0.15, '#3a4a4a']];
       const g = c.ctx;
       ph.forEach(([x, y, r, col]) => { g.save(); g.translate(x + 13, y + 15); g.rotate(r + Math.sin(t + x) * 0.01); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(-12, -13, 28, 32); g.fillStyle = '#e0d8c4'; g.fillRect(-14, -15, 28, 32); g.fillStyle = col; g.fillRect(-11, -12, 22, 20); g.fillStyle = '#1a1410'; g.fillRect(-4, -6, 8, 6); g.fillRect(-6, 0, 12, 8); g.restore(); });
-      p(74, 18, '#cdb880', 44, 64); p(74, 18, '#dcc890', 44, 2); c.text('MENU', 96, 22, '#6a3a1a', 8, 'center'); for (let y = 34; y < 78; y += 6) { p(78, y, '#7a6a48', 22, 1); p(108, y, '#7a6a48', 6, 1); }
+      p(74, 18, '#cdb880', 44, 64); p(74, 18, '#dcc890', 44, 2); c.text('菜单', 96, 21, '#6a3a1a', 9, 'center'); for (let y = 34; y < 78; y += 6) { p(78, y, '#7a6a48', 22, 1); p(108, y, '#7a6a48', 6, 1); }
       p(100, 60, 'rgba(120,80,30,.35)', 12, 10);   // 污渍
       [[60, 84], [118, 86], [134, 94], [40, 40]].forEach(([x, y], i) => { const g2 = c.ctx; g2.strokeStyle = '#8a1a14'; g2.lineWidth = 1; g2.beginPath(); if (i % 2) { g2.arc(x, y, 5, 0, 6.3); g2.moveTo(x - 6, y); g2.lineTo(x + 6, y); } else { g2.moveTo(x, y - 6); g2.lineTo(x + 6, y + 4); g2.lineTo(x - 6, y + 4); g2.closePath(); g2.moveTo(x, y - 2); g2.lineTo(x, y + 2); } g2.stroke(); });
     },
@@ -290,10 +290,10 @@
     },
     // 第三关
     notice(c, t, o) {
-      const { p } = c; desk(c); paper(c, 40, 6, 70, 96, '#e0dccc'); c.text('NOTICE', 75, 10, '#2a2a3a', 7, 'center');
+      const { p } = c; desk(c); paper(c, 40, 6, 70, 96, '#e0dccc'); c.text('通知', 75, 9, '#2a2a3a', 9, 'center');
       for (let y = 22; y < 96; y += 3) p(45, y, '#6a6a78', 60, 1);
       p(116, 40, '#cdbf9c', 58, 38); p(116, 40, '#bfb08a', 58, 1); for (let i = 0; i < 29; i++) { p(116 + i, 40 + i * 0.6, '#a89870', 1, 1); p(173 - i, 40 + i * 0.6, '#a89870', 1, 1); }
-      c.text('TO: ???', 145, 60, '#3a3020', 7, 'center');
+      c.text('收件人：？', 145, 58, '#3a3020', 8, 'center');
       if (o.age > 0.3) { const g = c.ctx; g.strokeStyle = '#c01818'; g.lineWidth = 2; g.beginPath(); g.moveTo(124, 70); g.lineTo(168, 56); g.stroke(); g.beginPath(); g.arc(145, 63, 14, 0, 6.3); g.stroke(); }
     },
     note(c, t, o) {
@@ -305,10 +305,10 @@
     idcard(c, t, o) {
       const { p, glow } = c; p(0, 0, '#0c0b0e', W, H); glow(96, 54, 80, 'rgba(255,240,200,A)', 0.12);
       const k = ease(o.age / 0.5), y = 120 - k * 104;
-      p(44, y + 2, 'rgba(0,0,0,.5)', 106, 72); p(42, y, '#d0d4d8', 106, 72); p(42, y, '#6a2a2a', 106, 12); c.text('IDENTITY CARD', 95, y + 3, '#f0e0d0', 7, 'center');
+      p(44, y + 2, 'rgba(0,0,0,.5)', 106, 72); p(42, y, '#d0d4d8', 106, 72); p(42, y, '#6a2a2a', 106, 12); c.text('身份卡', 95, y + 2, '#f0e0d0', 9, 'center');
       p(50, y + 18, '#3a3a40', 30, 38); p(59, y + 24, '#0c0c0e', 12, 12); p(55, y + 36, '#0c0c0e', 20, 20); c.text('?', 65, y + 25, '#e0e0e0', 9, 'center');
       c.text('失踪的翻译官', 114, y + 24, '#1a1a22', 9, 'center'); p(86, y + 38, '#7a7a88', 52, 1); p(86, y + 44, '#7a7a88', 40, 1); p(86, y + 50, '#7a7a88', 46, 1);
-      p(120, y + 52, '#a02020', 22, 12); c.text('LOST', 131, y + 54, '#f0d0d0', 7, 'center');
+      p(120, y + 52, '#a02020', 22, 12); c.text('失踪', 131, y + 53, '#f0d0d0', 8, 'center');
     },
     lampOff(c, t, o) {
       const { p, glow } = c; p(0, 0, '#08080a', W, H);
@@ -320,7 +320,7 @@
     countdown(c, t, o) {
       const { p, glow } = c; monitor(c, '#140404'); glow(96, 50, 70, 'rgba(255,40,40,A)', 0.15);
       const s = Math.max(0, 600 - Math.floor(o.age * 7)), txt = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-      c.text(txt, 96, 32, Math.floor(t * 2) % 2 ? '#ff4040' : '#c02020', 22, 'center'); c.text('TIME LEFT', 96, 64, '#a03030', 7, 'center');
+      c.text(txt, 96, 32, Math.floor(t * 2) % 2 ? '#ff4040' : '#c02020', 22, 'center'); c.text('剩余时间', 96, 63, '#a03030', 9, 'center');
     },
     screen(c, t, o) {
       const { glow } = c; monitor(c); glow(96, 50, 70, 'rgba(60,255,140,A)', 0.12);
@@ -331,7 +331,7 @@
       const { p, glow } = c; monitor(c, '#180404'); const on = Math.floor(t * 3) % 2; glow(96, 50, 70, 'rgba(255,30,30,A)', on ? 0.25 : 0.08);
       p(84, 26, '#0a0202', 24, 18); p(87, 29, on ? '#ff3030' : '#801010', 18, 15); p(89, 31, '#180404', 14, 13);
       p(80, 42, '#0a0202', 32, 26); p(82, 44, on ? '#ff3030' : '#801010', 28, 22); p(94, 50, '#180404', 4, 8);
-      c.text('SYSTEM LOCKED', 96, 72, on ? '#ff5050' : '#a02020', 7, 'center');
+      c.text('系统已锁定', 96, 71, on ? '#ff5050' : '#a02020', 9, 'center');
     },
     printer(c, t, o) {
       const { p } = c; desk(c); p(0, 0, '#0c0a09', W, 40);
@@ -343,7 +343,7 @@
     report(c, t) {
       const { p } = c; desk(c);
       p(46, 10, 'rgba(0,0,0,.5)', 104, 90); p(44, 8, '#8a6a3a', 104, 90); p(44, 8, '#a07a44', 104, 2); p(48, 14, '#e8dec4', 96, 80);
-      c.text('FINAL AUDIT REPORT', 96, 20, '#2a2018', 7, 'center'); for (let y = 34; y < 80; y += 5) p(56, y, '#8a8068', 70 - (y % 11), 1);
+      c.text('最终审核报告', 96, 18, '#2a2018', 9, 'center'); for (let y = 34; y < 80; y += 5) p(56, y, '#8a8068', 70 - (y % 11), 1);
       p(110, 70, '#a01818', 30, 12); c.text('机密', 125, 72, '#a01818', 8, 'center');
       const g = c.ctx; g.strokeStyle = 'rgba(110,70,30,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(64, 82, 8, 0, 6.3); g.stroke();
     },
@@ -352,7 +352,7 @@
       ['A', 'B', 'C'].forEach((l, i) => { const x = 18 + i * 56, bad = Math.floor(t * 1.5) % 3 === i; if (bad) glow(x + 24, 52, 30, 'rgba(255,40,40,A)', 0.25); paper(c, x, 14, 48, 80); c.text(l, x + 24, 18, bad ? '#c01818' : '#2a2018', 10, 'center'); });
     },
     lastPage(c, t, o) {
-      const { p, glow } = c; desk(c); paper(c, 50, 6, 92, 96); c.text('— END OF REPORT —', 96, 84, '#5a5040', 6, 'center');
+      const { p, glow } = c; desk(c); paper(c, 50, 6, 92, 96); c.text('（报告完）', 96, 83, '#5a5040', 8, 'center');
       glow(110, 30, 34, 'rgba(255,230,160,A)', 0.3); p(96, 18, '#f4ecd0', 34, 26); [24, 28, 32, 36].forEach(y => p(100, y, '#8a8068', 22 - (y % 5), 1));
       p(104, 12, '#9a9aa0', 3, 12); p(108, 12, '#9a9aa0', 3, 10); p(104, 12, '#9a9aa0', 7, 2);   // 回形针
     },
@@ -361,15 +361,15 @@
       const { p, glow } = c; monitor(c, '#0a0a12'); glow(96, 50, 60, 'rgba(160,160,255,A)', 0.15);
       p(84, 24, '#c8c8d8', 24, 28); p(82, 30, '#c8c8d8', 28, 14); p(88, 34, '#0a0a12', 5, 4); p(99, 34, '#0a0a12', 5, 4); p(90, 44, '#0a0a12', 12, 2);   // 面具
       if (Math.sin(t * 2) > 0.6) { p(89, 35, '#ff3030', 3, 2); p(100, 35, '#ff3030', 3, 2); }
-      c.text('CHIEF GAME MASTER', 96, 64, '#a0a0d0', 7, 'center');
+      c.text('首席游戏主持人', 96, 63, '#a0a0d0', 9, 'center');
     },
     lockedDoc(c, t, o) {
-      const { p } = c; desk(c); paper(c, 58, 8, 76, 94); c.text('FINAL DOCUMENT', 96, 13, '#2a2018', 6, 'center');
+      const { p } = c; desk(c); paper(c, 58, 8, 76, 94); c.text('最终文件', 96, 11, '#2a2018', 9, 'center');
       for (let i = 0; i < 76; i += 4) { p(58 + i, 14 + i * 1.1, i % 8 ? '#6a6a70' : '#9a9aa0', 3, 2); p(130 - i, 14 + i * 1.1, i % 8 ? '#9a9aa0' : '#6a6a70', 3, 2); }
       p(88, 50, '#0a0806', 16, 16); p(89, 51, '#a88a30', 14, 14); p(91, 45, '#0a0806', 10, 7); p(92, 46, '#888', 8, 5); p(93, 47, '#2a1c12', 6, 4); p(95, 56, '#2a2010', 2, 5);
     },
   };
-  const CARD_SFX = { stamp: 'stamp', wall: 'scrawl', blood: 'sting', cabinet: 'click', cabinetOpen: 'drawer', photos: 'creak', photoBack: 'page', notice: 'stamp', note: 'page', idcard: 'unlock', lampOff: 'lampoff', countdown: 'beep', screen: 'type', lock: 'alarm', printer: 'print', report: 'page', three: 'page', lastPage: 'page', master: 'glitch', lockedDoc: 'door' };
+  const CARD_SFX = { speaker: 'static', figure: 'static', twist: 'static', stamp: 'stamp', wall: 'scrawl', blood: 'sting', cabinet: 'click', cabinetOpen: 'drawer', photos: 'creak', photoBack: 'page', notice: 'stamp', note: 'page', idcard: 'unlock', lampOff: 'lampoff', countdown: 'beep', screen: 'type', lock: 'alarm', printer: 'print', report: 'page', three: 'page', lastPage: 'page', master: 'glitch', lockedDoc: 'door' };
   Object.keys(CARDS).forEach(k => { SCENES[k] = CARDS[k]; });
 
   const ctx2 = c => c.ctx;

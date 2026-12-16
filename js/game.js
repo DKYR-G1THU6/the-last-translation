@@ -1077,7 +1077,7 @@
         let d;
         if (sdx < sdy) { d = sdx; sdx += ddx; mx += sx; } else { d = sdy; sdy += ddy; my += sy; }
         if (d > maxT) return maxR;
-        if (this.wall(mx, my)) return Math.min(maxR, d * T + (ext || 0));
+        if (this.wall(mx, my)) return Math.min(maxR, ext === 'cell' ? Math.min(sdx, sdy) * T : d * T + (ext || 0));   // 'cell'：光照亮整块被照到的墙，而不只是墙边
       }
       return maxR;
     }
@@ -1135,7 +1135,7 @@
         });
       };
       // 身边一小圈微光
-      fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 4);
+      fan(0, Math.PI * 2, 40, 64, [[1, 0.2], [0.8, 0.2], [0.6, 0.22], [0.4, 0.25]], 'cell');
       if (this.lightOn) {
         let R = this.lightRange();
         // 低电量闪烁：困难 60% 以下、简单 15% 以下开始，电越少闪得越频繁
@@ -1149,7 +1149,7 @@
         }
         if (this.flickT > 0) R *= 0.05;
         const half = 0.52;
-        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 8, true);
+        fan(this.facing - half, this.facing + half, 44, R, [[0.2, 0.3], [0.35, 0.3], [0.5, 0.28], [0.65, 0.26], [0.8, 0.24], [0.92, 0.2], [1, 0.16]], 'cell', true);
       }
       this.dark.clear();
       this.dark.fill(0x000000, this.darkA);
