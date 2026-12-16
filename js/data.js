@@ -55,13 +55,13 @@ window.GAME_DATA = {
   // 开场：先显示一封邮件，再显示 intro 旁白
   email: {
     from: '(未知寄件人)',
-    subject: 'Unfinished Translation Project',
+    subject: '未完成的翻译项目',
     body: [
-      'Congratulations. You have been selected to complete the unfinished translation project.',
-      'There are five files waiting for your approval.',
-      'Complete all five files before the system shuts down.',
-      'Remember...',
-      'One wrong translation can change everything.',
+      '恭喜你。你已被选中，来完成这项未完成的翻译项目。',
+      '有五份文件正在等待你的审核。',
+      '请在系统关闭之前，完成全部五份文件。',
+      '记住……',
+      '一个错误的翻译，就能改变一切。',
     ],
   },
   intro: [
@@ -89,7 +89,7 @@ window.GAME_DATA = {
       items: { battery: 1, medkit: 1 },
       intro: [
         '你走进第一间档案室。桌上的翻译文件都被打上了红色的 ERROR 印章。',
-        '墙上留着一句话：\n"The words are correct, but the meaning is wrong."',
+        '墙上留着一句话：\n「字都没错，意思却错了。」',
         '找出真正的意思，才能打开档案柜。',
       ],
       hints: ['Pay attention to the surrounding sentences.', 'Do not translate the word in isolation.'],
@@ -113,7 +113,7 @@ window.GAME_DATA = {
       items: { battery: 2, medkit: 1 },
       intro: [
         '房间里贴满了旧照片、发黄的菜单，还有奇怪的符号。',
-        '墙上写着：\n"You cannot understand us by translating every word."',
+        '墙上写着：\n「逐字翻译，你永远不会懂我们。」',
       ],
       hints: ['Think about the culture behind the expression.', 'Consider whether a literal translation is suitable.'],
       outro: ['最后一张照片背后，藏着第二张纸条。'],
@@ -136,7 +136,7 @@ window.GAME_DATA = {
       items: { battery: 2, medkit: 1 },
       intro: [
         '一份本该给普通公众阅读的通知，被翻译成了生硬、专业的语言，还发给了错误的对象。',
-        '桌上有一张字条：\n"Who are you translating for?"',
+        '桌上有一张字条：\n「你在为谁翻译？」',
         '你抽到一张身份卡：失踪的翻译官。',
       ],
       hints: ['Think about the target reader.', 'Consider the purpose and tone of the text.'],
@@ -162,7 +162,7 @@ window.GAME_DATA = {
       items: { battery: 3, medkit: 1 },
       intro: [
         '实验室的电脑突然启动，屏幕上出现了倒数计时。',
-        '"You have limited time. Choose your words carefully."',
+        '屏幕上写着：\n「你的时间有限。谨慎选择你的每一个字。」',
         '在规定限制内完成翻译，否则系统将锁定。',
       ],
       hints: ['Identify the most important information.', 'Remove unnecessary words without changing the meaning.'],
@@ -187,7 +187,7 @@ window.GAME_DATA = {
       intro: [
         '你终于找到了失踪翻译员的最后一份审核报告。',
         '报告里有三个不同的翻译版本，但只有一个真正符合原文的意思、受众和目的。',
-        '墙上出现最后一句话：\n"One of these translations is responsible for everything."',
+        '墙上出现最后一句话：\n「其中一个翻译，要为这一切负责。」',
       ],
       hints: ['Do not judge by grammar alone.', 'Consider accuracy, purpose, audience and naturalness.'],
       outro: ['报告的最后一页，夹着第五张纸条。'],
@@ -227,8 +227,8 @@ window.GAME_DATA = {
   finalMission: {
     introScenes: ['master', 'lockedDoc'],
     intro: [
-      { speaker: 'Chief Game Master', text: 'You have completed all five stations. But you still don\'t know what happened to the missing translator.' },
-      { speaker: 'Chief Game Master', text: 'The final document is locked.\nOnly those who understand the truth can leave this room.' },
+      { speaker: '首席游戏主持人', text: '你已经完成了全部五个 Station。可是，你仍然不知道那位失踪的翻译员究竟发生了什么。' },
+      { speaker: '首席游戏主持人', text: '最后的文件已经上锁。\n只有明白真相的人，才能离开这个房间。' },
     ],
     questions: [
       { task: "Skopos Theory（目的论）", type: 'choice', question: "德国翻译学者 Hans J. Vermeer 提出的 Skopos Theory 强调翻译应以目标文本的目的为主要考虑。\n假设翻译员需要将马来西亚餐厅菜单翻译成英文，目标是让外国游客了解当地特色美食。以下哪一种翻译决定最符合目的论？", options: ["完全保留原文的句子结构，确保每个中文字都有对应的英文单词。", "根据外国游客的理解能力调整表达方式，同时保留食品的文化特色。", "将所有马来西亚食品名称替换成外国人熟悉的西方食品名称。", "尽可能使用复杂的英文词汇，以提高译文的专业程度。"], answer: 1, explain: "Skopos Theory 强调翻译行为受其目的（Skopos）支配。译者可以根据目标读者和文本用途调整表达，但仍须考虑原文信息及相关翻译要求。" },
@@ -242,8 +242,8 @@ window.GAME_DATA = {
   ending: [
     '最终密码输入正确。出口的门缓缓打开。',
     '这时，实验室的喇叭里传来一段录音——',
-    { speaker: '???', text: '"You finally understand..."' },
-    { speaker: '???', text: '"But who told you that I was the one who disappeared?"' },
+    { speaker: '???', text: '「你终于明白了……」' },
+    { speaker: '???', text: '「可是，是谁告诉你，失踪的人是我？」' },
   ],
   // 结局每句对话后面的像素背景：门打开、喇叭录音、走廊尽头的人影、写着你名字的寻人启事
   endingScenes: ['door', 'speaker', 'figure', 'twist'],
