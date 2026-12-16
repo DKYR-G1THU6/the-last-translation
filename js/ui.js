@@ -27,7 +27,7 @@
     return new Promise(res => {
       // 可选外观：男、女 + 通关解锁的皮肤（没解锁的显示成黑影和解锁条件）
       // 专属皮肤（兑换码）没解锁前完全不显示
-      const allLooks = () => ['m', 'f', ...(window.SKINS ? SKINS.list.filter(s => !s.secret || SKINS.has(SKINS.keyOf(s))).map(s => s.id) : [])];
+      const allLooks = () => ['m', 'f', ...(window.SKINS ? SKINS.list.map(s => s.id) : [])];
       const locked = g => { const sk = window.SKINS && SKINS.get(g); return !!sk && !SKINS.has(SKINS.keyOf(sk)); };
       let gender = allLooks().includes(opts.gender) && !locked(opts.gender) ? opts.gender : 'm';
       const el = screen('', `
