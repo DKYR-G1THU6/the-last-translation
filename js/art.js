@@ -126,19 +126,18 @@
   // 蜘蛛网用 32px 的细线画（比墙的像素细一半），看起来才像丝
   cobweb(P, th, g) {
     const O = [0, 10], R = [0, 22, 45, 68, 90].map(d => d * Math.PI / 180);
-    const at = (a, r) => [O[0] + Math.cos(a) * r * 1.1, O[1] + Math.sin(a) * r * 0.78];
+    const at = (a, r) => [O[0] + Math.cos(a) * r * 0.52, O[1] + Math.sin(a) * r * 0.78];   // 只占左边半格
     g.save(); g.beginPath(); g.rect(0, 10, 32, 22); g.clip();
-    g.fillStyle = 'rgba(220,220,230,0.08)'; g.beginPath(); g.moveTo(0, 10); g.lineTo(30, 10); g.quadraticCurveTo(18, 18, 0, 32); g.fill();
+    g.fillStyle = 'rgba(220,220,230,0.08)'; g.beginPath(); g.moveTo(0, 10); g.lineTo(15, 10); g.quadraticCurveTo(9, 18, 0, 32); g.fill();
     g.strokeStyle = 'rgba(230,230,238,0.8)'; g.lineWidth = 1;
     R.forEach(a => { const [x, y] = at(a, 30); g.beginPath(); g.moveTo(0.5, 10.5); g.lineTo(x, y); g.stroke(); });
     g.strokeStyle = 'rgba(220,220,230,0.6)';
     [7, 14, 21, 27].forEach(r => { g.beginPath(); for (let i = 0; i < R.length; i++) { const [x, y] = at(R[i], r); if (!i) g.moveTo(x, y); else { const [px, py] = at(R[i - 1], r), mx = (px + x) / 2 - 1.5, my = (py + y) / 2 - 1; g.quadraticCurveTo(mx, my, x, y); } } g.stroke(); });
     // 右上角也挂一小块破网
-    g.strokeStyle = 'rgba(220,220,230,0.5)'; g.beginPath(); g.moveTo(31.5, 10.5); g.lineTo(24, 14); g.moveTo(31.5, 10.5); g.lineTo(29, 19); g.moveTo(26, 13); g.quadraticCurveTo(28, 15, 30, 15); g.stroke();
     // 垂下来的小蜘蛛
-    g.strokeStyle = 'rgba(220,220,230,0.6)'; g.beginPath(); g.moveTo(20.5, 10); g.lineTo(20.5, 17); g.stroke();
-    g.fillStyle = '#050404'; g.fillRect(19, 17, 4, 4); g.fillRect(18, 18, 6, 2); g.fillStyle = '#050404'; [[16, 16], [16, 21], [24, 16], [24, 21], [17, 17], [23, 17], [17, 20], [23, 20]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
-    g.fillStyle = '#d02020'; g.fillRect(20, 18, 2, 1);
+    g.strokeStyle = 'rgba(220,220,230,0.6)'; g.beginPath(); g.moveTo(9.5, 10); g.lineTo(9.5, 16); g.stroke();
+    g.fillStyle = '#050404'; g.fillRect(8, 16, 4, 4); g.fillRect(7, 17, 6, 2); [[5, 15], [5, 20], [13, 15], [13, 20], [6, 16], [12, 16], [6, 19], [12, 19]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    g.fillStyle = '#d02020'; g.fillRect(9, 17, 2, 1);
     g.restore();
   },
   // 横跨两格的蜘蛛网：几条像悬链线一样往下垂的丝，中间用细丝连起来（画在 64x32 上，再切成左右两格）

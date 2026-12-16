@@ -193,14 +193,14 @@
         const r = Math.random(); return r < 0.72 ? 0 : r < 0.92 ? 1 : 2;
       }));
       // 新墙面：一格蜘蛛网(10)、两格悬链线蜘蛛网(11+12)、破洞墙(13，下面那格地板变碎石 14，照样能走)
-      this.webTiles = new Set(); this.wallHoles = [];
+      this.webTiles = new Map(); this.wallHoles = [];
       const isFace = (x, y) => data[y] && data[y][x] === 4;
       const holeMax = 2 + Math.floor(mz.W * mz.H / 260);
       for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
         if (!isFace(x, y)) continue;
         const r = Math.random();
-        if (r < 0.045 && isFace(x + 1, y)) { data[y][x] = 11; data[y][x + 1] = 12; this.webTiles.add(y * mz.W + x); this.webTiles.add(y * mz.W + x + 1); }
-        else if (r < 0.085) { data[y][x] = 10; this.webTiles.add(y * mz.W + x); }
+        if (r < 0.045 && isFace(x + 1, y)) { data[y][x] = 11; data[y][x + 1] = 12; this.webTiles.set(y * mz.W + x, 1); this.webTiles.set(y * mz.W + x + 1, 1); }
+        else if (r < 0.085) { data[y][x] = 10; this.webTiles.set(y * mz.W + x, 0.55); }   // 一格款只占左边半格
         else if (r < 0.105 && this.wallHoles.length < holeMax && !this.wallHoles.some(h => Math.abs(h.x - x) + Math.abs(h.y - y) < 8)) { data[y][x] = 13; data[y + 1][x] = 14; this.wallHoles.push({ x, y, t: 0, open: 0, look: 'c', blinkT: 2 + Math.random() * 3 }); }
       }
       const tileKey = ART.makeTileset(this, L.theme); ART.makeHoleEyes(this);
@@ -586,6 +586,11 @@
         if (want && !h.open) { h.open = 1; h.openT = 0; SFX.play('breath'); }
         if (!want && h.open) { h.open = 0; h.closeT = 0.18; }
         let f = 'shut';
+        // 贴着破洞待满 8 秒：洞里的东西会抓你一下，扣半格血
+        const stick = Math.abs(pc.x - cx) < T * 1.1 && pc.y > cy && pc.y - (h.y + 1) * T < T * 1.0;
+        h.stick = stick ? (h.stick || 0) + dt : 0;
+        if (h.stick > 5 && !h.warned) { h.warned = true; SFX.play('growl'); }
+        if (h.stick >= 8) { h.stick = 0; h.warned = false; if (!(this.invuln > 0) && !GOD) this.hurt(0.5, '破洞里伸出来的手抓住了你'); }
         if (h.open) {
           h.openT += dt;
           const dx = pc.x - cx; h.look = dx < -T * 0.6 ? 'l' : dx > T * 0.6 ? 'r' : 'c';
@@ -833,7 +838,7 @@
       this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? (EASY() ? -16 : -32) : 16) * dt, 0, 100);
       const speed = this.sprinting ? 165 : 108;
       // 贴着蜘蛛网墙走：被丝黏住，慢下来
-      { const pc = this.player.body.center, tx = Math.floor(pc.x / T), ty = Math.floor(pc.y / T), inWeb = this.webTiles && this.webTiles.has((ty - 1) * this.MW + tx) && pc.y - ty * T < T * 0.75;
+      { const pc = this.player.body.center, tx = Math.floor(pc.x / T), ty = Math.floor(pc.y / T), wv = this.webTiles && this.webTiles.get((ty - 1) * this.MW + tx), inWeb = !!wv && pc.y - ty * T < T * 0.75 && pc.x - tx * T < T * wv + 4;
         if (inWeb && !this.inWeb) { this.inWeb = true; if (!this.webToast) { this.webToast = true; UI.toast('被蜘蛛网黏住了…'); } } else if (!inWeb) this.inWeb = false; }
       const webK = this.inWeb ? 0.55 : 1;
       let bx = vx * speed * webK, by = vy * speed * webK;
