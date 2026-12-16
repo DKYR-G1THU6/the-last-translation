@@ -514,7 +514,7 @@
       const card = this.add.text(W / 2, H / 2 - 20, L.name + '\n' + (L.room || ''), { fontFamily: FONT, fontSize: '20px', color: '#e8d8c0', align: 'center', stroke: '#000', strokeThickness: 4, lineSpacing: 8 }).setOrigin(0.5).setScrollFactor(0).setDepth(300).setAlpha(0);
       this.tweens.add({ targets: card, alpha: 1, duration: 700, hold: 1300, yoyo: true, onComplete: async () => {
         card.destroy();
-        if (!this.retry) await UI.dialog(L.intro);
+        if (!this.retry) await UI.dialog(L.intro, { scenes: L.introScenes, card: true });
         this.time.delayedCall(50, () => this.setPaused(false));
       } });
     }
@@ -1482,7 +1482,7 @@
       const L = D.levels[i];
       ensureRun();
       G.clues[i] = G.letters[i]; G.level = i + 1; persist();
-      await UI.dialog(L.outro);
+      await UI.dialog(L.outro, { scenes: L.outroScenes, card: true });
       await UI.clue(G.letters[i], D.levels.map((_, k) => G.clues[k] || null), i);
       if (i + 1 < D.levels.length) { this.startLevel(i + 1); UI.toast('过关奖励：生命 +1', 2200); }
       else {
@@ -1495,7 +1495,7 @@
       const F = D.finalMission;
       this.stopAll(); this.game.scene.start('Menu');
       SFX.startBgm(27.5);
-      await UI.dialog(F.intro);
+      await UI.dialog(F.intro, { scenes: F.introScenes, card: true });
       const hints = F.hints || D.levels[D.levels.length - 1].hints || [];
       for (let i = 0; i < F.questions.length; i++) {
         const q = F.questions[i]; let wrong = 0;

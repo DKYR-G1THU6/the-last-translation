@@ -106,6 +106,15 @@
       case 'door': tone('sawtooth', 70, t, 0.1, 1.2, 0.15, null, 45); noise(t, 1.0, 0.12, 'lowpass', 400); tone('triangle', 880, t + 0.3, 0.01, 0.8, 0.08); break;
       case 'unlock': [392, 523, 784].forEach((f, i) => tone('sine', f, t + i * 0.12, 0.01, 0.6, 0.12)); break;
       case 'click': noise(t, 0.03, 0.25, 'highpass', 2000); break;
+      // 关卡转场插图的音效
+      case 'stamp': noise(t, 0.12, 0.5, 'lowpass', 500, 1); tone('sine', 90, t, 0.005, 0.25, 0.35, null, 45); noise(t + 0.02, 0.05, 0.2, 'bandpass', 1500, 2); break;
+      case 'drawer': noise(t, 0.5, 0.18, 'bandpass', 700, 3); tone('sawtooth', 60, t, 0.05, 0.45, 0.05, null, 50); noise(t + 0.52, 0.06, 0.45, 'lowpass', 900, 1); tone('sine', 120, t + 0.52, 0.005, 0.2, 0.25, null, 60); break;
+      case 'creak': tone('sawtooth', 180, t, 0.15, 1.3, 0.06, null, 110); tone('square', 240, t + 0.2, 0.1, 0.9, 0.025, null, 160); noise(t, 1.2, 0.05, 'bandpass', 600, 6); break;
+      case 'scrawl': for (let i = 0; i < 7; i++) noise(t + i * 0.09 + Math.random() * 0.03, 0.07, 0.09, 'bandpass', 2500 + Math.random() * 1500, 3); break;
+      case 'lampoff': tone('sawtooth', 120, t, 0.01, 0.5, 0.05, null, 100); noise(t + 0.5, 0.04, 0.35, 'highpass', 1500); tone('sine', 60, t + 0.5, 0.005, 0.3, 0.2, null, 30); break;
+      case 'beep': [0, 0.5, 1.0].forEach(d => tone('square', 1040, t + d, 0.005, 0.12, 0.06)); break;
+      case 'alarm': for (let i = 0; i < 4; i++) tone('sawtooth', 520, t + i * 0.35, 0.01, 0.28, 0.07, null, 380); break;
+      case 'print': for (let i = 0; i < 10; i++) noise(t + i * 0.07, 0.05, 0.14, 'bandpass', 1200 + (i % 2) * 400, 4); tone('square', 90, t, 0.02, 0.7, 0.03); break;
       case 'reward': {   // 获得新皮肤：上扬的风声 + 一记低鼓 + 明亮的琶音和弦 + 闪光
         noise(t, 0.5, 0.18, 'bandpass', 1200, 1.2); tone('sine', 220, t, 0.4, 0.2, 0.12, null, 880);
         const h = t + 0.45;

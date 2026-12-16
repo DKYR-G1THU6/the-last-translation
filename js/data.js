@@ -80,6 +80,8 @@ window.GAME_DATA = {
       name: 'Station 1 · 语境危机 Contextual Translation',
       room: '档案室：被篡改的讯息',
       theme: 'library',
+      introScenes: ['stamp', 'wall|"The words are correct,|but the meaning is wrong."', 'cabinet'],   // 开头每句对话的小插图（js/story.js）
+      outroScenes: ['cabinetOpen'],
       mazeW: 8, mazeH: 6,        // 迷宫大小（格子数），越大越难
       timeLimit: 400,            // 限时（秒）
       guide: true,               // 是否显示指向目标的小箭头
@@ -102,6 +104,8 @@ window.GAME_DATA = {
       name: 'Station 2 · 文化密码 Cultural Translation',
       room: '禁忌室：被遗忘的文化',
       theme: 'culture',
+      introScenes: ['photos', 'wall|"You cannot understand us|by translating every word."'],   // 开头每句对话的小插图（js/story.js）
+      outroScenes: ['photoBack'],
       mazeW: 9, mazeH: 6,
       timeLimit: 420,
       guide: true,
@@ -123,6 +127,8 @@ window.GAME_DATA = {
       name: 'Station 3 · 受众转换 Audience Awareness',
       room: '审讯室：错误的身份',
       theme: 'hospital',
+      introScenes: ['notice', 'note|"Who are you|translating for?"', 'idcard'],   // 开头每句对话的小插图（js/story.js）
+      outroScenes: ['lampOff'],
       mazeW: 9, mazeH: 7,
       timeLimit: 450,
       guide: true,
@@ -145,6 +151,8 @@ window.GAME_DATA = {
       name: 'Station 4 · 限制密室 Translation Constraints',
       room: '实验室：最后的倒数',
       theme: 'lab',
+      introScenes: ['countdown', 'screen|"You have limited time.|Choose your words carefully."', 'lock'],   // 开头每句对话的小插图（js/story.js）
+      outroScenes: ['printer'],
       mazeW: 10, mazeH: 7,
       timeLimit: 340,            // 这一关时间更紧
       // 惊吓：答对第 afterQuestion 题后，如果血量 ≥ minHp 且还没遇见过该怪物，它会突然出现在主角身边
@@ -169,6 +177,8 @@ window.GAME_DATA = {
       name: "Station 5 · 翻译审判室 Theory & Evaluation",
       room: '最终审判室：谁在说谎？',
       theme: 'void',
+      introScenes: ['report', 'three', 'blood|"One of these translations|is responsible|for everything."'],   // 开头每句对话的小插图（js/story.js）
+      outroScenes: ['lastPage'],
       mazeW: 11, mazeH: 7,
       timeLimit: 520,
       guide: true,
@@ -215,6 +225,7 @@ window.GAME_DATA = {
   shuffleQuestions: true,
 
   finalMission: {
+    introScenes: ['master', 'lockedDoc'],
     intro: [
       { speaker: 'Chief Game Master', text: 'You have completed all five stations. But you still don\'t know what happened to the missing translator.' },
       { speaker: 'Chief Game Master', text: 'The final document is locked.\nOnly those who understand the truth can leave this room.' },

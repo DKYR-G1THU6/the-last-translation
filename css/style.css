@@ -211,3 +211,5 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .story-bg.in { animation: sbfade 0.7s ease-out forwards; }
 @keyframes sbfade { from { opacity: 0; } to { opacity: 1; } }
 .screen.story { background: #000; }
+.story-bg.card { inset: auto; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: auto; height: calc(100% - 160px); max-height: 330px; max-width: 72vw; aspect-ratio: 16 / 9; object-fit: contain;
+  border: 3px solid #3a2a1e; outline: 1px solid #000; box-shadow: 0 0 0 1px #6a4a30 inset, 0 8px 30px rgba(0,0,0,.8); background: #000; }
