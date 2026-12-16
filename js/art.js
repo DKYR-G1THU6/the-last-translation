@@ -29,7 +29,7 @@
     const th = THEMES[themeKey] || THEMES.library;
     const key = 'tiles_' + themeKey;
     if (scene.textures.exists(key)) return key;
-    const tex = canvasTex(scene, key, 16 * S * 10, 16 * S);
+    const tex = canvasTex(scene, key, 16 * S * 15, 16 * S);
     const ctx = tex.context;
     const r = mulberry(themeKey.length * 977);
     for (let v = 0; v < 3; v++) {
@@ -103,9 +103,93 @@
     [[2, 3], [3, 4], [4, 4], [5, 5], [6, 6], [7, 6], [8, 7], [9, 8], [9, 9], [10, 10], [11, 10], [12, 11], [13, 13], [7, 7], [6, 8], [5, 9], [4, 10], [4, 11], [9, 5], [10, 4], [11, 3], [12, 3], [8, 10], [7, 11], [7, 12]].forEach(([x, y]) => P(ctx, 144, 0, x, y, cr));
     [[3, 3], [6, 5], [10, 9], [11, 4], [5, 10]].forEach(([x, y]) => P(ctx, 144, 0, x, y, '#6a5a48'));
     P(ctx, 144, 0, 0, 0, '#3a2a1c', 16, 1); P(ctx, 144, 0, 0, 15, '#3a2a1c', 16, 1); P(ctx, 144, 0, 0, 0, '#3a2a1c', 1, 16); P(ctx, 144, 0, 15, 0, '#3a2a1c', 1, 16);
+    // 10：一格蜘蛛网墙  11、12：横跨两格的悬链线蜘蛛网（左、右）  13：破洞墙  14：破洞下面的碎石地板（能走）
+    for (let k = 10; k <= 13; k++) ctx.drawImage(tex.canvas, 64 * S, 0, 16 * S, 16 * S, k * 16 * S, 0, 16 * S, 16 * S);
+    ctx.drawImage(tex.canvas, 0, 0, 16 * S, 16 * S, 14 * 16 * S, 0, 16 * S, 16 * S);
+    const at = (k, fn) => { ctx.save(); ctx.translate(k * 16 * S, 0); ctx.beginPath(); ctx.rect(0, 0, 16 * S, 16 * S); ctx.clip(); fn((x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x * S, y * S, w * S, h * S); }); ctx.restore(); };
+    at(10, Pk => NW.cobweb(Pk, th, ctx));
+    ctx.save(); ctx.translate(11 * 16 * S, 0); NW.cobweb2(ctx); ctx.restore();
+    at(13, Pk => NW.hole(Pk, th));
+    at(14, Pk => NW.rubble(Pk, th));
     tex.refresh();
     return key;
   }
+
+  // 破洞里的红眼睛：shut 闭着 / half 半睁 / c 看中间 / l 看左 / r 看右
+  function makeHoleEyes(scene) {
+    if (scene.textures.exists('hole_eyes')) return;
+    sheet(scene, 'hole_eyes', ['shut', 'half', 'c', 'l', 'r'], 16, 16, (ctx, ox, f) => NW.eyes((x, y, c, w = 1, h = 1) => P(ctx, ox, 0, x, y, c, w, h), f));
+  }
+
+  // 新墙面的画法（蜘蛛网、破洞、碎石、眼睛），16x16 像素格
+  const NW = {
+  // 蜘蛛网用 32px 的细线画（比墙的像素细一半），看起来才像丝
+  cobweb(P, th, g) {
+    const O = [0, 10], R = [0, 22, 45, 68, 90].map(d => d * Math.PI / 180);
+    const at = (a, r) => [O[0] + Math.cos(a) * r * 1.1, O[1] + Math.sin(a) * r * 0.78];
+    g.save(); g.beginPath(); g.rect(0, 10, 32, 22); g.clip();
+    g.fillStyle = 'rgba(220,220,230,0.08)'; g.beginPath(); g.moveTo(0, 10); g.lineTo(30, 10); g.quadraticCurveTo(18, 18, 0, 32); g.fill();
+    g.strokeStyle = 'rgba(230,230,238,0.8)'; g.lineWidth = 1;
+    R.forEach(a => { const [x, y] = at(a, 30); g.beginPath(); g.moveTo(0.5, 10.5); g.lineTo(x, y); g.stroke(); });
+    g.strokeStyle = 'rgba(220,220,230,0.6)';
+    [7, 14, 21, 27].forEach(r => { g.beginPath(); for (let i = 0; i < R.length; i++) { const [x, y] = at(R[i], r); if (!i) g.moveTo(x, y); else { const [px, py] = at(R[i - 1], r), mx = (px + x) / 2 - 1.5, my = (py + y) / 2 - 1; g.quadraticCurveTo(mx, my, x, y); } } g.stroke(); });
+    // 右上角也挂一小块破网
+    g.strokeStyle = 'rgba(220,220,230,0.5)'; g.beginPath(); g.moveTo(31.5, 10.5); g.lineTo(24, 14); g.moveTo(31.5, 10.5); g.lineTo(29, 19); g.moveTo(26, 13); g.quadraticCurveTo(28, 15, 30, 15); g.stroke();
+    // 垂下来的小蜘蛛
+    g.strokeStyle = 'rgba(220,220,230,0.6)'; g.beginPath(); g.moveTo(20.5, 10); g.lineTo(20.5, 17); g.stroke();
+    g.fillStyle = '#050404'; g.fillRect(19, 17, 4, 4); g.fillRect(18, 18, 6, 2); g.fillStyle = '#050404'; [[16, 16], [16, 21], [24, 16], [24, 21], [17, 17], [23, 17], [17, 20], [23, 20]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    g.fillStyle = '#d02020'; g.fillRect(20, 18, 2, 1);
+    g.restore();
+  },
+  // 横跨两格的蜘蛛网：几条像悬链线一样往下垂的丝，中间用细丝连起来（画在 64x32 上，再切成左右两格）
+  cobweb2(g) {
+    const cat = (x0, x1, y0, sag, a) => { const pts = []; const L = x1 - x0, c = Math.cosh(1); for (let i = 0; i <= 24; i++) { const k = i / 24, u = (k - 0.5) * 2, y = y0 + sag * (c - Math.cosh(u)) / (c - 1); pts.push([x0 + L * k, y]); } g.strokeStyle = 'rgba(228,228,236,' + a + ')'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); return pts; };
+    g.save(); g.beginPath(); g.rect(0, 10, 64, 22); g.clip(); g.lineWidth = 1;
+    // 白纱
+    g.fillStyle = 'rgba(220,220,230,0.07)'; g.beginPath(); g.moveTo(0, 10); g.lineTo(64, 10); for (let i = 24; i >= 0; i--) { const k = i / 24, u = (k - 0.5) * 2; g.lineTo(64 * k, 10 + 17 * (Math.cosh(1) - Math.cosh(u)) / (Math.cosh(1) - 1)); } g.fill();
+    // 几条悬链线：越下面垂得越深
+    const lines = [[10.5, 5, 0.85], [10.5, 9, 0.75], [10.5, 13, 0.7], [10.5, 17, 0.6]].map(([y, sag, a]) => cat(0.5, 63.5, y, sag, a));
+    // 把每条线连起来的竖丝（像网的骨架）
+    g.strokeStyle = 'rgba(225,225,232,0.55)';
+    [3, 6, 9, 12, 15, 18, 21].forEach(i => { g.beginPath(); g.moveTo(lines[0][i][0], lines[0][i][1]); for (let j = 1; j < lines.length; j++) g.lineTo(lines[j][i][0] + (i < 12 ? -0.5 : 0.5), lines[j][i][1]); g.stroke(); });
+    // 断掉往下垂的几根丝
+    g.strokeStyle = 'rgba(220,220,230,0.45)'; [[22, 27, 4], [44, 26, 5], [33, 27.5, 3]].forEach(([x, y, h]) => { g.beginPath(); g.moveTo(x + 0.5, y); g.lineTo(x + 0.5 + 0.5, y + h); g.stroke(); });
+    // 挂在中间的蜘蛛
+    g.strokeStyle = 'rgba(220,220,230,0.6)'; g.beginPath(); g.moveTo(40.5, 21); g.lineTo(40.5, 25); g.stroke();
+    g.fillStyle = '#050404'; g.fillRect(39, 25, 4, 4); g.fillRect(38, 26, 6, 2); [[36, 24], [36, 29], [44, 24], [44, 29], [37, 25], [43, 25], [37, 28], [43, 28]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+    g.fillStyle = '#d02020'; g.fillRect(40, 26, 2, 1);
+    g.restore();
+  },
+  hole(P, th, eyes) {
+    // 墙面上一个参差不齐的破洞
+    const rows = { 6: [5, 10], 7: [3, 12], 8: [2, 13], 9: [2, 13], 10: [1, 14], 11: [2, 13], 12: [2, 13], 13: [3, 12], 14: [4, 11] };
+    Object.entries(rows).forEach(([y, [a, b]]) => { P(a - 1, +y, '#120c08', 1, 1); P(b + 1, +y, '#120c08', 1, 1); for (let x = a; x <= b; x++) P(x, +y, +y <= 7 ? '#0c0806' : '#000'); });
+    // 破口边缘的砖块碎边和裂缝
+    [[5, 5], [10, 5], [2, 9], [14, 11], [13, 7], [4, 15], [12, 15]].forEach(([x, y]) => P(x, y, '#0c0806'));
+    [[1, 7], [0, 6], [14, 6], [15, 5], [15, 13]].forEach(([x, y]) => P(x, y, '#000'));
+    P(6, 6, th.wallFace); P(11, 14, th.wallFace); P(3, 10, th.wallFace);   // 断开的砖头角
+    if (eyes) NW.eyes(P, eyes);
+  },
+  // f: shut 闭着 / half 半睁 / c 看中间 / l 看左 / r 看右 / blink 眨眼
+  eyes(P, f) {
+    if (f === 'shut') return;
+    const ex = [3, 9], y = 9;
+    if (f === 'half' || f === 'blink') { ex.forEach(x => { P(x, y + 1, '#9a0c0c', 4, 1); P(x + 1, y + 1, '#300', 2, 1); }); return; }
+    const off = f === 'l' ? -1 : f === 'r' ? 1 : 0;
+    ex.forEach(x => {
+      P(x, y, '#c01414', 4, 3); P(x, y, '#ff4a3a', 4, 1); P(x, y + 2, '#7a0808', 4, 1);   // 红色发光的眼睛
+      P(x + 1 + off, y, '#000', 2, 3);                                                   // 黑色眼珠，跟着玩家左右看
+      P(x + 1 + off, y, '#ffb0a0', 1, 1);                                                // 眼珠上的反光
+    });
+  },
+  rubble(P, th) {
+    const r = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();
+    const stone = [th.wallFace, '#5a4a40', '#2a2420', '#6a5a50'];
+    for (let i = 0; i < 7; i++) { const x = (r() * 13) | 0, y = (r() * 12) | 0, w = 1 + ((r() * 3) | 0), h = 1 + ((r() * 2) | 0); P(x + 1, y + 1, 'rgba(0,0,0,0.5)', w, h); P(x, y, stone[i % 4], w, h); P(x, y, 'rgba(255,255,255,0.12)', w, 1); }
+    for (let i = 0; i < 14; i++) P((r() * 16) | 0, (r() * 16) | 0, stone[(r() * 4) | 0]);
+    for (let i = 0; i < 10; i++) P((r() * 16) | 0, (r() * 6) | 0, 'rgba(120,110,100,0.35)');   // 灰尘
+  },
+};
 
   function sheet(scene, key, frames, w, h, drawFn) {
     const tex = canvasTex(scene, key, w * S * frames.length, h * S);
@@ -430,5 +514,5 @@
     return c;
   }
 
-  window.ART = { THEMES, drawPortrait, makeTileset, makeCommon, makeVignette, mulberry, drawPlayerPreview };
+  window.ART = { makeHoleEyes, THEMES, drawPortrait, makeTileset, makeCommon, makeVignette, mulberry, drawPlayerPreview };
 })();

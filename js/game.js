@@ -192,11 +192,22 @@
         if (v) return (y + 1 < mz.H && !mz.grid[y + 1][x]) ? (Math.random() < 0.8 ? 4 : 5 + ((Math.random() * 3) | 0)) : 3;
         const r = Math.random(); return r < 0.72 ? 0 : r < 0.92 ? 1 : 2;
       }));
-      const tileKey = ART.makeTileset(this, L.theme);
+      // 新墙面：一格蜘蛛网(10)、两格悬链线蜘蛛网(11+12)、破洞墙(13，下面那格地板变碎石 14，照样能走)
+      this.webTiles = new Set(); this.wallHoles = [];
+      const isFace = (x, y) => data[y] && data[y][x] === 4;
+      const holeMax = 2 + Math.floor(mz.W * mz.H / 260);
+      for (let y = 1; y < mz.H - 1; y++) for (let x = 1; x < mz.W - 1; x++) {
+        if (!isFace(x, y)) continue;
+        const r = Math.random();
+        if (r < 0.045 && isFace(x + 1, y)) { data[y][x] = 11; data[y][x + 1] = 12; this.webTiles.add(y * mz.W + x); this.webTiles.add(y * mz.W + x + 1); }
+        else if (r < 0.085) { data[y][x] = 10; this.webTiles.add(y * mz.W + x); }
+        else if (r < 0.105 && this.wallHoles.length < holeMax && !this.wallHoles.some(h => Math.abs(h.x - x) + Math.abs(h.y - y) < 8)) { data[y][x] = 13; data[y + 1][x] = 14; this.wallHoles.push({ x, y, t: 0, open: 0, look: 'c', blinkT: 2 + Math.random() * 3 }); }
+      }
+      const tileKey = ART.makeTileset(this, L.theme); ART.makeHoleEyes(this);
       const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
       const ts = map.addTilesetImage('t', tileKey, T, T, 0, 0);
       this.layer = map.createLayer(0, ts, 0, 0).setDepth(0);
-      this.layer.setCollision([3, 4, 5, 6, 7]);
+      this.layer.setCollision([3, 4, 5, 6, 7, 10, 11, 12, 13]);
       this.physics.world.setBounds(0, 0, mz.W * T, mz.H * T);
 
       // 地面装饰
@@ -348,7 +359,7 @@
             const dcl = this.decalAt[y * MW + x]; if (dcl) { dcl.destroy(); delete this.decalAt[y * MW + x]; }
           }
         }
-        this.layer.setCollision([3, 4, 5, 6, 7, 8]);
+        this.layer.setCollision([3, 4, 5, 6, 7, 8, 10, 11, 12, 13]);
         this.crackTile = null; this.crackPending = [];
       }
 
@@ -561,6 +572,29 @@
     }
 
     foodSkin() { const sk = window.SKINS && SKINS.get(G.gender); return !!(sk && sk.foodItems && this.textures.exists('food')); }
+
+    // 破洞墙里的红眼睛：玩家在洞前 6 格内待满 3 秒才睁开，眼珠跟着玩家左右看，离开后才闭上
+    updateWallEyes(dt) {
+      if (!this.wallHoles || !this.wallHoles.length) return;
+      const pc = this.player.body.center;
+      this.wallHoles.forEach(h => {
+        const cx = h.x * T + T / 2, cy = h.y * T + T / 2;
+        if (!h.img) h.img = this.add.image(cx, cy, 'hole_eyes', 'shut').setDepth(102).setVisible(false);
+        const near = pc.y > cy && Phaser.Math.Distance.Between(pc.x, pc.y, cx, cy) <= 6 * T;
+        if (near) h.t += dt; else { h.t = 0; }
+        const want = near && h.t >= 3;
+        if (want && !h.open) { h.open = 1; h.openT = 0; SFX.play('breath'); }
+        if (!want && h.open) { h.open = 0; h.closeT = 0.18; }
+        let f = 'shut';
+        if (h.open) {
+          h.openT += dt;
+          const dx = pc.x - cx; h.look = dx < -T * 0.6 ? 'l' : dx > T * 0.6 ? 'r' : 'c';
+          h.blinkT -= dt; if (h.blinkT < -0.14) h.blinkT = 2 + Math.random() * 3.5;
+          f = h.openT < 0.35 || h.blinkT < 0 ? 'half' : h.look;
+        } else if (h.closeT > 0) { h.closeT -= dt; f = 'half'; }
+        h.img.setFrame(f).setVisible(f !== 'shut');
+      });
+    }
 
     // 外交官头上的苹果跟着血量变：满血完整，每少 1 格多咬一口，最后只剩苹果核、没有苹果
     skinStage() {
@@ -798,7 +832,11 @@
       this.sprinting = wantRun && !this.exhausted;
       this.stamina = Phaser.Math.Clamp(this.stamina + (this.sprinting ? (EASY() ? -16 : -32) : 16) * dt, 0, 100);
       const speed = this.sprinting ? 165 : 108;
-      let bx = vx * speed, by = vy * speed;
+      // 贴着蜘蛛网墙走：被丝黏住，慢下来
+      { const pc = this.player.body.center, tx = Math.floor(pc.x / T), ty = Math.floor(pc.y / T), inWeb = this.webTiles && this.webTiles.has((ty - 1) * this.MW + tx) && pc.y - ty * T < T * 0.75;
+        if (inWeb && !this.inWeb) { this.inWeb = true; if (!this.webToast) { this.webToast = true; UI.toast('被蜘蛛网黏住了…'); } } else if (!inWeb) this.inWeb = false; }
+      const webK = this.inWeb ? 0.55 : 1;
+      let bx = vx * speed * webK, by = vy * speed * webK;
       if (this.knock) { bx += this.knock.x; by += this.knock.y; this.knock.x *= 0.85; this.knock.y *= 0.85; if (Math.hypot(this.knock.x, this.knock.y) < 5) this.knock = null; }
       this.player.setVelocity(bx, by);
       if (!this.falling) { const pc = this.player.body.center, gt = this.grid[Math.floor(pc.y / T)]; if (gt && gt[Math.floor(pc.x / T)] === 2) this.fallIntoHole(); }
@@ -821,6 +859,7 @@
       } else { this.player.anims.stop(); }
 
       this.updateShade(dt);
+      this.updateWallEyes(dt);
       // 手电
       if (this.lightOn) { this.battery -= (EASY() ? D.settings.batteryDrainPerSec * 0.5 : 100 / (100 / D.settings.batteryDrainPerSec + 3)) * dt; if (this.battery <= 0) { this.battery = 0; this.lightOn = false; this.aim = null; if (this.aimKnob) this.aimKnob.setVisible(false); UI.toast('手电没电了！'); SFX.play('click'); } }
 
