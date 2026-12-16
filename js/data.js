@@ -31,7 +31,7 @@ window.GAME_DATA = {
 
   // 全局数值（一般不用改）
   settings: {
-    devMode: true,          // 测试模式：true = 任何答案都算对（正式上线前改成 false）
+    devMode: false,         // 测试模式：true = 任何答案都算对。正式版为 false；在设置里输入测试兑换码可以在本机开启
     maxHp: 5,               // 最大血量
     wrongAnswerDamage: 1,   // 答错扣几滴血
     monsterDamage: 1,       // 被怪物碰到扣几滴血

@@ -32,7 +32,7 @@
   function accuracy() { const total = D.levels.reduce((n, L) => n + L.questions.length, 0) + D.finalMission.questions.length; const ok = Object.values(G.qFirst || {}).filter(Boolean).length; return Math.round(ok / total * 100); }
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null, qFirst: {} }); ensureRun(); }
+  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null, qFirst: {}, testRun: false }); ensureRun(); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -1529,6 +1529,7 @@
       this.startLevel(0);
     },
     startLevel(i, retry) {
+      if (D.settings.devMode) G.testRun = true;   // 用测试模式玩过的这一局不上排行榜
       UI.clear();
       G.level = i; persist();
       this.stopAll();
@@ -1548,6 +1549,7 @@
       }
     },
     async finalMission() {
+      if (D.settings.devMode) G.testRun = true;
       const F = D.finalMission;
       this.stopAll(); this.game.scene.start('Menu');
       SFX.startBgm(27.5);
@@ -1567,7 +1569,7 @@
       await UI.dialog(D.ending, { scenes: D.endingScenes, nick: G.nickname });
       // 上传排行榜（测试网址 ?level / ?final 开始的不上传）
       let rank = null;
-      if (D.leaderboardUrl && !params.has('level') && !params.has('final') && !params.has('truth')) {
+      if (D.leaderboardUrl && !G.testRun && !params.has('level') && !params.has('final') && !params.has('truth')) {
         rank = await UI.submitScore(D.leaderboardUrl, { diff: G.difficulty, name: G.nickname, secs: Math.round(G.stats.time), acc: accuracy(), deaths: G.stats.deaths, eggs: G.stats.notes, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
       }
       // 第一次通关这个难度：展示新皮肤（测试网址开始的不算；?skin=easy / ?skin=hard 可以直接看这个画面）

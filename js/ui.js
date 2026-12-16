@@ -97,6 +97,13 @@
     });
   };
 
+  // 测试版资格：只有在设置里输入测试兑换码的设备才有（只存哈希）
+  const TEST_KEY = 'tlt_test';
+  UI.isTestCode = code => { let x = 0x811c9dc5; for (const ch of String(code).trim().toLowerCase()) { x ^= ch.codePointAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x.toString(36) === '8fuvqq'; };
+  UI.testUnlocked = () => { try { return !!localStorage.getItem(TEST_KEY); } catch (e) { return false; } };
+  UI.setTest = on => { GAME_DATA.settings.devMode = !!on; try { localStorage.setItem(TEST_KEY, on ? 'on' : 'off'); } catch (e) { } };
+  try { if (localStorage.getItem(TEST_KEY) === 'on') GAME_DATA.settings.devMode = true; } catch (e) { }
+
   UI.settings = function (inGame) {
     return new Promise(res => {
       const s = SFX.settings;
@@ -107,6 +114,7 @@
           <div class="toggle vol"><span>音效</span><input type="range" min="0" max="100" step="1" id="sfx"><b id="sfxv"></b></div>
           <div class="toggle"><span>小地图（显示走过的地方）</span><button class="btn small" id="map"></button></div>
           <div class="toggle"><span>指引箭头</span><button class="btn small" id="guide"></button></div>
+          ${inGame ? '' : `<div class="toggle" id="testrow"${UI.testUnlocked() ? '' : ' style="display:none"'}><span>测试模式（任何答案都算对，不上排行榜）</span><button class="btn small" id="test"></button></div>`}
           ${inGame ? '' : '<div class="toggle redeem"><span>兑换码</span><input class="field" id="code" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入兑换码"><button class="btn small" id="redeem">兑换</button></div>'}
           <div class="row">
             <button class="btn primary" id="back">${inGame ? '继续游戏' : '返回'}</button>
@@ -114,11 +122,17 @@
           </div>
         </div>`);
       const fill = r => r.style.setProperty('--p', r.value + '%');
-      const paint = () => { ['bgm', 'sfx'].forEach(k => { const r = $(el, '#' + k); r.value = s[k + 'Vol']; fill(r); $(el, '#' + k + 'v').textContent = s[k + 'Vol']; }); $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; };
+      const paint = () => { ['bgm', 'sfx'].forEach(k => { const r = $(el, '#' + k); r.value = s[k + 'Vol']; fill(r); $(el, '#' + k + 'v').textContent = s[k + 'Vol']; }); $(el, '#map').textContent = s.map ? '开' : '关'; $(el, '#guide').textContent = s.guide === false ? '关' : '开'; if ($(el, '#test')) $(el, '#test').textContent = GAME_DATA.settings.devMode ? '开' : '关'; };
       paint();
       if ($(el, '#redeem')) {
         const go = async () => {
-          const inp = $(el, '#code'), sk = SKINS.redeem(inp.value);
+          const inp = $(el, '#code');
+          if (UI.isTestCode(inp.value)) {
+            inp.blur(); inp.value = '';
+            UI.setTest(true); SFX.play('correct'); UI.toast('已获得测试版资格：测试模式已开启');
+            $(el, '#testrow').style.display = ''; paint(); return;
+          }
+          const sk = SKINS.redeem(inp.value);
           if (!sk) { SFX.play('wrong'); UI.toast('兑换码不正确'); inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); return; }
           inp.blur(); inp.value = '';
           if (!SKINS.unlock(SKINS.keyOf(sk))) { UI.toast('「' + sk.name + '」已经解锁过了'); UI.redeemed = sk.id; return; }
@@ -138,6 +152,7 @@
         ['pointerdown', 'touchstart'].forEach(ev => r.addEventListener(ev, e => e.stopPropagation()));
       });
       tap($(el, '#guide'), () => { s.guide = s.guide === false; SFX.apply(); paint(); SFX.play('click'); });
+      if ($(el, '#test')) tap($(el, '#test'), () => { UI.setTest(!GAME_DATA.settings.devMode); paint(); SFX.play('click'); UI.toast(GAME_DATA.settings.devMode ? '测试模式已开启' : '测试模式已关闭，现在是正式版'); });
       tap($(el, '#map'), () => { s.map = !s.map; SFX.apply(); paint(); SFX.play('click'); });
       tap($(el, '#back'), () => { close(el); res('resume'); });
       if (inGame) tap($(el, '#quit'), () => { close(el); res('quit'); });
