@@ -537,8 +537,8 @@
     drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
-      { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, hopProp: true, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
       { id: 'qianying', name: '芊颖专属', codeHash: 'cy5tk4', stages: 5, wand: true, foodItems: true, secret: true, unlock: '输入专属兑换码解锁' },
+      { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, hopProp: true, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
       { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,
