@@ -181,6 +181,7 @@
       const L = this.L, S = D.settings;
       const W = this.scale.width, H = this.scale.height;
       this.paused = true; this.ending = false;
+      this.apple = this.wand = this.wandGlow = this.appleHop = null; this.skinSt = 0; this.tearT = this.steamT = this.emberT = 0;   // 同一个场景换关时会重用，旧的小图已经被销毁
       this.cameras.main.setBackgroundColor('#000');
       this.events.once('shutdown', () => { this.events.off('postupdate', this.lateUpdate, this); SFX.stopDread(); });
 
@@ -604,8 +605,8 @@
       if (G.gender === 'qianying' && this.textures.exists('qy_wand')) {   // 星星魔杖 = 手电：照明时往前指着发光，没电就不亮
         if (!this.wand) { this.wand = this.add.image(0, 0, 'qy_wand', 'dim').setOrigin(1.5 / 16, 8.5 / 16); this.wandGlow = this.add.image(0, 0, 'glow').setTint(0xffe890).setBlendMode('ADD').setDepth(101).setScale(0.35); this.wandA = -1.3; }
         const beam = this.lightOn && this.battery > 0, dir = this.lastDir || 'd', sx = pl.flipX ? -1 : 1, sc = pl.scaleY;
-        const th = 1 - 0.06 * (this.skinSt || 0), hx = (dir === 's' ? sx * 3 : dir === 'u' ? -5 : 5) * th, hy = dir === 'u' ? 1 : 3;
-        const want = beam ? this.facing : dir === 's' ? (sx > 0 ? -1.2 : -1.94) : dir === 'u' ? -1.9 : -1.25;
+        const th = 1 - 0.06 * (this.skinSt || 0), hx = (dir === 's' ? (beam ? sx * 10 : -sx * 10) : dir === 'u' ? -11 : 11) * th, hy = 5;   // 手在身体外侧，魔杖不会挡住脸
+        const want = beam ? this.facing : dir === 's' ? (sx > 0 ? -1.94 : -1.2) : dir === 'u' ? -1.9 : -1.25;
         this.wandA = Phaser.Math.Angle.RotateTo(this.wandA, want, 14 * dt);
         this.wand.setFrame(beam ? 'lit' : this.battery <= 0 ? 'dead' : 'dim').setPosition(pl.x + hx * sc, pl.y + hy * sc).setRotation(this.wandA)
           .setScale(0.65 * Math.abs(pl.scaleX), 0.65 * sc).setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir === 'u' && !beam ? 4.95 : 5.06);
