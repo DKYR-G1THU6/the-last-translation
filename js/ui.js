@@ -393,7 +393,7 @@
         <div class="row"><button class="btn" id="again">重新开始</button></div>
         <div class="hint-line">可以截图留念</div></div>`);
       // 怪物的上半身在背景里一闪而过（和标题页的眼睛一样，但更清楚）
-      const fp = $(el, '.fportraits'), urls = ['stalker', 'wanderer', 'statue', 'shade'].map(k => ART.drawPortrait(k).toDataURL());
+      const fp = $(el, '.fportraits'), urls = ['stalker', 'wanderer', 'statue', 'shade', 'peeper'].map(k => ART.drawPortrait(k).toDataURL());
       let ft = null, last = -1;
       const flash = () => {
         let k; do { k = (Math.random() * urls.length) | 0; } while (k === last); last = k;

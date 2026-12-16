@@ -117,6 +117,14 @@
         for (let i = 0; i < 16; i++) noise(t + Math.random() * 2.5, 0.015 + Math.random() * 0.03, 0.2 + Math.random() * 0.2, 'highpass', 2500 + Math.random() * 3000, 1);
         tone('square', 1000, t + 0.05, 0.005, 0.08, 0.025); break;
       }
+      case 'peeper': {   // 破洞里的东西：沙哑地吸一口气，然后指甲在砖上嗒嗒地敲，最后一声嘶嘶的耳语
+        const n = A.ctx.createBufferSource(); n.buffer = A.noiseBuf; n.loop = true; const bp = A.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(1600, t + 0.9);
+        const g = A.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.8); g.gain.linearRampToValueAtTime(0.0001, t + 1.0);
+        n.connect(bp); bp.connect(g); g.connect(A.sfx); n.start(t); n.stop(t + 1.05);
+        [1.15, 1.27, 1.33, 1.52, 1.6, 1.68, 1.9].forEach(d => { noise(t + d, 0.018, 0.3, 'highpass', 3500, 2); tone('sine', 2200 + Math.random() * 600, t + d, 0.002, 0.03, 0.04); });
+        noise(t + 2.05, 0.6, 0.07, 'highpass', 4500, 0.7);
+        break;
+      }
       case 'beep': [0, 0.5, 1.0].forEach(d => tone('square', 1040, t + d, 0.005, 0.12, 0.06)); break;
       case 'alarm': for (let i = 0; i < 4; i++) tone('sawtooth', 520, t + i * 0.35, 0.01, 0.28, 0.07, null, 380); break;
       case 'print': for (let i = 0; i < 10; i++) noise(t + i * 0.07, 0.05, 0.14, 'bandpass', 1200 + (i % 2) * 400, 4); tone('square', 90, t, 0.02, 0.7, 0.03); break;

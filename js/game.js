@@ -589,7 +589,7 @@
         // 贴着破洞待满 8 秒：洞里的东西会抓你一下，扣半格血
         const stick = Math.abs(pc.x - cx) < T * 1.1 && pc.y > cy && pc.y - (h.y + 1) * T < T * 1.0;
         h.stick = stick ? (h.stick || 0) + dt : 0;
-        if (h.stick > 5 && !h.warned) { h.warned = true; SFX.play('growl'); }
+        if (h.stick > 5 && !h.warned) { h.warned = true; SFX.play('peeper'); }
         if (h.stick >= 8) { h.stick = 0; h.warned = false; if (!(this.invuln > 0) && !GOD) this.hurt(0.5, '破洞里伸出来的手抓住了你'); }
         if (h.open) {
           h.openT += dt;
