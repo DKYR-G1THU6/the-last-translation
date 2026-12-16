@@ -1469,7 +1469,7 @@
       SFX.startBgm(41.2);
       SFX.play('sting');
       await UI.email(D.email);
-      await UI.dialog(D.intro);
+      await UI.dialog(D.intro, { scenes: D.introScenes });
       this.startLevel(0);
     },
     startLevel(i, retry) {
@@ -1508,7 +1508,7 @@
       }
       persist();
       SFX.stopBgm(); SFX.play('sting');
-      await UI.dialog(D.ending);
+      await UI.dialog(D.ending, { scenes: D.endingScenes, nick: G.nickname });
       // 上传排行榜（测试网址 ?level / ?final 开始的不上传）
       let rank = null;
       if (D.leaderboardUrl && !params.has('level') && !params.has('final') && !params.has('truth')) {

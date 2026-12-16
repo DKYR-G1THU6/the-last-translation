@@ -205,3 +205,9 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .toggle.redeem { gap: 8px; }
 .toggle.redeem .field { flex: 1; min-width: 0; margin: 0; padding: 6px 8px; font-size: 14px; }
 @media (max-height: 420px) { .toggle { padding: 3px 4px; } .toggle .btn.small { padding: 4px 10px; } .toggle input[type=range] { height: 22px; } }
+
+/* 剧情像素背景 */
+.story-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; image-rendering: pixelated; opacity: 0; pointer-events: none; }
+.story-bg.in { animation: sbfade 0.7s ease-out forwards; }
+@keyframes sbfade { from { opacity: 0; } to { opacity: 1; } }
+.screen.story { background: #000; }

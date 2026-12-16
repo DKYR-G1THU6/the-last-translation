@@ -72,6 +72,8 @@ window.GAME_DATA = {
     '而今晚，你收到了那封邮件。',
     '【操作】左边摇杆移动；右边按钮：互动 / 冲刺 / 手电。每个 Station 找到 3 份发光的文件，修复翻译就能拼出钥匙，打开出口。',
   ],
+  // 开场每句对话后面的像素背景（js/story.js）：大学夜景、封锁的门、午夜电脑、错误的翻译、收到邮件
+  introScenes: ['campus', 'sealed', 'midnight', 'glitch', 'mail', 'mail'],
 
   levels: [
     {
@@ -232,6 +234,8 @@ window.GAME_DATA = {
     { speaker: '???', text: '"You finally understand..."' },
     { speaker: '???', text: '"But who told you that I was the one who disappeared?"' },
   ],
+  // 结局每句对话后面的像素背景：门打开、喇叭录音、走廊尽头的人影、写着你名字的寻人启事
+  endingScenes: ['door', 'speaker', 'figure', 'twist'],
   finalScreen: 'PROJECT COMPLETED.\nYOU ARE THE NEXT TRANSLATORS.',
 
   // 彩蛋：藏在某一关迷宫角落里的小信封，靠近后按「互动」查看

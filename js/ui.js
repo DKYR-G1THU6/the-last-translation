@@ -152,10 +152,13 @@
       const el = screen(opts && opts.dim === false ? '' : 'dim', `<div class="dialog"><div class="speaker"></div><div class="text"></div><div class="more">▼ 点击继续</div><button class="btn small skip">跳过 ››</button></div>`);
       let i = -1, timer = null, full = '', shown = 0;
       const sp = $(el, '.speaker'), tx = $(el, '.text');
+      const bg = opts && opts.scenes && window.STORY ? STORY.attach(el, opts.scenes, { nick: opts.nick }) : null;   // 剧情像素背景
+      if (bg) el.classList.add('story');
       const next = () => {
         if (timer) { clearInterval(timer); timer = null; tx.textContent = full; return; }
         i++;
         if (i >= lines.length) { close(el); res(); return; }
+        if (bg) bg.show(i);
         const L = lines[i];
         const speaker = typeof L === 'string' ? '' : (L.speaker || '');
         full = typeof L === 'string' ? L : L.text;
