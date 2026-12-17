@@ -181,7 +181,7 @@
       const L = this.L, S = D.settings;
       const W = this.scale.width, H = this.scale.height;
       this.paused = true; this.ending = false;
-      this.apple = this.wand = this.wandGlow = this.appleHop = this.torch = this.torchGlow = this.orb = this.orbGlow = this.cape = null; this.capeK = 0; this.capeT = 0; this.skinSt = 0; this.tearT = this.steamT = this.emberT = 0;   // 同一个场景换关时会重用，旧的小图已经被销毁
+      this.apple = this.wand = this.wandGlow = this.appleHop = this.torch = this.torchGlow = this.scepter = this.scepterGlow = this.cape = null; this.capeK = 0; this.capeT = 0; this.skinSt = 0; this.tearT = this.steamT = this.emberT = 0;   // 同一个场景换关时会重用，旧的小图已经被销毁
       this.cameras.main.setBackgroundColor('#000');
       this.events.once('shutdown', () => { this.events.off('postupdate', this.lateUpdate, this); SFX.stopDread(); });
 
@@ -698,21 +698,24 @@
             this.tweens.add({ targets: e, y: e.y - 14, x: e.x + (Math.random() - 0.5) * 8, scaleX: 2, scaleY: 2, alpha: 0, duration: 1100, onComplete: () => e.destroy() }); }
         }
       }
-      if (G.gender === 'king_moose' && this.textures.exists('moose_orb')) {
-        // 金色光球 = 手电：不用手拿，安静地浮在两只鹿角正中间；没电就变灰、落到皇冠上
-        if (!this.orb) { this.orb = this.add.image(0, 0, 'moose_orb', 'dim').setDepth(5.07); this.orbGlow = this.add.image(0, 0, 'glow').setTint(0xffd860).setBlendMode('ADD').setDepth(101).setScale(0.4); this.orbY = -24; }
-        const dead = this.battery <= 0, wantY = dead ? -17 : -24 + Math.sin(this.time.now / 420) * 1.6;
-        this.orbY += (wantY - this.orbY) * Math.min(1, 6 * dt);
-        const ox = dir0 === 's' ? -2 * sx0 : 0;
-        this.orb.setFrame(beamOn ? 'lit' : dead ? 'dead' : 'dim').setPosition(pl.x + ox * sc0, pl.y + this.orbY * sc0).setScale(0.55 * sc0).setVisible(pl.visible).setAlpha(pl.alpha);
-        this.orbGlow.setVisible(pl.visible && !dead).setPosition(this.orb.x, this.orb.y).setScale(beamOn ? 0.42 + 0.05 * Math.sin(this.time.now / 160) : 0.22).setAlpha((beamOn ? 0.55 : 0.25) * pl.alpha);
+      if (G.gender === 'king_moose' && this.textures.exists('moose_scepter')) {
+        // 国王权杖 = 手电：照明时杖头往前指、红宝石发光；关灯时竖着拿；没电宝石变暗
+        if (!this.scepter) { this.scepter = this.add.image(0, 0, 'moose_scepter', 'dim').setOrigin(4 / 16, 8.5 / 16); this.scepterGlow = this.add.image(0, 0, 'glow').setTint(0xff4060).setBlendMode('ADD').setDepth(101).setScale(0.35); this.scepterA = -1.4; }
+        const hx = dir0 === 's' ? (beamOn ? 6 : -4) * sx0 : dir0 === 'u' ? -10 : 10, hy = dir0 === 's' ? 4 : 5;
+        const want = beamOn ? this.facing : dir0 === 's' ? (sx0 > 0 ? -1.75 : -1.39) : -1.5;
+        this.scepterA = Phaser.Math.Angle.RotateTo(this.scepterA, want, 12 * dt);
+        this.scepter.setFrame(beamOn ? 'lit' : this.battery <= 0 ? 'dead' : 'dim').setPosition(pl.x + hx * sc0, pl.y + hy * sc0).setRotation(this.scepterA)
+          .setScale(0.7 * Math.abs(pl.scaleX), 0.7 * sc0).setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir0 === 'u' && !beamOn ? 4.95 : 5.06);
+        const tip = 10 * 0.7 * 2 * sc0 / 2;
+        this.scepterGlow.setVisible(beamOn && pl.visible).setPosition(this.scepter.x + Math.cos(this.scepterA) * tip, this.scepter.y + Math.sin(this.scepterA) * tip)
+          .setAlpha((0.45 + 0.12 * Math.sin(this.time.now / 110)) * pl.alpha);
         // 走路时披风飘起来（越快飘得越快）
         if (!this.cape) this.cape = this.add.image(0, 0, 'moose_cape', 's0');
         this.capeK = Phaser.Math.Clamp(this.capeK + (walking ? 4 : -3) * dt, 0, 1);
         if (walking) this.capeT += dt * (this.sprinting ? 13 : 8);
-        const cf = dir0 + (Math.floor(this.capeT) % 3);
+        const fd = (pl.frame && pl.frame.name || dir0)[0], cf = fd + (Math.floor(this.capeT) % 3);   // 跟着人物当前显示的方向，不会错位
         this.cape.setFrame(cf).setPosition(pl.x, pl.y).setScale(pl.scaleX, pl.scaleY).setFlipX(pl.flipX)
-          .setVisible(pl.visible && this.capeK > 0.05).setAlpha(pl.alpha * this.capeK).setDepth(dir0 === 'u' ? 5.04 : 4.96);
+          .setVisible(pl.visible && this.capeK > 0.05).setAlpha(pl.alpha * this.capeK).setDepth(fd === 'u' ? 5.04 : 4.96);
       }
       if (G.gender === 'king_moose' && this.skinSt >= 3 && pl.visible && pl.alpha > 0.5) {
         const dir = this.lastDir || 'd', sx = pl.flipX ? -1 : 1;

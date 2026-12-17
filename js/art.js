@@ -397,17 +397,6 @@
     const b = drawPlayerPreview.buf, bc = b.getContext('2d');
     bc.clearRect(0, 0, 32, 32);
     const skin = g !== 'm' && g !== 'f' && window.SKINS && SKINS.get(g);
-    if (skin && skin.id === 'king_moose' && (frame.startsWith('idle') || frame === 'blink')) {   // 麋鹿：头上多留一点位置给浮着的金色光球
-      if (!drawPlayerPreview.big) { drawPlayerPreview.big = document.createElement('canvas'); drawPlayerPreview.big.width = 42; drawPlayerPreview.big.height = 42; }
-      const B = drawPlayerPreview.big, x = B.getContext('2d'); x.clearRect(0, 0, 42, 42);
-      x.save(); x.translate(5, 10); SKINS.drawBig(x, g, frame); x.restore();
-      const oy = frame === 'idle1' ? 5 : 4, P2 = (px, py, col, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(px + 1, py, w, h); };
-      P2(17, oy - 4, 'rgba(255,220,110,0.22)', 6, 10); P2(15, oy - 2, 'rgba(255,220,110,0.22)', 10, 6); P2(16, oy - 3, 'rgba(255,220,110,0.22)', 8, 8);
-      P2(18, oy - 3, '#5a3a00', 4, 8); P2(17, oy - 2, '#5a3a00', 6, 6); P2(16, oy - 1, '#5a3a00', 8, 4);
-      P2(18, oy - 2, '#e8a820', 4, 6); P2(17, oy - 1, '#e8a820', 6, 4); P2(18, oy - 1, '#ffcc30', 4, 4); P2(18, oy - 1, '#ffe680', 2, 2); P2(18, oy - 1, '#ffffff');
-      P2(20, oy - 6, '#fff6c0'); P2(20, oy + 5, '#fff6c0'); P2(14, oy, '#fff6c0'); P2(25, oy + 1, '#fff6c0');
-      c.clearRect(0, 0, canvas.width, canvas.height); c.imageSmoothingEnabled = false; c.drawImage(B, 0, 0, 42, 42, 0, 0, canvas.width, canvas.height); return;
-    }
     if (frame.startsWith('idle') || frame === 'blink') { if (skin) SKINS.drawBig(bc, g, frame); else drawHero(bc, g, frame); }
     else { const t = document.createElement('canvas'); t.width = 16 * S; t.height = 16 * S; if (skin) SKINS.drawSmall(t.getContext('2d'), 0, frame, g); else drawPlayer(t.getContext('2d'), 0, frame, g); bc.imageSmoothingEnabled = false; bc.drawImage(t, 0, 0, 32, 32); }
     c.clearRect(0, 0, canvas.width, canvas.height); c.imageSmoothingEnabled = false;
@@ -458,7 +447,7 @@
     sheet(scene, 'player_f', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'f'));
     if (window.SKINS) { sheet(scene, 'qy_wand', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawWand(ctx, ox, f)); sheet(scene, 'food', ['star', 'burger'], 16, 16, (ctx, ox, f) => SKINS.drawFood(ctx, ox, f)); }
     if (window.SKINS) { sheet(scene, 'dip_torch', ['lit0', 'lit1', 'lit2', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawTorch(ctx, ox, f));
-      sheet(scene, 'moose_orb', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawOrb(ctx, ox, f));
+      sheet(scene, 'moose_scepter', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawScepter(ctx, ox, f));
       sheet(scene, 'moose_cape', ['s0', 's1', 's2', 'd0', 'd1', 'd2', 'u0', 'u1', 'u2'], 16, 16, (ctx, ox, f) => SKINS.drawCape(ctx, ox, f)); }
     if (window.SKINS) sheet(scene, 'apple_prop', ['0', '1', '2', '3'], 16, 4, (ctx, ox, f) => SKINS.drawAppleSmall(ctx, ox, +f));
     if (window.SKINS) SKINS.list.forEach(sk => { for (let st = 0; st < (sk.stages || 1); st++) { const id = sk.id + (st ? '~' + st : ''); sheet(scene, 'player_' + id, ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => SKINS.drawSmall(ctx, ox, f, id)); } });

@@ -190,6 +190,16 @@
     px(10, 0, K.gold, 2, 2); px(15, 0, K.gold, 2, 2); px(20, 0, K.gold, 2, 2); px(10, 0, K.goldH); px(15, 0, K.goldH); px(20, 0, K.goldH);
     px(12, 3, K.sapph); px(15, 3, K.ruby, 2, 1); px(19, 3, K.sapph);
     if (an === 'moose' && stage) mooseBig(px, b, blink, A, stage);
+    if (an === 'moose') {   // 国王权杖（右手握着）
+      const G = K.gold, GS = K.goldS, GH = K.goldH;
+      px(23, 12 + b, O, 4, 17); px(24, 13 + b, G, 2, 15); px(24, 13 + b, GH, 1, 9); px(23, 17 + b, O, 4, 2); px(24, 17 + b, GS, 2, 1);
+      px(21, 9 + b, O, 8, 5); px(22, 10 + b, G, 6, 3); px(22, 10 + b, GH, 6, 1);
+      px(22, 4 + b, O, 6, 8); px(21, 5 + b, O, 8, 6);
+      px(23, 5 + b, '#c0102a', 4, 6); px(22, 6 + b, '#c0102a', 6, 4); px(23, 6 + b, '#ff3050', 3, 3); px(23, 6 + b, '#ffc0c8', 1, 1);
+      px(24, 2 + b, O, 2, 3); px(24, 3 + b, GH, 2, 1);
+      if (!blink) { px(20, 4 + b, '#ffb0c0'); px(29, 8 + b, '#ffb0c0'); }
+      px(23, 24, O, 4, 4); px(24, 25, A.limb, 2, 2);   // 握住权杖的手
+    }
   }
 
   function mooseBig(px, b, blink, A, st) {
@@ -345,14 +355,17 @@
     p(5, 3, R, 5, 2); p(6, 2, OR, 3, 3); p(6 + sw, 1, OR, 2, 2); p(7 + sw, 0, Y, 1, 2); p(6, 3, Y, 3, 2); p(7, 3, WT, 1, 2);
     p(5 + (k === 2 ? 4 : 0), 2, R); if (k === 1) p(9, 1, Y);
   }
-  // 麋鹿的金色光球（= 手电）：浮在两只鹿角正中间。lit 发光，dim 手电关着，dead 没电变灰
-  function orbSmall(p, f) {
-    const pal = f === 'dead' ? ['#2a2620', '#6a6458', '#8a8476', '#a8a292', '#c0baa8'] : f === 'dim' ? ['#3a2a08', '#b08a2a', '#d8ac3a', '#f0cc5a', '#fff0b0'] : ['#5a3a00', '#e8a820', '#ffcc30', '#ffe680', '#ffffff'];
-    p(6, 4, pal[0], 4, 8); p(4, 6, pal[0], 8, 4); p(5, 5, pal[0], 6, 6);
-    p(6, 5, pal[1], 4, 6); p(5, 6, pal[1], 6, 4);
-    p(6, 6, pal[2], 4, 4); p(7, 5, pal[2], 2, 1); p(5, 7, pal[2], 1, 2);
-    p(6, 6, pal[3], 3, 2); p(6, 6, pal[4], 1, 1); p(7, 6, pal[4]);
-    if (f === 'lit') { p(8, 1, '#fff6c0'); p(8, 14, '#fff6c0'); p(1, 8, '#fff6c0'); p(14, 8, '#fff6c0'); p(3, 3, '#ffe680'); p(12, 12, '#ffe680'); p(12, 3, '#ffe680'); p(3, 12, '#ffe680'); }
+  // 麋鹿的国王权杖（= 手电）：横着画，左边握柄，右边红宝石杖头。lit 宝石发光，dim 手电关着，dead 没电变暗
+  function scepterSmall(p, f) {
+    const G = KING.gold, GS = KING.goldS, GH = KING.goldH;
+    p(0, 7, O, 11, 3); p(1, 8, G, 9, 1); p(1, 8, GH, 4, 1); p(9, 8, GS, 1, 1);         // 杖身
+    p(3, 7, O, 2, 3); p(3, 8, GS, 2, 1); p(7, 7, O, 1, 3); p(7, 8, GH);                 // 握把上的环
+    p(10, 5, O, 3, 7); p(11, 6, G, 1, 5); p(11, 6, GH); p(12, 6, GS, 1, 5);             // 托住宝石的金爪
+    const gem = f === 'dead' ? ['#4a2a2a', '#6a4040', '#8a6060'] : f === 'dim' ? ['#7a1020', '#b01830', '#e04a5a'] : ['#c0102a', '#ff3050', '#ffc0c8'];
+    p(12, 5, O, 4, 7); p(13, 4, O, 2, 9);
+    p(13, 6, gem[0], 2, 5); p(12, 7, gem[0], 3, 3); p(13, 6, gem[1], 2, 3); p(13, 6, gem[2]);
+    p(15, 8, GH);                                                                       // 顶端的金尖
+    if (f === 'lit') { p(14, 2, '#ffe0e6'); p(14, 14, '#ffe0e6'); p(11, 3, '#ffb0c0'); p(11, 13, '#ffb0c0'); }
   }
   // 麋鹿走路时飘起来的红披风：s 侧面（往身后飘）/ d 正面（两边往外飘）/ u 背面（下摆波浪），每种 3 格动画
   function capeSmall(p, f) {
@@ -595,7 +608,7 @@
       }
     },
     drawTorch: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, (y + 1) * S, w * S, h * S); }; torchSmall(p, f); },
-    drawOrb: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; orbSmall(p, f); },
+    drawScepter: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; scepterSmall(p, f); },
     drawCape: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; capeSmall(p, f); },
     drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
