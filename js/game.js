@@ -203,11 +203,13 @@
         else if (r < 0.085) { data[y][x] = 10; this.webTiles.set(y * mz.W + x, 0.55); }   // 一格款只占左边半格
         else if (r < 0.105 && this.wallHoles.length < holeMax && !this.wallHoles.some(h => Math.abs(h.x - x) + Math.abs(h.y - y) < 8)) { data[y][x] = 13; data[y + 1][x] = 14; this.wallHoles.push({ x, y, t: 0, open: 0, look: 'c', blinkT: 2 + Math.random() * 3 }); }
       }
+      // 普通墙面再随机换成两种变体（15、16），让同一关的墙更有变化
+      for (let y = 0; y < mz.H; y++) for (let x = 0; x < mz.W; x++) if (data[y][x] === 4) { const r = Math.random(); if (r < 0.32) data[y][x] = 15; else if (r < 0.64) data[y][x] = 16; }
       const tileKey = ART.makeTileset(this, L.theme); ART.makeHoleEyes(this);
       const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
       const ts = map.addTilesetImage('t', tileKey, T, T, 0, 0);
       this.layer = map.createLayer(0, ts, 0, 0).setDepth(0);
-      this.layer.setCollision([3, 4, 5, 6, 7, 10, 11, 12, 13]);
+      this.layer.setCollision([3, 4, 5, 6, 7, 10, 11, 12, 13, 15, 16]);
       this.physics.world.setBounds(0, 0, mz.W * T, mz.H * T);
 
       // 地面装饰
@@ -368,7 +370,7 @@
             const dcl = this.decalAt[y * MW + x]; if (dcl) { dcl.destroy(); delete this.decalAt[y * MW + x]; }
           }
         }
-        this.layer.setCollision([3, 4, 5, 6, 7, 8, 10, 11, 12, 13]);
+        this.layer.setCollision([3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16]);
         this.crackTile = null; this.crackPending = [];
       }
 
