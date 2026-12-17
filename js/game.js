@@ -181,7 +181,7 @@
       const L = this.L, S = D.settings;
       const W = this.scale.width, H = this.scale.height;
       this.paused = true; this.ending = false;
-      this.apple = this.wand = this.wandGlow = this.appleHop = null; this.skinSt = 0; this.tearT = this.steamT = this.emberT = 0;   // 同一个场景换关时会重用，旧的小图已经被销毁
+      this.apple = this.wand = this.wandGlow = this.appleHop = this.torch = this.torchGlow = this.orb = this.orbGlow = this.cape = null; this.capeK = 0; this.capeT = 0; this.skinSt = 0; this.tearT = this.steamT = this.emberT = 0;   // 同一个场景换关时会重用，旧的小图已经被销毁
       this.cameras.main.setBackgroundColor('#000');
       this.events.once('shutdown', () => { this.events.off('postupdate', this.lateUpdate, this); SFX.stopDread(); });
 
@@ -672,6 +672,45 @@
             this.tweens.add({ targets: d, y: d.y + 10 + Math.random() * 6, alpha: 0, duration: 450, ease: 'Quad.easeIn', onComplete: () => d.destroy() });
           }
         }
+      }
+      const beamOn = this.lightOn && this.battery > 0, dir0 = this.lastDir || 'd', sx0 = pl.flipX ? -1 : 1, sc0 = pl.scaleY;
+      const walking = !!(pl.body && Math.hypot(pl.body.velocity.x, pl.body.velocity.y) > 8);
+      if (G.gender.startsWith('diplomat') && this.textures.exists('dip_torch')) {   // 外交官：中世纪火烛 = 手电
+        if (!this.torch) { this.torch = this.add.image(0, 0, 'dip_torch', 'dim').setOrigin(7.5 / 16, 12 / 16); this.torchGlow = this.add.image(0, 0, 'glow').setTint(0xff9a30).setBlendMode('ADD').setDepth(101).setScale(0.5); this.torchA = 0; this.smokeT = 0; }
+        const hx = dir0 === 's' ? 9 * sx0 : dir0 === 'u' ? -12 : 13, hy = dir0 === 's' ? 6 : 8;   // 手伸在身体外侧，火烛不会挡住脸
+        const want = (beamOn ? 0.45 * Math.cos(this.facing) : 0) + (walking ? Math.sin(this.time.now / 140) * 0.08 : 0);   // 火焰永远朝上，只往照的方向稍微倾斜
+        this.torchA = Phaser.Math.Angle.RotateTo(this.torchA, want, 8 * dt);
+        const fr = beamOn ? 'lit' + (Math.floor(this.time.now / 110) % 3) : this.battery <= 0 ? 'dead' : 'dim';
+        this.torch.setFrame(fr).setPosition(pl.x + hx * sc0, pl.y + hy * sc0).setRotation(this.torchA).setScale(0.62 * Math.abs(pl.scaleX), 0.62 * sc0)
+          .setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir0 === 'u' ? 4.95 : 5.06);
+        const tip = 10 * 0.62 * sc0;
+        this.torchGlow.setVisible(pl.visible && this.battery > 0).setPosition(this.torch.x + Math.sin(this.torchA) * tip, this.torch.y - Math.cos(this.torchA) * tip)
+          .setScale(beamOn ? 0.5 + 0.05 * Math.sin(this.time.now / 70) : 0.22).setAlpha((beamOn ? 0.5 + 0.12 * Math.sin(this.time.now / 53) : 0.3) * pl.alpha);
+        if (pl.visible && this.battery > 0 && beamOn) {   // 火星往上飘
+          this.smokeT -= dt;
+          if (this.smokeT <= 0) { this.smokeT = 0.18 + Math.random() * 0.2; const e = this.add.rectangle(this.torchGlow.x + (Math.random() - 0.5) * 4, this.torchGlow.y - 2, 2, 2, Math.random() < 0.5 ? 0xffb030 : 0xff6a20).setDepth(5.2);
+            this.tweens.add({ targets: e, y: e.y - 10 - Math.random() * 8, x: e.x + (Math.random() - 0.5) * 6, alpha: 0, duration: 600, onComplete: () => e.destroy() }); }
+        } else if (pl.visible && this.battery <= 0) {   // 熄灭了：冒一缕烟
+          this.smokeT -= dt;
+          if (this.smokeT <= 0) { this.smokeT = 0.5 + Math.random() * 0.4; const e = this.add.rectangle(this.torchGlow.x, this.torchGlow.y + 2, 3, 3, 0x8a8a8a).setDepth(5.2).setAlpha(0.6);
+            this.tweens.add({ targets: e, y: e.y - 14, x: e.x + (Math.random() - 0.5) * 8, scaleX: 2, scaleY: 2, alpha: 0, duration: 1100, onComplete: () => e.destroy() }); }
+        }
+      }
+      if (G.gender === 'king_moose' && this.textures.exists('moose_orb')) {
+        // 金色光球 = 手电：不用手拿，安静地浮在两只鹿角正中间；没电就变灰、落到皇冠上
+        if (!this.orb) { this.orb = this.add.image(0, 0, 'moose_orb', 'dim').setDepth(5.07); this.orbGlow = this.add.image(0, 0, 'glow').setTint(0xffd860).setBlendMode('ADD').setDepth(101).setScale(0.4); this.orbY = -24; }
+        const dead = this.battery <= 0, wantY = dead ? -17 : -24 + Math.sin(this.time.now / 420) * 1.6;
+        this.orbY += (wantY - this.orbY) * Math.min(1, 6 * dt);
+        const ox = dir0 === 's' ? -2 * sx0 : 0;
+        this.orb.setFrame(beamOn ? 'lit' : dead ? 'dead' : 'dim').setPosition(pl.x + ox * sc0, pl.y + this.orbY * sc0).setScale(0.55 * sc0).setVisible(pl.visible).setAlpha(pl.alpha);
+        this.orbGlow.setVisible(pl.visible && !dead).setPosition(this.orb.x, this.orb.y).setScale(beamOn ? 0.42 + 0.05 * Math.sin(this.time.now / 160) : 0.22).setAlpha((beamOn ? 0.55 : 0.25) * pl.alpha);
+        // 走路时披风飘起来（越快飘得越快）
+        if (!this.cape) this.cape = this.add.image(0, 0, 'moose_cape', 's0');
+        this.capeK = Phaser.Math.Clamp(this.capeK + (walking ? 4 : -3) * dt, 0, 1);
+        if (walking) this.capeT += dt * (this.sprinting ? 13 : 8);
+        const cf = dir0 + (Math.floor(this.capeT) % 3);
+        this.cape.setFrame(cf).setPosition(pl.x, pl.y).setScale(pl.scaleX, pl.scaleY).setFlipX(pl.flipX)
+          .setVisible(pl.visible && this.capeK > 0.05).setAlpha(pl.alpha * this.capeK).setDepth(dir0 === 'u' ? 5.04 : 4.96);
       }
       if (G.gender === 'king_moose' && this.skinSt >= 3 && pl.visible && pl.alpha > 0.5) {
         const dir = this.lastDir || 'd', sx = pl.flipX ? -1 : 1;

@@ -46,13 +46,13 @@
       p(3, 7, O, 10, 6); p(4, 8, A.belly, 8, 4); p(5, 8, A.bellyH, 1, 2);
       p(4, 10, K.brief, 8, 2); p(4, 10, K.briefS, 8, 1); p(7, 11, K.briefS, 2, 1);
       p(3, 7, K.fur, 10, 1); p(5, 7, K.spot); p(10, 7, K.spot);
-      p(3, 8, A.limb, 1, 2); p(12, 8, A.limb, 1, 2); p(3, 10, A.foot); p(12, 10, '#8a8a90', 1, 2); p(12, 12, '#ffe080');
+      p(3, 8, A.limb, 1, 2); p(12, 8, A.limb, 1, 2); p(3, 10, A.foot); p(12, 10, A.foot);   // 不拿手电：光球浮在鹿角中间
     } else {
       p(2, 7, O, 4, 8); p(3, 8, K.cape, 2, 6); p(3, 13, K.capeD, 2, 1);
       p(4, 7, O, 9, 6); p(5, 8, A.belly, 7, 4); p(10, 8, A.bellyH, 1, 2);
       p(5, 10, K.brief, 7, 2); p(5, 10, K.briefS, 7, 1);
       p(4, 7, K.fur, 4, 1); p(5, 7, K.spot);
-      p(8, 9, A.limb, 2, 1); p(10, 9, '#8a8a90', 2, 1); p(12, 9, '#ffe080');
+      p(8, 9, A.limb, 2, 1); p(10, 9, A.foot);
     }
     // 头
     p(3, 2, O, 10, 6); p(4, 3, A.head, 8, 4); p(4, 6, A.headS, 8, 1);
@@ -130,7 +130,6 @@
     // 手臂 + 手电
     px(6, 18 + b, O, 4, 8); px(7, 19 + b, A.limb, 2, 6); px(7, 19 + b, A.limbH, 1, 4); px(7, 25, A.foot, 2, 1);
     px(22, 18 + b, O, 4, 8); px(23, 19 + b, A.limb, 2, 6); px(23, 25, A.foot, 2, 1);
-    px(23, 25, O, 4, 5); px(24, 26, '#8a8a92', 2, 3); px(24, 26, '#b0b0b8', 1, 2); px(23, 29, '#ffe080', 4, 1);
     // 耳朵（画在头后面）
     const tri = (x, y, inner) => { px(x + 1, y, O, 2, 1); px(x, y + 1, O, 4, 4); px(x + 1, y + 1, A.head, 2, 3); if (inner) px(x + 1, y + 2, inner, 2, 2); };
     if (an === 'tapir') { px(7, 4, O, 5, 5); px(20, 4, O, 5, 5); px(8, 5, A.head, 3, 3); px(21, 5, A.head, 3, 3); px(8, 5, '#e8e8e8', 3, 1); px(21, 5, '#e8e8e8', 3, 1); }
@@ -205,8 +204,7 @@
       px(22, 18 + b, O, 6, 8); px(23, 19 + b, A.limb, 4, 6); px(25, 19 + b, A.limbH, 2, 3);
       px(11, 19 + b, M, 4, 1); px(17, 19 + b, M, 4, 1); px(15, 18 + b, M, 2, 4);
       px(13, 21, M, 2, 1); px(17, 21, M, 2, 1);
-      px(23, 25, O, 4, 5); px(24, 26, '#8a8a92', 2, 3); px(24, 26, '#b0b0b8', 1, 2); px(23, 29, '#ffe080', 4, 1);
-    }
+      }
     if (st >= 1) { px(9, 7, D, 3, 1); px(11, 8, D, 2, 1); px(20, 7, D, 3, 1); px(19, 8, D, 2, 1); }   // 皱眉
     if (st >= 3) {
       if (!blink) { px(10, 9, RED, 2, 2); px(20, 9, RED, 2, 2); px(10, 9, '#ffd0a0'); px(20, 9, '#ffd0a0'); }
@@ -332,6 +330,61 @@
     if (lit) { p(11, 6, '#fffbe0', 1, 2); p(10, 7, '#fffbe0', 3, 1); p(15, 3, '#fffbe0'); p(15, 12, '#fff6c0'); p(7, 3, '#fffbe0'); }
   }
 
+
+  // 外交官的中世纪火烛（= 手电）：木柄 + 带铆钉的铁杯 + 火焰。lit0~2 火焰跳动，dim 小火苗（手电关着），dead 熄灭
+  function torchSmall(p, f) {
+    const W = '#8a4a22', WD = '#5a2c12', WH = '#b06a34', M = '#9a9aa4', MD = '#5a5a66', MH = '#d8d8e0';
+    p(6, 8, O, 3, 8); p(7, 8, W, 1, 7); p(7, 8, WH, 1, 3); p(7, 13, WD, 1, 2);            // 木柄
+    p(4, 5, O, 7, 4); p(5, 6, M, 5, 2); p(5, 6, MH, 2, 1); p(9, 6, MD, 1, 2); p(6, 8, O, 3, 1); p(6, 8, MD, 3, 1);   // 铁杯
+    p(5, 5, MH); p(7, 5, MH); p(9, 5, MH);                                                  // 铆钉
+    if (f === 'dead') { p(5, 5, '#2a2420', 5, 1); p(6, 4, '#3a3430', 3, 1); return; }
+    const Y = '#ffe24a', OR = '#ff9a2a', R = '#e8481a', WT = '#fff8c0';
+    if (f === 'dim') { p(6, 3, O, 3, 3); p(7, 3, OR); p(6, 4, R, 3, 1); p(7, 4, Y); return; }
+    const k = +f.slice(3) || 0, sw = [0, 1, -1][k];
+    p(5, 1, O, 5, 5); p(6 + sw, 0, O, 3, 2); p(7 + sw, -1 + (k === 1 ? 1 : 0), O, 2, 2);
+    p(5, 3, R, 5, 2); p(6, 2, OR, 3, 3); p(6 + sw, 1, OR, 2, 2); p(7 + sw, 0, Y, 1, 2); p(6, 3, Y, 3, 2); p(7, 3, WT, 1, 2);
+    p(5 + (k === 2 ? 4 : 0), 2, R); if (k === 1) p(9, 1, Y);
+  }
+  // 麋鹿的金色光球（= 手电）：浮在两只鹿角正中间。lit 发光，dim 手电关着，dead 没电变灰
+  function orbSmall(p, f) {
+    const pal = f === 'dead' ? ['#2a2620', '#6a6458', '#8a8476', '#a8a292', '#c0baa8'] : f === 'dim' ? ['#3a2a08', '#b08a2a', '#d8ac3a', '#f0cc5a', '#fff0b0'] : ['#5a3a00', '#e8a820', '#ffcc30', '#ffe680', '#ffffff'];
+    p(6, 4, pal[0], 4, 8); p(4, 6, pal[0], 8, 4); p(5, 5, pal[0], 6, 6);
+    p(6, 5, pal[1], 4, 6); p(5, 6, pal[1], 6, 4);
+    p(6, 6, pal[2], 4, 4); p(7, 5, pal[2], 2, 1); p(5, 7, pal[2], 1, 2);
+    p(6, 6, pal[3], 3, 2); p(6, 6, pal[4], 1, 1); p(7, 6, pal[4]);
+    if (f === 'lit') { p(8, 1, '#fff6c0'); p(8, 14, '#fff6c0'); p(1, 8, '#fff6c0'); p(14, 8, '#fff6c0'); p(3, 3, '#ffe680'); p(12, 12, '#ffe680'); p(12, 3, '#ffe680'); p(3, 12, '#ffe680'); }
+  }
+  // 麋鹿走路时飘起来的红披风：s 侧面（往身后飘）/ d 正面（两边往外飘）/ u 背面（下摆波浪），每种 3 格动画
+  function capeSmall(p, f) {
+    const K = KING, dir = f[0], ph = +f[1] * 2.1;
+    const row = (y, x0, x1, c) => { if (x1 >= x0) p(x0, y, c, x1 - x0 + 1, 1); };
+    if (dir === 's') {
+      for (let y = 7; y <= 14; y++) {
+        const t = y - 7, l = Math.round(3 - t * 0.55 - Math.sin(t * 0.9 + ph) * 1.2 - (t > 4 ? 0.6 : 0));
+        if (y === 14 && Math.sin(ph) < 0) continue;
+        row(y, l - 1, 5, O);
+      }
+      for (let y = 8; y <= 13; y++) {
+        const t = y - 7, l = Math.round(3 - t * 0.55 - Math.sin(t * 0.9 + ph) * 1.2 - (t > 4 ? 0.6 : 0));
+        row(y, l, 4, y === 13 ? K.capeD : K.cape); p(l + 1, y, (y + f[1]) % 3 ? K.capeH : K.cape);
+      }
+    } else if (dir === 'd') {
+      for (const side of [-1, 1]) for (let y = 8; y <= 14; y++) {
+        const t = y - 8, out = Math.round(t * 0.45 + 0.6 + Math.sin(t * 0.8 + ph + (side > 0 ? 1.3 : 0)) * 0.9);
+        if (y === 14 && t * 0.45 + Math.sin(ph) < 2.5) continue;
+        if (side < 0) { row(y, 2 - out - 1, 3, O); if (y < 14) row(y, 2 - out, 2, y === 13 ? K.capeD : K.cape); }
+        else { row(y, 12, 13 + out, O); if (y < 14) row(y, 13, 13 + out - 0, y === 13 ? K.capeD : K.cape); }
+      }
+    } else {
+      for (let x = 1; x <= 14; x++) {
+        const edge = x <= 1 || x >= 14, top = edge ? 10 : 8, bot = Math.round(12.6 + Math.sin(x * 0.85 + ph) * 0.9);
+        p(x, top, O, 1, bot - top + 2);
+        if (!edge) p(x, top, x === 2 || x === 13 ? K.capeD : (x + f[1]) % 4 === 0 ? K.capeH : K.cape, 1, bot - top + 1);
+        p(x, bot + 1, O);
+      }
+    }
+  }
+
   function appleSmall(p, stage) {
     const C = DIP;
     if (stage <= 2) {
@@ -365,13 +418,13 @@
         p(7, 9, C.shirt, 2, 2); p(7, 11, C.suitD, 2, 1);
         p(6, 9, C.tie, 1, 1); p(9, 9, C.tie, 1, 1); p(7, 9, C.tieD, 2, 1);
         p(2, 8, O, 2, 4); p(12, 8, O, 2, 4); p(3, 9, C.suit, 1, 2); p(12, 9, C.suit, 1, 2);
-        p(3, 11, C.skin); p(12, 11, '#8a8a90', 1, 2); p(12, 13, '#ffe080');
+        p(3, 11, C.skin); p(12, 11, C.skin);   // 右手握着火烛（火烛是单独的小图）
       } else if (dir === 'u') {
         p(2, 8, O, 2, 4); p(12, 8, O, 2, 4); p(3, 9, C.suit, 1, 2); p(12, 9, C.suit, 1, 2);
         p(8, 10, C.suitD, 1, 2);                    // 燕尾缝
       } else {
         p(9, 9, C.shirt, 2, 1); p(10, 9, C.tie);
-        p(6, 9, C.suitD, 2, 2); p(8, 10, C.skin); p(9, 10, '#8a8a90', 2, 1); p(11, 10, '#ffe080');
+        p(6, 9, C.suitD, 2, 2); p(8, 10, C.skin);
         p(3, 11, C.suit, 1, 2); p(3, 12, O);        // 燕尾
       }
       // 头（大脑袋）
@@ -435,7 +488,13 @@
       // 手臂 + 白手套 + 手电
       px(5, 18 + b, O, 4, 9); px(6, 19 + b, C.suit, 2, 6); px(6, 19 + b, C.suitH, 1, 5); px(6, 25, '#f4f2ec', 2, 2);
       px(23, 18 + b, O, 4, 9); px(24, 19 + b, C.suit, 2, 6); px(25, 19 + b, C.suitD, 1, 6); px(24, 25, '#f4f2ec', 2, 2);
-      px(24, 25, O, 4, 5); px(25, 26, '#8a8a92', 2, 3); px(25, 26, '#b0b0b8', 1, 2); px(24, 29, '#ffe080', 4, 1);
+      // 中世纪火烛（握在白手套里）
+      px(23, 13, O, 4, 17); px(24, 14, '#8a4a22', 2, 15); px(24, 14, '#b06a34', 1, 8); px(25, 24, '#5a2c12', 1, 5);
+      px(21, 10, O, 8, 5); px(22, 11, '#9a9aa4', 6, 3); px(22, 11, '#d8d8e0', 3, 1); px(27, 11, '#5a5a66', 1, 3); px(22, 10, '#d8d8e0'); px(25, 10, '#d8d8e0'); px(28, 10, '#d8d8e0');
+      { const k = blink ? 2 : b, sw = [0, 1, -1][k];
+        px(21, 5, O, 8, 6); px(23 + sw, 2, O, 4, 4); px(24 + sw, 0 + (k === 1 ? 1 : 0), O, 2, 3);
+        px(22, 7, '#e8481a', 6, 3); px(23, 5, '#ff9a2a', 4, 5); px(24 + sw, 3, '#ff9a2a', 2, 3); px(24 + sw, 1 + (k === 1 ? 1 : 0), '#ffe24a', 1, 3); px(23, 7, '#ffe24a', 4, 3); px(24, 8, '#fff8c0', 2, 2); }
+      px(23, 25, O, 4, 3); px(24, 25, '#f4f2ec', 2, 2);   // 握住火烛的手
       // 大脑袋
       px(8, 7, O, 16, 11);
       px(9, 8, C.skin, 14, 9); px(9, 16, C.skinS, 14, 1);
@@ -535,6 +594,9 @@
         p(3, 9, '#8a4a24', 10, 1);
       }
     },
+    drawTorch: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, (y + 1) * S, w * S, h * S); }; torchSmall(p, f); },
+    drawOrb: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; orbSmall(p, f); },
+    drawCape: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; capeSmall(p, f); },
     drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [

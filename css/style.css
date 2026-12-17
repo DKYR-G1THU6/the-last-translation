@@ -31,6 +31,7 @@ input.field:focus { border-color: #b03030; box-shadow: 0 0 8px rgba(176, 48, 48,
 .char-name { color: #e8e0d0; font-size: 14px; max-width: 220px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .char-pick { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; }
 .char-pick .btn { margin: 0; padding: 4px 10px; }
+.char-box .credit { position: absolute; right: 0; top: 100%; margin-top: 6px; font-size: 12px; color: #9a8a7a; letter-spacing: 0.5px; white-space: nowrap; font-style: italic; }
 @media (max-width: 1000px) { .title-wrap { justify-content: flex-start; padding-left: 3%; } .title-box { width: min(440px, 56%); } }
 
 .diffs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }

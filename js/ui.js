@@ -52,6 +52,7 @@
               <span id="cgender"></span>
               <button class="btn small" id="cprev-r">▶</button>
             </div>
+            <div class="credit">credit by XinaChan</div>
           </div>
         </div>`);
       const nick = $(el, '#nick'), cv = $(el, '#cprev');
