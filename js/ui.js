@@ -225,6 +225,15 @@
   }
 
   /* 题目弹窗。返回 Promise<{result: 'correct'|'wrong'|'leave', answer}> */
+  // ABCD 选项每局随机换位置（同一局里同一题保持不变；data-i 还是原来的序号，所以对错判断不变）
+  UI.optOrder = q => {
+    if (!q._order || q._order.length !== q.options.length) {
+      const o = q.options.map((_, i) => i);
+      for (let i = o.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [o[i], o[j]] = [o[j], o[i]]; }
+      Object.defineProperty(q, '_order', { value: o, writable: true, enumerable: false });
+    }
+    return q._order;
+  };
   UI.question = function (q, meta) {
     return new Promise(res => {
       const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -236,7 +245,7 @@
           ${meta.wrongCount ? '<div class="stamp">ERROR</div>' : ''}
           <div class="qtext">${esc(q.question)}</div>
           ${isChoice
-            ? `<div class="qopts">${q.options.map((o, i) => `<button class="qopt" data-i="${i}"><b>${letters[i]}</b>${esc(o)}</button>`).join('')}</div>`
+            ? `<div class="qopts">${UI.optOrder(q).map((i, pos) => `<button class="qopt" data-i="${i}"><b>${letters[pos]}</b>${esc(q.options[i])}</button>`).join('')}</div>`
             : `<div class="qinput"><textarea placeholder="${q.type === 'open' ? '写下你的答案…' : '输入你的翻译 / 答案…'}"></textarea></div>`}
           <div class="qfeedback">${hintsShown.map(h => `<span class="hint">Hint：${esc(h)}</span>`).join('')}</div>
           <div class="qfoot">

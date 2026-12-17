@@ -32,7 +32,8 @@
   function accuracy() { const total = D.levels.reduce((n, L) => n + L.questions.length, 0) + D.finalMission.questions.length; const ok = Object.values(G.qFirst || {}).filter(Boolean).length; return Math.round(ok / total * 100); }
   function persist() { try { localStorage.setItem('tlt_save', JSON.stringify(G)); } catch (e) { } }
   function loadSave() { try { return JSON.parse(localStorage.getItem('tlt_save') || 'null'); } catch (e) { return null; } }
-  function resetG(nick, gender, difficulty) { Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null, qFirst: {}, testRun: false }); ensureRun(); }
+  function resetG(nick, gender, difficulty) { [...D.levels.flatMap(L => L.questions), ...D.finalMission.questions].forEach(q => { if (q._order) q._order = null; });   // 新的一局：ABCD 重新打乱
+  Object.assign(G, { nickname: nick, gender: gender || G.gender || 'm', difficulty: difficulty || 'hard', level: 0, hp: D.settings.maxHp, stats: { time: 0, wrong: 0, deaths: 0, notes: 0 }, clues: [], answers: [], notesFound: {}, qorder: null, letters: null, batEnd: null, batFor: null, batStart: null, qFirst: {}, testRun: false }); ensureRun(); }
   const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 
   // ---------------- 迷宫生成 ----------------
@@ -708,14 +709,14 @@
         }
       }
       if (G.gender === 'king_moose' && this.textures.exists('moose_scepter')) {
-        // 国王权杖 = 手电：一直竖着握在身体外侧（不会挡住脸），照明时红宝石发光、往光的方向微微倾斜；没电宝石变暗
-        if (!this.scepter) { this.scepter = this.add.image(0, 0, 'moose_scepter', 'dim').setOrigin(4 / 16, 8.5 / 16); this.scepterGlow = this.add.image(0, 0, 'glow').setTint(0xff4060).setBlendMode('ADD').setDepth(101).setScale(0.35); this.scepterA = -Math.PI / 2; }
-        const hx = dir0 === 's' ? 12 * sx0 : dir0 === 'u' ? -11 : 11, hy = dir0 === 's' ? 5 : 6;
-        const want = -Math.PI / 2 + (dir0 === 's' ? 0.3 * sx0 : dir0 === 'u' ? -0.25 : 0.25) + (walking ? Math.sin(this.time.now / 150) * 0.06 : 0);   // 侧面时往前外侧倾斜，不碰到脸
-        this.scepterA = Phaser.Math.Angle.RotateTo(this.scepterA, want, 8 * dt);
+        // 国王权杖 = 手电：照明时杖头跟着光的方向转、红宝石发光；关灯时竖着拿；没电宝石变暗
+        if (!this.scepter) { this.scepter = this.add.image(0, 0, 'moose_scepter', 'dim').setOrigin(4 / 16, 8.5 / 16); this.scepterGlow = this.add.image(0, 0, 'glow').setTint(0xff4060).setBlendMode('ADD').setDepth(101).setScale(0.35); this.scepterA = -1.4; }
+        const hx = dir0 === 's' ? (beamOn ? 6 : -4) * sx0 : dir0 === 'u' ? -10 : 10, hy = dir0 === 's' ? 4 : 5;
+        const want = beamOn ? this.facing : dir0 === 's' ? (sx0 > 0 ? -1.75 : -1.39) : -1.5;
+        this.scepterA = Phaser.Math.Angle.RotateTo(this.scepterA, want, 12 * dt);
         this.scepter.setFrame(beamOn ? 'lit' : this.battery <= 0 ? 'dead' : 'dim').setPosition(pl.x + hx * sc0, pl.y + hy * sc0).setRotation(this.scepterA)
-          .setScale(0.62 * Math.abs(pl.scaleX), 0.62 * sc0).setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir0 === 'u' ? 4.95 : 5.06);
-        const tip = 9.5 * 0.62 * 2 * sc0;
+          .setScale(0.7 * Math.abs(pl.scaleX), 0.7 * sc0).setVisible(pl.visible).setAlpha(pl.alpha).setDepth(dir0 === 'u' && !beamOn ? 4.95 : 5.06);
+        const tip = 9.5 * 0.7 * 2 * sc0;
         this.scepterGlow.setVisible(beamOn && pl.visible).setPosition(this.scepter.x + Math.cos(this.scepterA) * tip, this.scepter.y + Math.sin(this.scepterA) * tip)
           .setAlpha((0.45 + 0.12 * Math.sin(this.time.now / 110)) * pl.alpha);
         // 走路时披风飘起来（越快飘得越快）
