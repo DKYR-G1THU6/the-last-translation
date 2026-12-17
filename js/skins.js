@@ -609,7 +609,7 @@
     },
     drawTorch: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, (y + 1) * S, w * S, h * S); }; torchSmall(p, f); },
     drawScepter: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; scepterSmall(p, f); },
-    drawCape: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; capeSmall(p, f); },
+    drawCape: (ctx, ox, f) => { const p = (x, y, c, w = 1, h = 1) => { if (x < 0) { w += x; x = 0; } if (x + w > 16) w = 16 - x; if (w <= 0) return; ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; capeSmall(p, f); },   // 裁在自己的格子里，不会画到隔壁那一格
     drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
