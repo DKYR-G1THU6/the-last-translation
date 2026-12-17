@@ -445,7 +445,7 @@
   function makeCommon(scene) {
     sheet(scene, 'player_m', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'm'));
     sheet(scene, 'player_f', ['d0', 'd1', 'u0', 'u1', 's0', 's1'], 16, 16, (ctx, ox, f) => drawPlayer(ctx, ox, f, 'f'));
-    if (window.SKINS) { sheet(scene, 'qy_wand', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawWand(ctx, ox, f)); sheet(scene, 'food', ['star', 'burger'], 16, 16, (ctx, ox, f) => SKINS.drawFood(ctx, ox, f)); }
+    if (window.SKINS) { sheet(scene, 'qy_wand', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawWand(ctx, ox, f)); sheet(scene, 'food', ['star', 'burger', 'ruby', 'hay'], 16, 16, (ctx, ox, f) => SKINS.drawFood(ctx, ox, f)); }
     if (window.SKINS) { sheet(scene, 'dip_torch', ['lit0', 'lit1', 'lit2', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawTorch(ctx, ox, f));
       sheet(scene, 'moose_scepter', ['lit', 'dim', 'dead'], 16, 16, (ctx, ox, f) => SKINS.drawScepter(ctx, ox, f));
       sheet(scene, 'moose_cape', ['s0', 's1', 's2', 'd0', 'd1', 'd2', 'u0', 'u1', 'u2'], 16, 16, (ctx, ox, f) => SKINS.drawCape(ctx, ox, f)); }

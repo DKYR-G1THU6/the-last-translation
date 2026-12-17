@@ -598,6 +598,21 @@
         st.forEach(([x, y]) => p(2 + x, 2 + y, (x + y) % 4 ? QY.star : QY.starD));
         p(7, 4, '#fffbe0'); p(6, 6, '#fffbe0', 2, 1); p(5, 7, '#6a4a10'); p(9, 7, '#6a4a10'); p(7, 9, '#c87028', 1, 1);
       }
+      if (f === 'ruby') {   // 麋鹿的电池：切面红宝石
+        const R = [[6, 3, 4, 1], [4, 4, 8, 1], [3, 5, 10, 2], [4, 7, 8, 2], [5, 9, 6, 2], [6, 11, 4, 1], [7, 12, 2, 1]];
+        R.forEach(([x, y, w, h]) => p(x - 1, y - 1, '#2a0408', w + 2, h + 2));
+        R.forEach(([x, y, w, h]) => p(x, y, '#c0102a', w, h));
+        p(4, 5, '#ff3050', 4, 2); p(5, 7, '#ff3050', 3, 2); p(6, 9, '#e01838', 2, 2); p(9, 7, '#8a0818', 2, 3); p(3, 5, '#e01838', 10, 1);
+        p(6, 3, '#ff8090', 2, 1); p(5, 5, '#ffd0d8', 1, 1); p(6, 4, '#ffffff'); p(11, 5, '#ffc0c8');
+      }
+      if (f === 'hay') {   // 麋鹿的急救包：用绳子捆起来的一捆草
+        p(2, 4, '#2a2008', 12, 10); p(1, 6, '#2a2008', 14, 6);
+        p(3, 5, '#c8a040', 10, 8); p(2, 7, '#c8a040', 12, 4);
+        for (let x = 3; x < 13; x += 2) { p(x, 5, '#e8c860', 1, 8); p(x + 1, 6, '#a07a28', 1, 6); }
+        p(2, 7, '#e8c860', 1, 4); p(13, 7, '#a07a28', 1, 4);
+        p(3, 3, '#7ab040', 1, 2); p(6, 2, '#8ac050', 1, 3); p(9, 3, '#7ab040', 1, 2); p(12, 2, '#8ac050', 1, 3);   // 顶上冒出的嫩草
+        p(2, 8, '#7a3a18', 12, 2); p(2, 8, '#a0582a', 12, 1); p(7, 7, '#5a2a10', 2, 4);                            // 捆绳
+      }
       if (f === 'burger') {
         const L = [[5, 3, 6, 1, '#d8903a'], [4, 4, 8, 1, '#d8903a'], [3, 5, 10, 2, '#d8903a'], [2, 7, 12, 1, '#58b040'], [3, 8, 10, 1, '#ffcc30'], [3, 9, 10, 2, '#6a3418'], [3, 11, 10, 1, '#d8903a'], [4, 12, 8, 1, '#b0702a']];
         L.forEach(([x, y, w, h]) => p(x - 1, y - 1, '#2a1608', w + 2, h + 2));
@@ -613,9 +628,9 @@
     drawAppleSmall: (ctx, ox, stage) => { const p = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect((ox + x) * S, y * S, w * S, h * S); }; appleSmall(p, stage); },
     get: id => window.SKINS.list.find(s => s.id === String(id).split('~')[0]),
     list: [
-      { id: 'qianying', name: '芊颖专属', codeHash: 'cy5tk4', stages: 5, wand: true, foodItems: true, secret: true, unlock: '输入专属兑换码解锁' },
+      { id: 'qianying', name: '芊颖专属', codeHash: 'cy5tk4', stages: 5, wand: true, foodItems: { battery: 'star', medkit: 'burger', batText: '星星能量 +45%', medText: '吃了汉堡包 血量 +1' }, secret: true, unlock: '输入专属兑换码解锁' },
       { id: 'diplomat_apple', name: '外交官', diff: 'easy', stages: 5, hopProp: true, unlock: '简单模式首次通关解锁' },   // 洗澡鸭版本：diplomat_duck
-      { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, unlock: '困难模式首次通关解锁' },
+      { id: 'king_moose', name: '无法超越的存在', diff: 'hard', stages: 5, foodItems: { battery: 'ruby', medkit: 'hay', batText: '红宝石能量 +45%', medText: '吃了草捆 血量 +1' }, unlock: '困难模式首次通关解锁' },
     ],
     drawSmall, drawBig, ANIMALS,
   };

@@ -205,6 +205,15 @@
       }
       // 普通墙面再随机换成两种变体（15、16），让同一关的墙更有变化
       for (let y = 0; y < mz.H; y++) for (let x = 0; x < mz.W; x++) if (data[y][x] === 4) { const r = Math.random(); if (r < 0.32) data[y][x] = 15; else if (r < 0.64) data[y][x] = 16; }
+      // 同一排墙面最多连续 3 格一样，第 4 格换成别的样式
+      const FACES = [4, 15, 16];
+      for (let y = 0; y < mz.H; y++) { let run = 0;
+        for (let x = 0; x < mz.W; x++) {
+          const t = data[y][x], prev = x > 0 ? data[y][x - 1] : -1;
+          if ([4, 5, 6, 7, 15, 16].includes(t) && t === prev) run++; else run = 1;
+          if (run > 3) { const next = data[y][x + 1], opts = FACES.filter(f => f !== t && f !== next); data[y][x] = opts[(Math.random() * opts.length) | 0]; run = 1; }
+        }
+      }
       const tileKey = ART.makeTileset(this, L.theme); ART.makeHoleEyes(this);
       const map = this.make.tilemap({ data, tileWidth: T, tileHeight: T });
       const ts = map.addTilesetImage('t', tileKey, T, T, 0, 0);
@@ -278,7 +287,7 @@
 
       // 道具
       this.items = [];
-      const addItem = (frame, n) => { for (let i = 0; i < n; i++) { const c = randomFree(); if (c == null) return; const p = cellXY(c); p.x += (Math.random() - 0.5) * 24; p.y += (Math.random() - 0.5) * 24; const food = this.foodSkin(); this.items.push({ frame, img: (food ? this.add.image(p.x, p.y, 'food', frame === 'battery' ? 'star' : 'burger') : this.add.image(p.x, p.y, 'items', frame)).setDepth(2), x: p.x, y: p.y }); } };
+      const addItem = (frame, n) => { for (let i = 0; i < n; i++) { const c = randomFree(); if (c == null) return; const p = cellXY(c); p.x += (Math.random() - 0.5) * 24; p.y += (Math.random() - 0.5) * 24; const food = this.foodSkin(); this.items.push({ frame, img: (food ? this.add.image(p.x, p.y, 'food', food[frame]) : this.add.image(p.x, p.y, 'items', frame)).setDepth(2), x: p.x, y: p.y }); } };
       addItem('battery', (L.items && L.items.battery) || 0);
       addItem('medkit', (L.items && L.items.medkit) || 0);
 
@@ -550,7 +559,7 @@
       this.add.rectangle(3, 3, 96 * k, 45 * k, 0x140e0c, 0.72).setOrigin(0).setStrokeStyle(1, 0x6a4a30, 0.8).setScrollFactor(0).setDepth(D2 - 1);
       this.hearts = [];
       for (let i = 0; i < D.settings.maxHp; i++) this.hearts.push(this.add.image((14 + i * 18) * k, 14 * k, 'items', 'heart').setScale(0.6 * k).setScrollFactor(0).setDepth(D2));
-      (this.foodSkin() ? this.add.image(12 * k, 34 * k, 'food', 'star') : this.add.image(12 * k, 34 * k, 'items', 'battery')).setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
+      (this.foodSkin() ? this.add.image(12 * k, 34 * k, 'food', this.foodSkin().battery) : this.add.image(12 * k, 34 * k, 'items', 'battery')).setScale(0.5 * k).setScrollFactor(0).setDepth(D2);
       this.barW = 62 * k;
       this.batBg = this.add.rectangle(22 * k, 31 * k, this.barW + 2, 6 * k, 0x000000, 0.7).setOrigin(0).setScrollFactor(0).setDepth(D2).setStrokeStyle(1, 0x555555);
       this.batBar = this.add.rectangle(22 * k + 1, 31 * k + 1, this.barW, 6 * k - 2, 0xe8d040).setOrigin(0).setScrollFactor(0).setDepth(D2);
@@ -582,7 +591,7 @@
       } else if (this.pcHint) this.pcHint.setPosition(W / 2, H - 6);
     }
 
-    foodSkin() { const sk = window.SKINS && SKINS.get(G.gender); return !!(sk && sk.foodItems && this.textures.exists('food')); }
+    foodSkin() { const sk = window.SKINS && SKINS.get(G.gender); return sk && sk.foodItems && this.textures.exists('food') ? sk.foodItems : null; }   // 皮肤专属道具：{ battery, medkit, batText, medText }
 
     // 破洞墙里的红眼睛：玩家在洞前 6 格内待满 3 秒才睁开，眼珠跟着玩家左右看，离开后才闭上
     updateWallEyes(dt) {
@@ -925,8 +934,8 @@
       for (let i = this.items.length - 1; i >= 0; i--) {
         const it = this.items[i];
         if (Phaser.Math.Distance.Between(it.x, it.y, this.player.x, this.player.y + 6) < 20) {
-          if (it.frame === 'battery') { this.battery = Math.min(100, this.battery + 45); UI.toast(this.foodSkin() ? '星星能量 +45%' : '电池 +45%'); }
-          if (it.frame === 'medkit') { if (this.hp >= D.settings.maxHp) continue; this.hp = Math.min(D.settings.maxHp, this.hp + 1); UI.toast(this.foodSkin() ? '吃了汉堡包 血量 +1' : '血量 +1'); }
+          if (it.frame === 'battery') { this.battery = Math.min(100, this.battery + 45); UI.toast(this.foodSkin() ? this.foodSkin().batText : '电池 +45%'); }
+          if (it.frame === 'medkit') { if (this.hp >= D.settings.maxHp) continue; this.hp = Math.min(D.settings.maxHp, this.hp + 1); UI.toast(this.foodSkin() ? this.foodSkin().medText : '血量 +1'); }
           SFX.play('pickup'); it.img.destroy(); this.items.splice(i, 1);
         }
       }
