@@ -10,26 +10,26 @@
 <meta name="claude:search" content="A top-down pixel-art horror maze game played in landscape on a phone. The player explores a dark lab by flashlight, avoids monsters, and answers translation questions to collect key fragments and unlock each of five stations. Chinese interface with joystick and action buttons, similar to a Darkwood-style escape room quiz.">
 <script>
 /* 自动更新：浏览器缓存了旧的页面时，发现有新版本就自动重新载入一次 */
-(function () { var BUILD = 75;
+(function () { var BUILD = 76;
   try { fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
     var v = parseInt(t, 10); if (!(v > BUILD) || sessionStorage.getItem('tlt_reload') === String(v)) return;
     sessionStorage.setItem('tlt_reload', String(v));
     var q = new URLSearchParams(location.search); q.set('build', v); location.replace(location.pathname + '?' + q.toString() + location.hash);
   }).catch(function () {}); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=75">
+<link rel="stylesheet" href="css/style.css?v=76">
 </head>
 <body>
 <div id="game"></div>
 <div id="ui"></div>
 <div id="rotate"><div class="phone"></div><p>请把手机横过来</p><small>Rotate your phone</small></div>
 <script src="lib/phaser.min.js"></script>
-<script src="js/data.js?v=75"></script>
-<script src="js/audio.js?v=75"></script>
-<script src="js/skins.js?v=75"></script>
-<script src="js/art.js?v=75"></script>
-<script src="js/story.js?v=75"></script>
-<script src="js/ui.js?v=75"></script>
-<script src="js/game.js?v=75"></script>
+<script src="js/data.js?v=76"></script>
+<script src="js/audio.js?v=76"></script>
+<script src="js/skins.js?v=76"></script>
+<script src="js/art.js?v=76"></script>
+<script src="js/story.js?v=76"></script>
+<script src="js/ui.js?v=76"></script>
+<script src="js/game.js?v=76"></script>
 </body>
 </html>
